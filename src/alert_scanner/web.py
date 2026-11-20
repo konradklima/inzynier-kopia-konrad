@@ -36,6 +36,8 @@ from alert_scanner.web_page import PAGE
 from alert_scanner.zap_parser import ZapReportError, load_report, parse_report
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
+# Nazwy, pod którymi przeglądarka otwiera panel, gdy słucha tylko na tym komputerze.
+PANEL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class InvalidAddress(ValueError):
@@ -290,10 +292,36 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
     }
 
 
-def make_handler(db_path: str, job: ScanJob):
+def _hostname(host_header: str) -> str | None:
+    try:
+        return urlsplit("//" + host_header).hostname
+    except ValueError:
+        return None
+
+
+def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | None = PANEL_HOSTS):
+    """`allowed_hosts=None` wyłącza sprawdzanie nagłówka Host (panel udostępniony w sieci)."""
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args) -> None:
             pass
+
+        def _allowed(self, changes_data: bool) -> bool:
+            """Odrzuca żądania, które przeglądarka wysłała na polecenie obcej strony.
+
+            Panel słucha tylko na tym komputerze, ale każda otwarta w przeglądarce strona może
+            wysłać do niego żądanie. Bez tej kontroli mogłaby zlecić skan albo usunąć wyniki.
+            Host chroni przed DNS rebinding, a Origin przed CSRF.
+            """
+            host = self.headers.get("Host", "")
+            if allowed_hosts is not None and host and _hostname(host) not in allowed_hosts:
+                self._json({"error": "Nieznany adres panelu."}, 403)
+                return False
+            origin = self.headers.get("Origin")
+            if changes_data and origin and urlsplit(origin).netloc != host:
+                self._json({"error": "Żądanie z innej strony zostało odrzucone."}, 403)
+                return False
+            return True
 
         def _send(self, status: int, body: bytes, content_type: str) -> None:
             self.send_response(status)
@@ -308,6 +336,8 @@ def make_handler(db_path: str, job: ScanJob):
                        "application/json; charset=utf-8")
 
         def do_GET(self) -> None:
+            if not self._allowed(changes_data=False):
+                return
             path = urlsplit(self.path).path
             if path == "/":
                 self._send(200, PAGE.encode(), "text/html; charset=utf-8")
@@ -351,6 +381,8 @@ def make_handler(db_path: str, job: ScanJob):
                 self._json({"error": "Nie znaleziono."}, 404)
 
         def do_POST(self) -> None:
+            if not self._allowed(changes_data=True):
+                return
             path = urlsplit(self.path).path
             if path == "/api/docker/start":
                 try:
@@ -360,6 +392,11 @@ def make_handler(db_path: str, job: ScanJob):
                     return self._json({"error": str(error)}, 500)
             if path != "/api/scan":
                 return self._json({"error": "Nie znaleziono."}, 404)
+            # Obca strona może bez pytania wysłać tylko formularz albo zwykły tekst. JSON wymaga
+            # zgody serwera (preflight CORS), której ten panel nigdy nie daje.
+            content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            if content_type != "application/json":
+                return self._json({"error": "Dane skanu muszą być w formacie JSON."}, 415)
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(length) or b"{}")
@@ -384,6 +421,8 @@ def make_handler(db_path: str, job: ScanJob):
             self._json({"target": target}, 202)
 
         def do_DELETE(self) -> None:
+            if not self._allowed(changes_data=True):
+                return
             path = urlsplit(self.path).path
             if path == "/api/scans":
                 with Storage(db_path) as db:
@@ -423,7 +462,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_autostart_docker:
         threading.Thread(target=start_docker_in_background, daemon=True).start()
     job = ScanJob(args.db, Path(args.reports_dir))
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job))
+    allowed_hosts = PANEL_HOSTS if args.host in PANEL_HOSTS else None
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job, allowed_hosts))
     print(f"{APP_SHORT_NAME} — {APP_FULL_NAME}")
     print(f"Panel WWW: http://{args.host}:{args.port}  (Ctrl+C kończy)")
     try:
