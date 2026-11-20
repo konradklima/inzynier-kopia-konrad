@@ -89,10 +89,6 @@ class Severity(IntEnum):
     def pl(self) -> str:
         return {0: "informacyjne", 1: "niskie", 2: "średnie", 3: "wysokie"}[int(self)]
 
-    @property
-    def pl(self) -> str:
-        return {0: "informacyjne", 1: "niskie", 2: "średnie", 3: "wysokie"}[int(self)]
-
 
 class Confidence(IntEnum):
     """How sure the scanner is that the issue is real. Same scale as ZAP `confidence`."""

@@ -64,7 +64,7 @@ ALERT_NAMES = {
     "40018": "Wstrzyknięcie SQL (SQL Injection)",
     "40038": "Obejście błędu 403",
     "90003": "Brak atrybutu Subresource Integrity",
-    "90004": "Brak lub błędny nagłówek Cross-Origin-Resource-Policy",
+    "90004": "Brak nagłówków izolacji Cross-Origin (COEP, COOP, CORP)",
     "90022": "Ujawnienie błędów aplikacji",
     "90027": "Wykrywanie zbyt szerokich ciasteczek",
     "90033": "Ciasteczko o zbyt szerokim zasięgu",
