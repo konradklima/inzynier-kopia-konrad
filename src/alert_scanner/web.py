@@ -18,8 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from alert_scanner import catalog, pl_texts, report_html
-from alert_scanner.domain import Confidence, Finding, Severity, Verdict
-from alert_scanner.risk_rules import Assessment, assess
+from alert_scanner.domain import Confidence, Finding, Instance, Severity, Verdict
+from alert_scanner.risk_rules import Assessment, assess, classify_with_reason
 from alert_scanner.scanner import (
     ZAP_IMAGE,
     ScanError,
@@ -157,9 +157,36 @@ _CONFIDENCE_PCT = {
 }
 
 
+_VERDICT_KEY = {Verdict.REAL: "real", Verdict.NOISE: "noise", Verdict.FALSE_POSITIVE: "fp"}
+_MAX_PLACES = 20
+_MAX_SNIPPET = 220
+_HISTORY_LENGTH = 8
+
+
+def _snippet(text: str) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= _MAX_SNIPPET else text[:_MAX_SNIPPET] + "…"
+
+
+def place_to_json(instance: Instance) -> dict:
+    return {
+        "method": instance.location.method,
+        "path": instance.location.short_path(),
+        "param": instance.location.param,
+        "attack": _snippet(instance.attack),
+        "evidence": _snippet(instance.evidence),
+    }
+
+
+def _finding_key(finding: Finding) -> tuple[str, str, str]:
+    return finding.rule_id, finding.location.uri, finding.location.param
+
+
 def finding_to_json(finding: Finding) -> dict:
     category = catalog.categorize(finding)
     label, tier = _TIER[finding.severity]
+    # Skany zapisane przed dodaniem tabeli instances mają tylko pierwsze miejsce.
+    instances = finding.instances or (Instance(finding.location, finding.attack, finding.evidence),)
     return {
         "id": f"A-{finding.rule_id}",
         "rule_id": finding.rule_id,
@@ -184,7 +211,17 @@ def finding_to_json(finding: Finding) -> dict:
         "description": pl_texts.category_texts(category.key)[0],
         "solution": pl_texts.category_texts(category.key)[1],
         "verdict": finding.verdict.pl if finding.verdict is not None else "",
+        "verdict_key": _VERDICT_KEY.get(finding.verdict, ""),
+        "places": [place_to_json(instance) for instance in instances[:_MAX_PLACES]],
+        "places_total": max(finding.occurrences, len(instances)),
     }
+
+
+def filtered_to_json(finding: Finding) -> dict:
+    """Odrzucone znalezisko z powodem, żeby było widać, dlaczego nie ma go na liście."""
+    rule_verdict, reason = classify_with_reason(finding)
+    # Werdykt inny niż reguł oznacza skan oceniony modelem ML (alert-scanner --classifier ml).
+    return {**finding_to_json(finding), "reason": reason if rule_verdict == finding.verdict else "ocena modelu ML"}
 
 
 def _engine_status(db_path: str) -> dict:
@@ -276,18 +313,31 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         return None
     findings = db.load_findings(scan_id)
     real = sorted((f for f in findings if f.verdict == Verdict.REAL), key=lambda f: f.rank or 0)
-    noise = [f for f in findings if f.verdict != Verdict.REAL]
-    summary = next((s for s in db.list_scans() if s.id == scan_id), None)
+    filtered = [f for f in findings if f.verdict != Verdict.REAL]
+    scans = db.list_scans()
+    summary = next((s for s in scans if s.id == scan_id), None)
+    # Historia i porównanie tylko z tą samą stroną, bo liczby z różnych stron nic nie mówią.
+    same_target = [s for s in scans if s.target == target]
+    position = next((i for i, s in enumerate(same_target) if s.id == scan_id), 0)
+    previous = same_target[position + 1] if position + 1 < len(same_target) else None
+    known = ({_finding_key(f) for f in db.load_findings(previous.id) if f.verdict == Verdict.REAL}
+             if previous else set())
     return {
         "id": scan_id,
         "target": target,
         "created_at": summary.created_at if summary else "",
-        "real": [finding_to_json(f) for f in real],
-        "noise_count": len(noise),
-        "unique_paths_count": len({f.location.short_path() for f in findings}) if findings else 0,
+        "total_alerts": len(findings),
+        "unique_paths_count": len({urlsplit(i.location.uri).path or "/" for f in findings
+                                   for i in (f.instances or (Instance(f.location),))}),
+        "real": [{**finding_to_json(f), "is_new": _finding_key(f) not in known if previous else None}
+                 for f in real],
+        "filtered": [filtered_to_json(f) for f in filtered],
+        "noise_count": len(filtered),
+        "previous": {"id": previous.id, "created_at": previous.created_at, "real": previous.real_count}
+        if previous else None,
         "history": [
             {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count}
-            for s in reversed(db.list_scans()[:12])
+            for s in reversed(same_target[position:position + _HISTORY_LENGTH])
         ],
     }
 

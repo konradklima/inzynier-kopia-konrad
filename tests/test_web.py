@@ -3,7 +3,7 @@ import json
 import pytest
 from alert_scanner.domain import Confidence, Finding, Instance, Location, Severity, Verdict
 from alert_scanner.storage import Storage
-from alert_scanner.web import InvalidAddress, ScanJob, make_handler, normalize_address
+from alert_scanner.web import InvalidAddress, ScanJob, make_handler, normalize_address, scan_to_json
 
 
 def _request(handler_cls, method: str, path: str, headers: dict | None = None,
@@ -105,3 +105,32 @@ def test_another_site_cannot_start_docker(tmp_path):
     handler_cls = make_handler(str(tmp_path / "test.db"), ScanJob(str(tmp_path / "test.db"), tmp_path))
     status, _ = _request(handler_cls, "POST", "/api/docker/start", {"Host": PANEL, "Origin": "https://zla-strona.pl"})
     assert status == 403
+
+
+def _finding(rule_id: str, severity: Severity, verdict: Verdict, rank: int | None, uri: str,
+             evidence: str = "") -> Finding:
+    location = Location(uri=uri)
+    return Finding(rule_id=rule_id, name=f"rule {rule_id}", severity=severity, confidence=Confidence.MEDIUM,
+                   location=location, instances=(Instance(location=location, evidence=evidence),),
+                   verdict=verdict, rank=rank, occurrences=1)
+
+
+def test_scan_json_compares_with_the_previous_scan_of_the_same_site(tmp_path):
+    sqli = _finding("40018", Severity.HIGH, Verdict.REAL, 1, "http://a.pl/szukaj", evidence="SQL  syntax\n error")
+    xss = _finding("40012", Severity.HIGH, Verdict.REAL, 2, "http://a.pl/komentarz")
+    info = _finding("10096", Severity.INFO, Verdict.NOISE, None, "http://a.pl/")
+    with Storage(tmp_path / "test.db") as db:
+        first = db.save_scan("http://a.pl", [sqli])
+        db.save_scan("http://inna.pl", [xss])
+        latest = db.save_scan("http://a.pl", [sqli, xss, info])
+        data = scan_to_json(db, latest)
+        oldest = scan_to_json(db, first)
+
+    assert data["total_alerts"] == 3
+    assert data["unique_paths_count"] == 3
+    assert [(f["rule_id"], f["is_new"]) for f in data["real"]] == [("40018", False), ("40012", True)]
+    assert data["real"][0]["places"][0]["evidence"] == "SQL syntax error"
+    assert data["filtered"][0]["reason"] == "informacyjne, samo w sobie nie jest zagrożeniem"
+    assert data["previous"]["id"] == first
+    assert [scan["id"] for scan in data["history"]] == [first, latest]
+    assert oldest["previous"] is None and oldest["real"][0]["is_new"] is None
