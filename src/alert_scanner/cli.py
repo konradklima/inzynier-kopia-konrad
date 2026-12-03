@@ -12,6 +12,7 @@ Examples:
 from __future__ import annotations
 import argparse
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -145,11 +146,19 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
         print_coverage(console, KNOWN_APPS[args.compare](assessment))
     if not args.no_store:
         with Storage(args.db) as db:
-            scan_id = db.save_scan(target, assessment.all_findings())
+            scan_id = db.save_scan(target, assessment.all_findings(), _scan_mode(args, report_path))
         console.line(console.dim(f"Zapisano jako skan #{scan_id} w {args.db}"))
     if args.html:
         _write_html(console, args.html, target, assessment, report_path.name, scope_note, classifier)
     return 0
+
+
+def _scan_mode(args: argparse.Namespace, report_path: Path) -> str | None:
+    """Tryb skanu: z opcji przy skanie na żywo, z nazwy pliku przy gotowym raporcie."""
+    if args.scan:
+        return args.mode
+    match = re.match(r"zap-(baseline|focused|full)-", report_path.name)
+    return match.group(1) if match else None
 
 
 def _classifier(args: argparse.Namespace, console: Console):

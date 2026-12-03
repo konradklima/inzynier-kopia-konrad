@@ -131,7 +131,7 @@ class ScanJob:
             self._set_status("Analizowanie wyników skanowania…")
             assessment = assess(parse_report(load_report(report_path), target))
             with Storage(self.db_path) as db:
-                scan_id = db.save_scan(target, assessment.all_findings())
+                scan_id = db.save_scan(target, assessment.all_findings(), mode.value)
             result = {"state": "done", "scan_id": scan_id}
         except (ScanError, ZapReportError, OSError) as error:
             result = {"state": "error", "error": str(error)}
@@ -291,7 +291,7 @@ def _optional_minutes(raw) -> int | None:
         return None
     val = int(raw)
     if val < 1 or val > 60:
-        raise ValueError("Limit czasu musi mieścić się w przedziale 1–60 minut.")
+        raise ValueError("Limit czasu musi mieścić się w przedziale 1-60 minut.")
     return val
 
 
@@ -326,6 +326,8 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         "id": scan_id,
         "target": target,
         "created_at": summary.created_at if summary else "",
+        "mode": summary.mode if summary else None,
+        "latest_id": same_target[0].id if same_target else scan_id,
         "total_alerts": len(findings),
         "unique_paths_count": len({urlsplit(i.location.uri).path or "/" for f in findings
                                    for i in (f.instances or (Instance(f.location),))}),
@@ -336,8 +338,8 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         "previous": {"id": previous.id, "created_at": previous.created_at, "real": previous.real_count}
         if previous else None,
         "history": [
-            {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count}
-            for s in reversed(same_target[position:position + _HISTORY_LENGTH])
+            {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count, "mode": s.mode}
+            for s in reversed(same_target[:_HISTORY_LENGTH])
         ],
     }
 
@@ -415,7 +417,7 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                 with Storage(db_path) as db:
                     scans = db.list_scans()
                 self._json([{"id": s.id, "target": s.target, "created_at": s.created_at,
-                             "real": s.real_count, "total": s.finding_count} for s in scans])
+                             "real": s.real_count, "total": s.finding_count, "mode": s.mode} for s in scans])
             elif m := re.fullmatch(r"/api/scans/(\d+)/report\.html", path):
                 with Storage(db_path) as db:
                     html = _scan_report_html(db, int(m.group(1)))

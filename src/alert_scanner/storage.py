@@ -20,13 +20,19 @@ class Storage:
         self._connection = sqlite3.connect(str(path))
         self._connection.execute("PRAGMA foreign_keys = ON")
         self._connection.executescript(_SCHEMA)
+        columns = {row[1] for row in self._connection.execute("PRAGMA table_info(scans)")}
+        if "mode" not in columns:  # bazy sprzed zapisywania trybu skanu
+            self._connection.execute("ALTER TABLE scans ADD COLUMN mode TEXT")
 
-    def save_scan(self, target: str, findings: list[Finding]) -> int:
-        """Save the scan and its findings in one transaction. Returns the scan id."""
+    def save_scan(self, target: str, findings: list[Finding], mode: str | None = None) -> int:
+        """Save the scan and its findings in one transaction. Returns the scan id.
+
+        `mode` is the scan mode (baseline, focused, full) or None when it is unknown.
+        """
         created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._connection:
             cursor = self._connection.execute(
-                "INSERT INTO scans (target, created_at) VALUES (?, ?)", (target, created_at)
+                "INSERT INTO scans (target, created_at, mode) VALUES (?, ?, ?)", (target, created_at, mode)
             )
             scan_id = cursor.lastrowid
             placeholders = ", ".join("?" * (len(_FINDING_COLUMNS) + 1))
@@ -77,7 +83,8 @@ class Storage:
             """
             SELECT s.id, s.target, s.created_at,
                    COUNT(f.id),
-                   COALESCE(SUM(f.verdict = ?), 0)
+                   COALESCE(SUM(f.verdict = ?), 0),
+                   s.mode
             FROM scans s LEFT JOIN findings f ON f.scan_id = s.id
             GROUP BY s.id ORDER BY s.id DESC
             """,
@@ -102,6 +109,7 @@ class ScanSummary:
     created_at: str
     finding_count: int
     real_count: int
+    mode: str | None = None
 
 
 def _finding_to_row(finding: Finding) -> tuple:

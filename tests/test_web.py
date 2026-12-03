@@ -120,9 +120,9 @@ def test_scan_json_compares_with_the_previous_scan_of_the_same_site(tmp_path):
     xss = _finding("40012", Severity.HIGH, Verdict.REAL, 2, "http://a.pl/komentarz")
     info = _finding("10096", Severity.INFO, Verdict.NOISE, None, "http://a.pl/")
     with Storage(tmp_path / "test.db") as db:
-        first = db.save_scan("http://a.pl", [sqli])
+        first = db.save_scan("http://a.pl", [sqli], "baseline")
         db.save_scan("http://inna.pl", [xss])
-        latest = db.save_scan("http://a.pl", [sqli, xss, info])
+        latest = db.save_scan("http://a.pl", [sqli, xss, info], "full")
         data = scan_to_json(db, latest)
         oldest = scan_to_json(db, first)
 
@@ -134,3 +134,17 @@ def test_scan_json_compares_with_the_previous_scan_of_the_same_site(tmp_path):
     assert data["previous"]["id"] == first
     assert [scan["id"] for scan in data["history"]] == [first, latest]
     assert oldest["previous"] is None and oldest["real"][0]["is_new"] is None
+    assert (data["mode"], oldest["mode"]) == ("full", "baseline")
+    # Starszy skan widzi też nowsze skany tej strony, żeby dało się do nich wrócić.
+    assert oldest["latest_id"] == latest and [scan["id"] for scan in oldest["history"]] == [first, latest]
+
+
+def test_storage_adds_the_mode_column_to_an_old_database(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as raw:
+        raw.execute("CREATE TABLE scans (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, created_at TEXT NOT NULL)")
+        raw.execute("INSERT INTO scans (target, created_at) VALUES ('http://a.pl', '2026-12-01T10:00:00+00:00')")
+    with Storage(path) as db:
+        db.save_scan("http://a.pl", [], "focused")
+        assert [s.mode for s in db.list_scans()] == ["focused", None]
