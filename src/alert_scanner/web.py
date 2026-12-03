@@ -18,8 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from alert_scanner import catalog, pl_texts, report_html
-from alert_scanner.domain import Confidence, Finding, Severity, Verdict
-from alert_scanner.risk_rules import Assessment, assess
+from alert_scanner.domain import Confidence, Finding, Instance, Severity, Verdict
+from alert_scanner.risk_rules import Assessment, assess, classify_with_reason
 from alert_scanner.scanner import (
     ZAP_IMAGE,
     ScanError,
@@ -36,6 +36,8 @@ from alert_scanner.web_page import PAGE
 from alert_scanner.zap_parser import ZapReportError, load_report, parse_report
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
+# Nazwy, pod którymi przeglądarka otwiera panel, gdy słucha tylko na tym komputerze.
+PANEL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class InvalidAddress(ValueError):
@@ -129,7 +131,7 @@ class ScanJob:
             self._set_status("Analizowanie wyników skanowania…")
             assessment = assess(parse_report(load_report(report_path), target))
             with Storage(self.db_path) as db:
-                scan_id = db.save_scan(target, assessment.all_findings())
+                scan_id = db.save_scan(target, assessment.all_findings(), mode.value)
             result = {"state": "done", "scan_id": scan_id}
         except (ScanError, ZapReportError, OSError) as error:
             result = {"state": "error", "error": str(error)}
@@ -155,9 +157,36 @@ _CONFIDENCE_PCT = {
 }
 
 
+_VERDICT_KEY = {Verdict.REAL: "real", Verdict.NOISE: "noise", Verdict.FALSE_POSITIVE: "fp"}
+_MAX_PLACES = 20
+_MAX_SNIPPET = 220
+_HISTORY_LENGTH = 8
+
+
+def _snippet(text: str) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= _MAX_SNIPPET else text[:_MAX_SNIPPET] + "…"
+
+
+def place_to_json(instance: Instance) -> dict:
+    return {
+        "method": instance.location.method,
+        "path": instance.location.short_path(),
+        "param": instance.location.param,
+        "attack": _snippet(instance.attack),
+        "evidence": _snippet(instance.evidence),
+    }
+
+
+def _finding_key(finding: Finding) -> tuple[str, str, str]:
+    return finding.rule_id, finding.location.uri, finding.location.param
+
+
 def finding_to_json(finding: Finding) -> dict:
     category = catalog.categorize(finding)
     label, tier = _TIER[finding.severity]
+    # Skany zapisane przed dodaniem tabeli instances mają tylko pierwsze miejsce.
+    instances = finding.instances or (Instance(finding.location, finding.attack, finding.evidence),)
     return {
         "id": f"A-{finding.rule_id}",
         "rule_id": finding.rule_id,
@@ -182,7 +211,17 @@ def finding_to_json(finding: Finding) -> dict:
         "description": pl_texts.category_texts(category.key)[0],
         "solution": pl_texts.category_texts(category.key)[1],
         "verdict": finding.verdict.pl if finding.verdict is not None else "",
+        "verdict_key": _VERDICT_KEY.get(finding.verdict, ""),
+        "places": [place_to_json(instance) for instance in instances[:_MAX_PLACES]],
+        "places_total": max(finding.occurrences, len(instances)),
     }
+
+
+def filtered_to_json(finding: Finding) -> dict:
+    """Odrzucone znalezisko z powodem, żeby było widać, dlaczego nie ma go na liście."""
+    rule_verdict, reason = classify_with_reason(finding)
+    # Werdykt inny niż reguł oznacza skan oceniony modelem ML (alert-scanner --classifier ml).
+    return {**finding_to_json(finding), "reason": reason if rule_verdict == finding.verdict else "ocena modelu ML"}
 
 
 def _engine_status(db_path: str) -> dict:
@@ -252,7 +291,7 @@ def _optional_minutes(raw) -> int | None:
         return None
     val = int(raw)
     if val < 1 or val > 60:
-        raise ValueError("Limit czasu musi mieścić się w przedziale 1–60 minut.")
+        raise ValueError("Limit czasu musi mieścić się w przedziale 1-60 minut.")
     return val
 
 
@@ -274,26 +313,67 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         return None
     findings = db.load_findings(scan_id)
     real = sorted((f for f in findings if f.verdict == Verdict.REAL), key=lambda f: f.rank or 0)
-    noise = [f for f in findings if f.verdict != Verdict.REAL]
-    summary = next((s for s in db.list_scans() if s.id == scan_id), None)
+    filtered = [f for f in findings if f.verdict != Verdict.REAL]
+    scans = db.list_scans()
+    summary = next((s for s in scans if s.id == scan_id), None)
+    # Historia i porównanie tylko z tą samą stroną, bo liczby z różnych stron nic nie mówią.
+    same_target = [s for s in scans if s.target == target]
+    position = next((i for i, s in enumerate(same_target) if s.id == scan_id), 0)
+    previous = same_target[position + 1] if position + 1 < len(same_target) else None
+    known = ({_finding_key(f) for f in db.load_findings(previous.id) if f.verdict == Verdict.REAL}
+             if previous else set())
     return {
         "id": scan_id,
         "target": target,
         "created_at": summary.created_at if summary else "",
-        "real": [finding_to_json(f) for f in real],
-        "noise_count": len(noise),
-        "unique_paths_count": len({f.location.short_path() for f in findings}) if findings else 0,
+        "mode": summary.mode if summary else None,
+        "latest_id": same_target[0].id if same_target else scan_id,
+        "total_alerts": len(findings),
+        "unique_paths_count": len({urlsplit(i.location.uri).path or "/" for f in findings
+                                   for i in (f.instances or (Instance(f.location),))}),
+        "real": [{**finding_to_json(f), "is_new": _finding_key(f) not in known if previous else None}
+                 for f in real],
+        "filtered": [filtered_to_json(f) for f in filtered],
+        "noise_count": len(filtered),
+        "previous": {"id": previous.id, "created_at": previous.created_at, "real": previous.real_count}
+        if previous else None,
         "history": [
-            {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count}
-            for s in reversed(db.list_scans()[:12])
+            {"id": s.id, "target": s.target, "created_at": s.created_at, "real": s.real_count, "mode": s.mode}
+            for s in reversed(same_target[:_HISTORY_LENGTH])
         ],
     }
 
 
-def make_handler(db_path: str, job: ScanJob):
+def _hostname(host_header: str) -> str | None:
+    try:
+        return urlsplit("//" + host_header).hostname
+    except ValueError:
+        return None
+
+
+def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | None = PANEL_HOSTS):
+    """`allowed_hosts=None` wyłącza sprawdzanie nagłówka Host (panel udostępniony w sieci)."""
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args) -> None:
             pass
+
+        def _allowed(self, changes_data: bool) -> bool:
+            """Odrzuca żądania, które przeglądarka wysłała na polecenie obcej strony.
+
+            Panel słucha tylko na tym komputerze, ale każda otwarta w przeglądarce strona może
+            wysłać do niego żądanie. Bez tej kontroli mogłaby zlecić skan albo usunąć wyniki.
+            Host chroni przed DNS rebinding, a Origin przed CSRF.
+            """
+            host = self.headers.get("Host", "")
+            if allowed_hosts is not None and host and _hostname(host) not in allowed_hosts:
+                self._json({"error": "Nieznany adres panelu."}, 403)
+                return False
+            origin = self.headers.get("Origin")
+            if changes_data and origin and urlsplit(origin).netloc != host:
+                self._json({"error": "Żądanie z innej strony zostało odrzucone."}, 403)
+                return False
+            return True
 
         def _send(self, status: int, body: bytes, content_type: str) -> None:
             self.send_response(status)
@@ -308,6 +388,8 @@ def make_handler(db_path: str, job: ScanJob):
                        "application/json; charset=utf-8")
 
         def do_GET(self) -> None:
+            if not self._allowed(changes_data=False):
+                return
             path = urlsplit(self.path).path
             if path == "/":
                 self._send(200, PAGE.encode(), "text/html; charset=utf-8")
@@ -335,7 +417,7 @@ def make_handler(db_path: str, job: ScanJob):
                 with Storage(db_path) as db:
                     scans = db.list_scans()
                 self._json([{"id": s.id, "target": s.target, "created_at": s.created_at,
-                             "real": s.real_count, "total": s.finding_count} for s in scans])
+                             "real": s.real_count, "total": s.finding_count, "mode": s.mode} for s in scans])
             elif m := re.fullmatch(r"/api/scans/(\d+)/report\.html", path):
                 with Storage(db_path) as db:
                     html = _scan_report_html(db, int(m.group(1)))
@@ -351,6 +433,8 @@ def make_handler(db_path: str, job: ScanJob):
                 self._json({"error": "Nie znaleziono."}, 404)
 
         def do_POST(self) -> None:
+            if not self._allowed(changes_data=True):
+                return
             path = urlsplit(self.path).path
             if path == "/api/docker/start":
                 try:
@@ -360,6 +444,11 @@ def make_handler(db_path: str, job: ScanJob):
                     return self._json({"error": str(error)}, 500)
             if path != "/api/scan":
                 return self._json({"error": "Nie znaleziono."}, 404)
+            # Obca strona może bez pytania wysłać tylko formularz albo zwykły tekst. JSON wymaga
+            # zgody serwera (preflight CORS), której ten panel nigdy nie daje.
+            content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            if content_type != "application/json":
+                return self._json({"error": "Dane skanu muszą być w formacie JSON."}, 415)
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(length) or b"{}")
@@ -384,6 +473,8 @@ def make_handler(db_path: str, job: ScanJob):
             self._json({"target": target}, 202)
 
         def do_DELETE(self) -> None:
+            if not self._allowed(changes_data=True):
+                return
             path = urlsplit(self.path).path
             if path == "/api/scans":
                 with Storage(db_path) as db:
@@ -423,7 +514,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_autostart_docker:
         threading.Thread(target=start_docker_in_background, daemon=True).start()
     job = ScanJob(args.db, Path(args.reports_dir))
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job))
+    allowed_hosts = PANEL_HOSTS if args.host in PANEL_HOSTS else None
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.db, job, allowed_hosts))
     print(f"{APP_SHORT_NAME} — {APP_FULL_NAME}")
     print(f"Panel WWW: http://{args.host}:{args.port}  (Ctrl+C kończy)")
     try:
