@@ -9,7 +9,7 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentGuard — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</title>
+<title>AgentGuard - Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</title>
 <style>
 :root{
   --fg:#0f172a;
@@ -1581,6 +1581,90 @@ html[data-theme="dark"] .seg button.on{background:#263044}
 @media(prefers-reduced-motion:reduce){
   .lab *,.lab *::before,.lab *::after{animation:none!important;transition:none!important}
 }
+
+/* Spokojniejsze przyciski i akcenty: pełny kolor zamiast gradientu i poświaty */
+.btn,html[data-theme="dark"] .btn:not(.warn):not(.danger):not(.ghost):not(.del){
+  background:var(--blue);border:1px solid var(--blue);border-radius:10px;
+  box-shadow:0 1px 2px rgba(16,24,40,.08);
+}
+.btn:hover,html[data-theme="dark"] .btn:not(.warn):not(.danger):not(.ghost):not(.del):hover{
+  background:var(--blue-hover);border-color:var(--blue-hover);filter:none;transform:none;
+  box-shadow:0 1px 2px rgba(16,24,40,.08);
+}
+.btn:active{transform:translateY(1px)}
+.btn.warn{background:#e0640f;border-color:#e0640f;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.btn.warn:hover{background:#c8570b;border-color:#c8570b}
+.btn.danger{background:#d93a3f;border-color:#d93a3f;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.btn.danger:hover{background:#c22f34;border-color:#c22f34}
+.btn.ghost{box-shadow:none}
+.brand-badge,html[data-theme="dark"] .brand-badge{background:var(--blue);box-shadow:none}
+nav a.on::before{background:var(--blue);box-shadow:none}
+.step-num{background:var(--blue)}
+.switch input:checked + span{background:var(--blue)}
+.bar-col.active .bar-stick{background:var(--blue);box-shadow:none}
+.bar-col.active.clean .bar-stick{background:var(--green);box-shadow:none}
+.conf-meter i.on{background:var(--blue)}
+.fix-ico{box-shadow:none}
+.hero-glass{background:var(--surface)}
+.lab{background:var(--surface)}
+.lab-step.now i{background:var(--blue)}
+.lab-go.pulse{animation:none}
+.lab-explain.finish{background:var(--blue-soft)}
+.lab-explain.finish .lab-ex-ico{background:var(--blue)}
+.lab-db.bad .lab-db-ico,.lab-db.safe .lab-db-ico{box-shadow:none}
+
+/* Wszystkie karty podsumowania zachowują się tak samo */
+.agent-card.clickable:hover{transform:translateY(-2px)}
+.agent-card .agent-sub::after{content:"\00a0→";color:var(--blue);font-weight:600}
+
+/* Starszy skan */
+.older-scan{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border-radius:14px;
+  background:var(--yellow-bg);border:1px solid var(--yellow-line);color:var(--yellow-text);font-size:13.5px;font-weight:550;
+}
+.older-scan svg{width:18px;height:18px;flex:none}
+.older-scan span{flex:1;min-width:200px}
+
+/* Wszystkie ostrzeżenia */
+.alerts-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.as-item{display:flex;align-items:baseline;gap:10px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:border-color .15s,transform .12s}
+.as-item:hover{transform:translateY(-1px);border-color:var(--line-strong)}
+.as-item b{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.as-item span{color:var(--muted-strong);font-size:13.5px}
+.as-item.bad b{color:var(--red)}
+.as-item.ok b{color:var(--green)}
+
+/* Ustawienia: krótkie karty nie rozciągają się do wysokości sąsiada */
+.settings-grid{align-items:start}
+.settings-grid > .set-card:nth-child(1){grid-column:1;grid-row:1}
+.settings-grid > .set-card:nth-child(2){grid-column:2;grid-row:1 / span 3}
+.settings-grid > .set-card:nth-child(3){grid-column:1;grid-row:2}
+.settings-grid > .set-card:nth-child(4){grid-column:1;grid-row:3}
+@media(max-width:1160px){.settings-grid > .set-card{grid-column:auto!important;grid-row:auto!important}}
+
+/* Własne komunikaty przy polach formularza */
+.field-error{display:none;align-items:center;gap:7px;margin-top:7px;font-size:12.5px;font-weight:600;color:var(--red-text)}
+.field-error.show{display:flex;animation:labPop .2s both}
+.field-error::before{content:"!";width:17px;height:17px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--red);color:#fff;font-size:11px;font-weight:800}
+.url-row.invalid input[type=text]{border-color:var(--red);box-shadow:0 0 0 4px var(--red-bg)}
+.consent-box.invalid{border-color:var(--red);box-shadow:0 0 0 4px var(--red-bg)}
+
+/* Okno potwierdzenia w stylu panelu */
+.modal{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:rgba(8,11,20,.45);opacity:0;transition:opacity .18s}
+.modal[hidden]{display:none}
+.modal.show{opacity:1}
+.modal-card{
+  width:min(420px,100%);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:18px;
+  padding:22px 22px 18px;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);transform:translateY(8px) scale(.98);transition:transform .2s;
+}
+.modal.show .modal-card{transform:none}
+.modal-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);margin-bottom:14px}
+.modal-ico svg{width:20px;height:20px}
+.modal-ico.danger{background:var(--red-bg);color:var(--red-text)}
+.modal-card h3{margin:0 0 6px;font-size:17px;font-weight:750;letter-spacing:-.01em}
+.modal-card p{margin:0;color:var(--muted-strong);font-size:13.5px;line-height:1.55}
+.modal-card textarea{width:100%;min-height:200px;margin-top:12px;border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font:12px/1.5 var(--mono);background:var(--surface-alt);color:var(--fg);resize:vertical}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1643,7 +1727,7 @@ html[data-theme="dark"] .seg button.on{background:#263044}
     <main>
       <header id="page-header">
         <div class="head-left">
-          <h1 id="title">Pulpit kondycji</h1>
+          <h1 id="title">Pulpit</h1>
           <div class="sub" id="subtitle">Ocena bezpieczeństwa strony i raport pracy agentów</div>
         </div>
         <div class="head-actions" id="head-actions"></div>
@@ -1654,6 +1738,7 @@ html[data-theme="dark"] .seg button.on{background:#263044}
   </div>
 </div>
 <div class="msg" id="msg" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" hidden></div>
 
 <script>
 const APP_SHORT="AgentGuard";
@@ -1775,7 +1860,7 @@ function playDoneSound(){
 function sendDoneNotification(target){
   try{
     if(prefs.notify&&"Notification" in window&&Notification.permission==="granted"){
-      new Notification(`${APP_SHORT} — skan zakończony`,{
+      new Notification(`${APP_SHORT} - skan zakończony`,{
         body:`Sprawdzanie strony ${cleanHost(target)} zostało ukończone. Kliknij, aby zobaczyć wyniki.`
       });
     }
@@ -1784,31 +1869,31 @@ function sendDoneNotification(target){
 
 const MODE_META={
   baseline:{
-    short:"szybki przegląd (bez ataków)",
+    short:"szybki przegląd",
     level:"safe",
     btnClass:"btn btn-wrap",
-    btnText:"Rozpocznij bezpieczny skan",
-    consentDetail:"(skan wykona wyłącznie bezpieczny przegląd strony jak zwykły odwiedzający — nic nie zmieni ani nie obciąży serwera)",
-    previewTitle:"Co dokładnie zrobi ten test?",
-    previewBody:"Skaner otworzy publiczne podstrony i sprawdzi konfigurację zabezpieczeń (szyfrowanie HTTPS, ochronę ciasteczek, nagłówki przeglądarki i ujawnione dane). Nie wysyła żadnych prób włamania, więc jest całkowicie bezpieczny dla działającej strony.",
+    btnText:"Rozpocznij skan",
+    consentDetail:"(skan tylko ogląda stronę i niczego nie zmienia)",
+    previewTitle:"Co zrobi ten skan?",
+    previewBody:"Program otworzy publiczne podstrony i sprawdzi ustawienia: szyfrowanie HTTPS, ciasteczka, nagłówki przeglądarki i ujawnione dane. Niczego nie zmienia na stronie.",
   },
   focused:{
-    short:"test głównych luk (kontrolowany atak)",
+    short:"dokładny przegląd",
     level:"med",
     btnClass:"btn warn btn-wrap",
-    btnText:"Potwierdź atak",
-    consentDetail:"(skan wyśle kontrolowane próby ataku na najważniejsze luki: wstrzykiwanie do bazy SQL, złośliwe skrypty XSS, dostęp do prywatnych plików oraz fałszywe przekierowania)",
-    previewTitle:"Uwaga — co dokładnie zrobi ten atak testowy?",
-    previewBody:"Program przeprowadzi symulację najczęstszych ataków hakerskich: wpisze testowe komendy w formularze i pola wyszukiwania, sprawdzi czy da się odczytać prywatne pliki serwera oraz czy linki nie pozwalają na podmianę adresu. Może chwilowo obciążyć stronę.",
+    btnText:"Rozpocznij skan",
+    consentDetail:"(skan wpisze przykładowe dane w formularze i pola wyszukiwania)",
+    previewTitle:"Co zrobi ten skan?",
+    previewBody:"Oprócz ustawień program wpisze przykładowe dane w formularze i wyszukiwarkę i sprawdzi, jak strona na nie reaguje. Może chwilowo spowolnić stronę.",
   },
   full:{
-    short:"pełny test ataku",
+    short:"pełny przegląd",
     level:"hard",
     btnClass:"btn danger btn-wrap",
-    btnText:"Potwierdź atak",
-    consentDetail:"(skan przeprowadzi pełną symulację ataków na wszystkie wykryte podstrony i formularze — mocno obciąży serwer i może zostawić wpisy testowe w logach lub formularzach)",
-    previewTitle:"Uwaga — co dokładnie zrobi pełny atak testowy?",
-    previewBody:"Program przetestuje stronę wszystkimi dostępnymi metodami ataku (włamania do bazy, wstrzykiwanie skryptów, próby odczytu plików systemowych, obchodzenie zabezpieczeń). Uruchamiaj najlepiej na kopii testowej lub poza godzinami szczytu.",
+    btnText:"Rozpocznij skan",
+    consentDetail:"(skan sprawdzi wszystkie podstrony i formularze i mocno obciąży serwer)",
+    previewTitle:"Co zrobi ten skan?",
+    previewBody:"Program sprawdzi w ten sposób każdą znalezioną podstronę i formularz. Mocno obciąża stronę i może zostawić wpisy w formularzach, więc najlepiej uruchom go na kopii strony.",
   },
 };
 
@@ -1908,7 +1993,7 @@ function startThreatVisual(f){
 
 /* ---------- Laboratorium: włamanie do bazy danych (SQL injection) ---------- */
 const LAB_PRODUCTS=[["Buty do biegania","249 zł"],["Buty trekkingowe","329 zł"],["Kurtka przeciwdeszczowa","199 zł"],["Plecak 30 l","159 zł"],["Czapka zimowa","49 zł"]];
-const LAB_HIDDEN=[["Bon rabatowy −100% (ukryty)","0 zł"],["Produkt testowy (ukryty)","1 zł"]];
+const LAB_HIDDEN=[["Bon rabatowy -100% (ukryty)","0 zł"],["Produkt testowy (ukryty)","1 zł"]];
 const LAB_CUSTOMERS=[["anna.k@example.com","5f4dcc3b5aa765d6…"],["marek.n@example.com","e10adc3949ba59ab…"],["ola.w@example.com","25d55ad283aa400a…"],["piotr.z@example.com","d8578edf8458ce06…"]];
 const LAB_UNION="' UNION SELECT email, haslo FROM klienci--";
 let lab=null;
@@ -2147,6 +2232,91 @@ function filteredRow(f){
   </div>`;
 }
 
+const MODE_LABEL={baseline:"Szybki przegląd",focused:"Dokładny przegląd",full:"Pełny przegląd"};
+const modeLabel=m=>MODE_LABEL[m]||"";
+const baseName=p=>String(p||"").split(/[\\/]/).pop();
+function scanLabel(s){return `${s.mode?modeLabel(s.mode)+" · ":""}${fmtRelative(s.created_at)}`}
+function openThreatsBy(kind){
+  threatFilter="all";threatPillar="";threatQuery="";
+  threatStatusFilter=kind==="todo"?"todo":"all";
+  threatGroup=kind==="path"?"path":"priority";
+  go("threats");
+}
+function olderScanBanner(){
+  if(!current||!current.latest_id||current.latest_id===current.id)return "";
+  const when=[modeLabel(current.mode),fmtRelative(current.created_at)].filter(Boolean).join(", ");
+  return `<div class="older-scan">${ICONS.clock}<span>Oglądasz starszy skan (${esc(when)}).</span><button type="button" class="btn sm" onclick="openScan(${current.latest_id})">Wróć do najnowszego</button></div>`;
+}
+
+/* Okna dialogowe w stylu panelu zamiast systemowych okien przeglądarki. */
+function openModal(html,onKey){
+  const m=$("#modal");
+  m.innerHTML=`<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">${html}</div>`;
+  m.hidden=false;
+  requestAnimationFrame(()=>m.classList.add("show"));
+  return m;
+}
+function closeModal(){
+  const m=$("#modal");
+  m.classList.remove("show");
+  setTimeout(()=>{m.hidden=true;m.innerHTML=""},180);
+}
+function askConfirm({title,text,ok="Usuń",danger=true}){
+  return new Promise(resolve=>{
+    const m=openModal(`<div class="modal-ico ${danger?"danger":""}">${danger?ICONS.trash:ICONS.info}</div>
+      <h3 id="modal-title">${esc(title)}</h3><p>${esc(text)}</p>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-answer="0">Anuluj</button><button type="button" class="btn ${danger?"danger":""}" data-answer="1">${esc(ok)}</button></div>`);
+    const finish=answer=>{document.removeEventListener("keydown",onKey);closeModal();resolve(answer)};
+    const onKey=e=>{if(e.key==="Escape")finish(false)};
+    document.addEventListener("keydown",onKey);
+    m.onclick=e=>{
+      if(e.target===m)return finish(false);
+      const b=e.target.closest("[data-answer]");
+      if(b)finish(b.dataset.answer==="1");
+    };
+    m.querySelector('[data-answer="1"]').focus();
+  });
+}
+function showTextDialog(title,text){
+  const m=openModal(`<div class="modal-ico">${ICONS.copy}</div><h3 id="modal-title">${esc(title)}</h3>
+    <p>Zaznacz tekst i skopiuj go.</p><textarea readonly>${esc(text)}</textarea>
+    <div class="modal-actions"><button type="button" class="btn" data-close>Zamknij</button></div>`);
+  m.onclick=e=>{if(e.target===m||e.target.closest("[data-close]"))closeModal()};
+  const area=m.querySelector("textarea");area.focus();area.select();
+}
+function fieldError(name,message){
+  const box=$(`#${name}-error`), field=$(`#${name}`);
+  if(box){box.textContent=message||"";box.classList.toggle("show",!!message)}
+  const wrap=field&&field.closest(".url-row,.consent-box");
+  if(wrap)wrap.classList.toggle("invalid",!!message);
+}
+function fieldOk(name){fieldError(name,"")}
+
+/* WSZYSTKIE OSTRZEŻENIA: do naprawy i odrzucone na jednej liście */
+function renderAlerts(v){
+  const real=current.real, dropped=current.filtered||[];
+  v.innerHTML=`
+    <div class="alerts-summary">
+      <div class="as-item bad" onclick="openThreatsBy('all')"><b>${real.length}</b><span>do naprawy</span></div>
+      <div class="as-item ok" onclick="go('filtered')"><b>${dropped.length}</b><span>odrzucone jako nieistotne</span></div>
+    </div>
+    <div class="list">
+      <div class="group-head">Do naprawy <b>${real.length}</b></div>
+      ${real.map((f,i)=>threatRow(f,i)).join("")||'<div class="empty">Nic do naprawy.</div>'}
+      <div class="group-head">Odrzucone <b>${dropped.length}</b></div>
+      ${dropped.map(filteredRow).join("")||'<div class="empty">Nic nie zostało odrzucone.</div>'}
+    </div>`;
+}
+
+/* Podpis słupka: data, a gdy wszystkie skany są z jednego dnia, godzina. */
+function barLabel(x,list){
+  const day=t=>fmtShortDate(t);
+  const sameDay=list.every(y=>day(y.created_at)===day(x.created_at));
+  const d=new Date(x.created_at);
+  if(sameDay&&!isNaN(d))return d.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"});
+  return day(x.created_at)||("#"+x.id);
+}
+
 function cleanHost(u){
   return String(u||"").replace(/^https?:\/\//i,"").replace(/\/+$/,"").replace(/^host\.docker\.internal/i,"localhost");
 }
@@ -2172,6 +2342,7 @@ function pluralZadania(n){
 }
 
 const ICONS={
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
   incognito:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 11h20"/><path d="M5 11l1.6-5.2A2 2 0 0 1 8.5 4.4h7a2 2 0 0 1 1.9 1.4L19 11"/><circle cx="7" cy="16.5" r="2.8"/><circle cx="17" cy="16.5" r="2.8"/><path d="M9.8 16.5h4.4"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>',
@@ -2252,7 +2423,7 @@ function categoryPlainSteps(cat,fallback){
     ],
     clickjacking:["Włącz w ustawieniach serwera ochronę przed osadzaniem strony w obcych ramkach (nagłówki X-Frame-Options lub CSP frame-ancestors)."],
     cookies:[
-      "Włącz w plikach cookie flagi HttpOnly, Secure oraz SameSite — przeglądarka automatycznie ochroni sesję przed kradzieżą.",
+      "Włącz w plikach cookie flagi HttpOnly, Secure oraz SameSite - przeglądarka automatycznie ochroni sesję przed kradzieżą.",
       "Upewnij się, że numer sesji użytkownika nigdy nie pojawia się w adresie URL."
     ],
     cross_site:[
@@ -2266,7 +2437,7 @@ function categoryPlainSteps(cat,fallback){
     ],
     headers:[
       "Poproś administratora hostingu lub programistę o dodanie brakujących nagłówków bezpieczeństwa (CSP, X-Content-Type-Options, Permissions-Policy).",
-      "To zazwyczaj kilka linijek w ustawieniach serwera WWW — nie wymaga przebudowy strony."
+      "To zazwyczaj kilka linijek w ustawieniach serwera WWW - nie wymaga przebudowy strony."
     ],
     info_leak:[
       "Ukryj w ustawieniach serwera dokładne numery wersji używanego oprogramowania (np. PHP, Apache, Nginx).",
@@ -2326,7 +2497,7 @@ function go(v,extra){
   if(v==="scan"&&typeof extra==="string")scanDraft.url=cleanHost(extra);
   if(v==="threats"&&typeof extra==="string"){threatPillar=extra;threatFilter="all"}
   else if(v!=="threats"&&v!=="detail"){threatPillar=""}
-  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.view===(v==="detail"?"threats":v)));
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.view===(({detail:"threats",filtered:"dash",alerts:"dash"})[v]||v)));
   render();
 }
 
@@ -2350,8 +2521,8 @@ function poll(){
     if(rescanBtn)rescanBtn.disabled=j.state==="running";
     if(j.state==="running"){
       const modeName=(MODE_META[j.mode]||MODE_META.baseline).short;
-      const st=j.status?` — ${esc(j.status)}`:"";
-      setMsg("info",`<span class="spin"></span><span>Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b> (${modeName})${st} Możesz przeglądać inne zakładki — wyniki pojawią się automatycznie.</span>`);
+      const st=j.status?` · ${esc(j.status)}`:"";
+      setMsg("info",`<span class="spin"></span><span>Sprawdzam stronę <b>${esc(cleanHost(j.target))}</b>  · ${modeName}${st}</span>`);
     }else{
       clearInterval(polling);polling=null;
       liveJob=null;
@@ -2359,7 +2530,7 @@ function poll(){
       if(j.state==="done"){
         if(prefs.sound)playDoneSound();
         sendDoneNotification(j.target);
-        setMsg("ok","Gotowe! Analiza zakończyła się pomyślnie — zaktualizowano Pulpit kondycji.");
+        setMsg("ok","Skan zakończony.");
         cachedStatus=null;
         await load(j.scan_id);
         fetchStatusAsync(true);
@@ -2428,7 +2599,7 @@ function updateIsland(){
     island.style.display="";
     island.innerHTML=`
       <span class="di-dot blue"></span>
-      <span class="di-main">Nowe sprawdzenie strony</span>
+      <span class="di-main">Nowy skan</span>
       <span class="di-tag blue">Gotowy</span>`;
     return;
   }
@@ -2438,7 +2609,7 @@ function updateIsland(){
     island.style.display="";
     island.innerHTML=`
       <span class="di-dot ok"></span>
-      <span class="di-main">Archiwum badań</span>
+      <span class="di-main">Historia skanów</span>
       <span class="di-tag ok">${cnt} ${skanWord}</span>`;
     return;
   }
@@ -2471,15 +2642,16 @@ function updateIsland(){
 function updateChrome(){
   const sub=$("#subtitle"), actions=$("#head-actions");
   const titles={
-    dash:"Pulpit kondycji",
+    dash:"Pulpit",
     threats:"Zacznij naprawę",
     scan:"Nowy skan strony",
     history:"Historia i raporty",
     settings:"Ustawienia",
     detail:"Szczegóły zagrożenia",
     filtered:"Odrzucone alarmy",
+    alerts:"Wszystkie ostrzeżenia",
   };
-  $("#title").textContent=titles[view]||"Pulpit kondycji";
+  $("#title").textContent=titles[view]||"Pulpit";
 
   const badge=$("#nav-threat-badge");
   if(current){
@@ -2498,16 +2670,20 @@ function updateChrome(){
     actions.innerHTML=`<button type="button" class="btn ghost" onclick="window.print()">Eksport PDF</button>`;
   }else if(view==="scan"){
     sub.style.display="block";
-    sub.textContent="Wpisz adres swojej strony, wybierz rodzaj badania i sprawdź jej bezpieczeństwo";
+    sub.textContent="Wpisz adres strony, wybierz tryb skanu i uruchom";
     actions.innerHTML="";
   }else if(view==="history"){
     sub.style.display="block";
-    sub.textContent="Archiwum wszystkich skanów z podglądem raportu HTML i zapisem PDF";
+    sub.textContent="Wszystkie skany z raportem HTML i PDF";
     actions.innerHTML=`<button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Nowy skan</button>`;
   }else if(view==="settings"){
     sub.style.display="block";
-    sub.textContent="Wygląd aplikacji, domyślne parametry badań, powiadomienia i kopia danych";
+    sub.textContent="Wygląd, ustawienia skanu i dane";
     actions.innerHTML="";
+  }else if(view==="alerts"){
+    sub.style.display="block";
+    sub.textContent=current?`${cleanHost(current.target)} · wszystko, co zgłosił skaner`:"Brak aktywnego skanu";
+    actions.innerHTML=`<button type="button" class="btn ghost" onclick="go('dash')">← Pulpit</button>`;
   }else if(view==="filtered"){
     sub.style.display="block";
     sub.textContent=current?`${cleanHost(current.target)} · alarmy, których nie musisz naprawiać`:"Brak aktywnego skanu";
@@ -2515,10 +2691,10 @@ function updateChrome(){
   }else if(view==="threats"){
     sub.style.display="block";
     sub.textContent=current?`${cleanHost(current.target)} · odhaczaj naprawione rzeczy i kliknij dowolną, aby zobaczyć instrukcję`:"Brak aktywnego skanu";
-    actions.innerHTML=current?`<button type="button" class="btn ghost" onclick="copyAllPlan()">${ICONS.copy} Kopiuj listę poprawek</button><button type="button" class="btn ghost" onclick="window.print()">PDF</button>`:"";
+    actions.innerHTML=current?`<button type="button" class="btn ghost" onclick="copyAllPlan()">${ICONS.copy} Kopiuj listę zadań</button><button type="button" class="btn ghost" onclick="window.print()">PDF</button>`:"";
   }else{
     sub.style.display="block";
-    sub.textContent=current?`${cleanHost(current.target)} · ostatnie badanie: ${fmtRelative(current.created_at)}`:"Dodaj pierwszą stronę, aby ocenić jej kondycję";
+    sub.textContent=current?`${cleanHost(current.target)} · ${scanLabel(current)}`:"Dodaj pierwszą stronę, żeby ją sprawdzić";
     actions.innerHTML=current
       ? `<button type="button" class="btn ghost" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>
          <button type="button" class="btn" id="btn-rescan" onclick="openNewScan(current.target)">${ICONS.refresh} Skanuj ponownie</button>`
@@ -2537,9 +2713,9 @@ function render(){
       <b style="font-size:18px;color:var(--fg);display:block;margin-bottom:6px">Witaj w ${APP_SHORT}!</b>
       <div style="font-size:12.5px;color:var(--muted-strong);max-width:620px;margin:0 auto 14px">${esc(APP_FULL)}</div>
       <div class="guide-steps">
-        <div class="guide-step"><span class="step-num">1</span><b>Uruchom Nowy skan</b><span>Podaj adres swojej strony i wybierz zakres badania</span></div>
-        <div class="guide-step"><span class="step-num">2</span><b>Sprawdź Pulpit kondycji</b><span>Zobaczysz prostą ocenę A–F, podsumowanie badania i 4 obszary ochrony</span></div>
-        <div class="guide-step"><span class="step-num">3</span><b>Zacznij naprawę</b><span>Odhaczaj poprawki krok po kroku albo wyślij gotowy opis informatykowi</span></div>
+        <div class="guide-step"><span class="step-num">1</span><b>Uruchom Nowy skan</b><span>Podaj adres strony i wybierz tryb skanu</span></div>
+        <div class="guide-step"><span class="step-num">2</span><b>Sprawdź Pulpit</b><span>Zobaczysz ocenę A-F, podsumowanie skanu i obszary z problemami</span></div>
+        <div class="guide-step"><span class="step-num">3</span><b>Zacznij naprawę</b><span>Odhaczaj kolejne zadania albo wyślij opis informatykowi</span></div>
       </div>
       <div style="margin-top:22px"><button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Rozpocznij pierwszy skan</button></div>
     </div>`;
@@ -2549,25 +2725,26 @@ function render(){
   if(view==="threats")return renderThreats(v);
   if(view==="detail")return renderDetail(v,detailIdx);
   if(view==="filtered")return renderFiltered(v);
+  if(view==="alerts")return renderAlerts(v);
 }
 
-/* Obliczenie Indeksu Bezpieczeństwa (0–100 pkt) + ocena A+..F */
+/* Obliczenie Indeksu Bezpieczeństwa (0-100 pkt) + ocena A+..F */
 function computeHealth(scan){
   const active=scan.real.filter(f=>!isFixed(scan.id,f));
   const high=active.filter(f=>f.tier==="high").length;
   const med=active.filter(f=>f.tier==="medium").length;
   const low=active.filter(f=>f.tier==="low").length;
   const score=Math.max(8,Math.min(100,100-high*22-med*9-low*4));
-  if(score>=92)return{score,grade:"A+",color:"#34c759",headline:"Świetna kondycja bezpieczeństwa",desc:"Strona jest bardzo dobrze zabezpieczona — nie znaleźliśmy żadnych pilnych zagrożeń."};
-  if(score>=80)return{score,grade:"A",color:"#34c759",headline:"Dobra kondycja strony",desc:"Wykryto wyłącznie drobne rzeczy, które warto poprawić przy okazji."};
+  if(score>=92)return{score,grade:"A+",color:"#34c759",headline:"Bardzo dobrze zabezpieczona strona",desc:"Strona jest bardzo dobrze zabezpieczona - nie znaleźliśmy żadnych pilnych zagrożeń."};
+  if(score>=80)return{score,grade:"A",color:"#34c759",headline:"Dobrze zabezpieczona strona",desc:"Wykryto wyłącznie drobne rzeczy, które warto poprawić przy okazji."};
   if(score>=65)return{score,grade:"B",color:"#38b2ac",headline:"Stabilnie, ale warto wzmocnić ochronę",desc:"Brak poważnych dziur, jednak kilka ważnych ustawień warto poprawić w najbliższym czasie."};
   if(score>=45)return{score,grade:"C",color:"#ff9500",headline:"Strona wymaga uwagi",desc:"Wykryliśmy istotne braki w ochronie strony. Kliknij „Zacznij naprawę”, aby szybko wdrożyć poprawki."};
-  return{score,grade:"D",color:"#ff3b30",headline:"Wysokie ryzyko — działaj pilnie",desc:"Wykryto poważne zagrożenia, które mogą narazić odwiedzających lub dane strony. Zacznij od pozycji Pilnych."};
+  return{score,grade:"D",color:"#ff3b30",headline:"Wysokie ryzyko - działaj pilnie",desc:"Wykryto poważne zagrożenia, które mogą narazić odwiedzających lub dane strony. Zacznij od pozycji Pilnych."};
 }
 
 /* ======================================================
    TAB 1: PULPIT KONDYCJI & ARCHITEKTURA WIELOAGENTOWA
-   (Zero duplikacji listy zagrożeń — tylko kondycja, agenty, filary i trend!)
+   (Zero duplikacji listy zagrożeń - tylko kondycja, agenty, filary i trend!)
    ====================================================== */
 function renderDash(v){
   const r=current.real, totalReal=r.length;
@@ -2582,7 +2759,7 @@ function renderDash(v){
   /* Trend porównania z poprzednim skanem TEJ SAMEJ strony */
   const hist=current.history||[];
   const sameSitePrev=hist.filter(x=>cleanHost(x.target)===cleanHost(current.target)&&x.id<current.id).slice(-1)[0];
-  let trendChip=`<span class="hchip">Pierwsze badanie tej strony</span>`;
+  let trendChip=`<span class="hchip">Pierwszy skan tej strony</span>`;
   if(sameSitePrev){
     const diff=totalReal-sameSitePrev.real;
     if(diff<0)trendChip=`<span class="hchip good">↓ ${Math.abs(diff)} mniej niż poprzednio</span>`;
@@ -2616,15 +2793,15 @@ function renderDash(v){
     ? recentHist.map(x=>{
         const isAct=x.id===current.id;
         const hPct=Math.max(16,Math.round((x.real/maxH)*100));
-        return `<div class="bar-col ${isAct?"active":""} ${x.real===0?"clean":""}" onclick="openScan(${x.id})" title="Skan #${x.id} (${esc(cleanHost(x.target))}) — ${x.real} zagrożeń">
+        return `<div class="bar-col ${isAct?"active":""} ${x.real===0?"clean":""}" onclick="openScan(${x.id})" title="Skan #${x.id} (${esc(cleanHost(x.target))}) - ${x.real} zagrożeń">
           <span class="bar-num">${x.real}</span>
           <div class="bar-track"><div class="bar-stick" style="height:${hPct}%"></div></div>
-          <span class="bar-lbl">${esc(fmtShortDate(x.created_at)||("#"+x.id))}</span>
+          <span class="bar-lbl">${esc(barLabel(x,recentHist))}</span>
         </div>`;
       }).join("")
     : `<div class="empty" style="padding:18px">Brak historii skanów</div>`;
 
-  v.innerHTML=`
+  v.innerHTML=`${olderScanBanner()}
     <div class="glass hero-glass">
       <div class="score-ring" style="background:conic-gradient(${health.color} ${health.score}%, rgba(148,163,184,.22) 0)">
         <div class="score-inner">
@@ -2646,34 +2823,33 @@ function renderDash(v){
 
       <div class="hero-cta">
         <button type="button" class="btn" onclick="go('threats')">
-          ${remaining>0?`Zacznij naprawę (${remaining}) →`:"Zobacz listę poprawek →"}
+          ${remaining>0?`Zacznij naprawę (${remaining}) →`:"Zobacz listę zadań →"}
         </button>
       </div>
     </div>
 
     <div class="section-label">
       <h2>Jak sprawdziliśmy Twoją stronę</h2>
-      <span>4 proste kroki, które wykonał za Ciebie program</span>
     </div>
     <div class="agents-grid">
-      <div class="glass agent-card">
+      <div class="glass agent-card clickable" onclick="openThreatsBy('path')" title="Zadania pogrupowane według podstron">
         <div class="agent-top">
           <div class="agent-ico">${ICONS.radar}</div>
           <span class="agent-pill">Gotowe</span>
         </div>
-        <div class="agent-name">Przejrzane podstrony</div>
+        <div class="agent-name">Podstrony z uwagami</div>
         <div class="agent-val">${pathsCount}</div>
-        <div class="agent-sub">Zbadanych zakładek i adresów · ${isHttps?"bezpieczne połączenie HTTPS":"zwykłe połączenie HTTP"}</div>
+        <div class="agent-sub">Miejsca, w których skaner coś znalazł · ${isHttps?"bezpieczne połączenie HTTPS":"zwykłe połączenie HTTP"}</div>
       </div>
 
-      <div class="glass agent-card">
+      <div class="glass agent-card clickable" onclick="go('alerts')" title="Wszystko, co zgłosił skaner">
         <div class="agent-top">
           <div class="agent-ico orange">${ICONS.shield}</div>
           <span class="agent-pill">Gotowe</span>
         </div>
         <div class="agent-name">Sprawdzone ostrzeżenia</div>
         <div class="agent-val">${rawTotal}</div>
-        <div class="agent-sub">Wszystkich potencjalnych uwag znalezionych na Twojej stronie</div>
+        <div class="agent-sub">Wszystko, co zgłosił skaner</div>
       </div>
 
       <div class="glass agent-card clickable" onclick="go('filtered')" title="Zobacz, które alarmy zostały odrzucone">
@@ -2686,30 +2862,30 @@ function renderDash(v){
         <div class="agent-sub">Nieistotnych uwag, którymi nie musisz się przejmować</div>
       </div>
 
-      <div class="glass agent-card clickable" onclick="go('threats')" title="Przejdź do zakładki Zacznij naprawę">
+      <div class="glass agent-card clickable" onclick="openThreatsBy('todo')" title="Zadania, które zostały do zrobienia">
         <div class="agent-top">
           <div class="agent-ico ${remaining?"red":"green"}">${ICONS.spark}</div>
           <span class="agent-pill">${doneCount}/${totalReal} gotowe</span>
         </div>
         <div class="agent-name">Rzeczy do poprawy</div>
         <div class="agent-val">${remaining}</div>
-        <div class="agent-sub">${remaining>0?"Czeka na Ciebie w zakładce „Zacznij naprawę” →":"Wszystko zostało już oznaczone jako naprawione!"}</div>
+        <div class="agent-sub">${remaining>0?"Czeka na Ciebie w zakładce „Zacznij naprawę”":"Wszystko zostało już oznaczone jako naprawione!"}</div>
       </div>
     </div>
 
     <div class="dash-split">
       <div class="glass glass-panel">
         <div class="panel-head">
-          <h3>4 obszary ochrony strony</h3>
-          <small>Kliknij obszar, aby przejść do jego poprawek</small>
+          <h3>Gdzie są problemy</h3>
+          <small>Kliknij obszar, żeby zobaczyć, co w nim naprawić</small>
         </div>
         <div class="pillars-grid">${pillarCards}</div>
       </div>
 
       <div class="glass glass-panel">
         <div class="panel-head">
-          <h3>Historia wykryć w czasie</h3>
-          <small>Kliknij słupek, aby otworzyć dany skan</small>
+          <h3>Poprzednie skany tej strony</h3>
+          <small>Ile było do naprawy w każdym skanie. Kliknij słupek, żeby go otworzyć.</small>
         </div>
         <div class="chart-wrap">
           <div class="bars">${barsHtml}</div>
@@ -2770,7 +2946,7 @@ function renderThreats(v){
 
   let listHtml="";
   if(!filtered.length){
-    listHtml=`<div class="list"><div class="empty">${total===0?"Brak zagrożeń — Twoja strona jest czysta!":"Brak zadań pasujących do wybranych filtrów."}</div></div>`;
+    listHtml=`<div class="list"><div class="empty">${total===0?"Brak zagrożeń - Twoja strona jest czysta!":"Brak zadań pasujących do wybranych filtrów."}</div></div>`;
   }else if(threatGroup==="path"){
     const byPath={};
     filtered.forEach(item=>{
@@ -2789,7 +2965,7 @@ function renderThreats(v){
     listHtml=`<div class="list">${filtered.map(({f,idx})=>threatRow(f,idx)).join("")}</div>`;
   }
 
-  v.innerHTML=`
+  v.innerHTML=`${olderScanBanner()}
     <div class="glass progress-glass">
       <div class="prog-main">
         <div class="prog-head">
@@ -2841,15 +3017,15 @@ function copyAllPlan(){
   const todo=current.real.filter(f=>!isFixed(current.id,f));
   if(!todo.length){setMsg("ok","Wszystkie zadania są już oznaczone jako naprawione!");return}
   const lines=[
-    `Lista poprawek bezpieczeństwa dla strony ${cleanHost(current.target)} (wygenerowano w ${APP_SHORT}):`,
+    `Lista zadań bezpieczeństwa dla strony ${cleanHost(current.target)} (${APP_SHORT}):`,
     `Pozostało do poprawy: ${todo.length} pozycji`,
     ``,
     ...todo.map((f,i)=>`${i+1}. [${f.tier_label.toUpperCase()}] ${f.title}\n   Gdzie: ${f.uri||f.path}${f.param?` (parametr: ${f.param})`:""}\n   Technicznie: ${f.name}${f.cwe?` (CWE-${f.cwe})`:""}\n   Jak naprawić: ${f.solution||"Sprawdź ustawienia bezpieczeństwa."}`),
   ].join("\n\n");
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(lines).then(()=>setMsg("ok",`Skopiowano listę poprawek (${todo.length} pozycji) — możesz wkleić ją informatykowi.`));
+    navigator.clipboard.writeText(lines).then(()=>setMsg("ok",`Skopiowano listę zadań (${todo.length}).`));
   }else{
-    prompt("Skopiuj listę poprawek:",lines);
+    showTextDialog("Lista zadań",lines);
   }
 }
 
@@ -2861,27 +3037,28 @@ function renderNewScan(v){
   const meta=MODE_META[mode];
   v.innerHTML=`
     <div class="glass scan-card">
-      <form id="form" autocomplete="off">
+      <form id="form" autocomplete="off" novalidate>
         <input type="hidden" id="mode" value="${mode}">
 
         <div class="step-label"><span class="step-num">1</span> Wpisz adres strony internetowej</div>
         <div class="url-row">
-          <input type="text" id="url" value="${esc(scanDraft.url)}" placeholder="np. mojafirma.pl, https://sklep.pl albo localhost:3000" spellcheck="false" required oninput="scanDraft.url=this.value">
+          <input type="text" id="url" value="${esc(scanDraft.url)}" placeholder="np. mojafirma.pl, https://sklep.pl albo localhost:3000" spellcheck="false" required oninput="scanDraft.url=this.value;fieldOk('url')">
         </div>
+        <div class="field-error" id="url-error"></div>
 
-        <div class="step-label"><span class="step-num">2</span> Wybierz rodzaj badania</div>
+        <div class="step-label"><span class="step-num">2</span> Wybierz tryb skanu</div>
         <div class="mode-grid">
           <button type="button" class="mode-card ${mode==="baseline"?"on":""}" onclick="selectScanMode('baseline')">
-            <div class="mode-card-top"><b>Szybki przegląd</b><span class="mode-tag safe">Bezpieczny · ~2 min</span></div>
-            <p>Ogląda stronę jak zwykły użytkownik. Sprawdza zabezpieczenia, certyfikat i ustawienia — niczego nie atakuje.</p>
+            <div class="mode-card-top"><b>Szybki przegląd</b><span class="mode-tag safe">Bez obciążenia · ~2 min</span></div>
+            <p>Ogląda stronę jak zwykły użytkownik i sprawdza ustawienia. Niczego nie zmienia.</p>
           </button>
           <button type="button" class="mode-card ${mode==="focused"?"on":""}" onclick="selectScanMode('focused')">
-            <div class="mode-card-top"><b>Test głównych luk</b><span class="mode-tag med">Kontrolowany atak · ~10 min</span></div>
-            <p>Sprawdza najważniejsze słabe punkty: formularze, bazę danych, prywatne pliki i niebezpieczne przekierowania.</p>
+            <div class="mode-card-top"><b>Dokładny przegląd</b><span class="mode-tag med">Lekkie obciążenie · ~10 min</span></div>
+            <p>Sprawdza też formularze, bazę danych, prywatne pliki i przekierowania.</p>
           </button>
           <button type="button" class="mode-card ${mode==="full"?"on":""}" onclick="selectScanMode('full')">
-            <div class="mode-card-top"><b>Pełny test ataku</b><span class="mode-tag hard">Pełny atak · ~25 min</span></div>
-            <p>Wykonuje kompletny zestaw symulowanych ataków na każdą znalezioną podstronę i formularz.</p>
+            <div class="mode-card-top"><b>Pełny przegląd</b><span class="mode-tag hard">Duże obciążenie · ~25 min</span></div>
+            <p>Sprawdza dokładnie każdą znalezioną podstronę i formularz.</p>
           </button>
         </div>
 
@@ -2893,17 +3070,18 @@ function renderNewScan(v){
         <div class="opts ${mode!=="baseline"?"show":""}">
           <label class="check-line">
             <input type="checkbox" id="ajax" ${scanDraft.ajax?"checked":""} onchange="scanDraft.ajax=this.checked">
-            <span><b>Zbadaj też dynamiczne zakładki strony</b> <span class="check-detail">(otwiera stronę w ukrytej przeglądarce i klika przyciski — przydatne dla nowoczesnych aplikacji, wydłuża czas badania o kilka minut)</span></span>
+            <span><b>Sprawdź też dynamiczne zakładki</b> <span class="check-detail">(dla sklepów i aplikacji, skan potrwa kilka minut dłużej)</span></span>
           </label>
         </div>
 
         <div class="step-label"><span class="step-num">3</span> Potwierdzenie zgody i start</div>
         <div class="consent-box">
           <label class="check-line">
-            <input type="checkbox" id="consent" ${scanDraft.consent?"checked":""} onchange="scanDraft.consent=this.checked" required>
+            <input type="checkbox" id="consent" ${scanDraft.consent?"checked":""} onchange="scanDraft.consent=this.checked;fieldOk('consent')" required>
             <span><b>Potwierdzam, że ta strona należy do mnie albo mam zgodę jej właściciela</b> <span class="check-detail">${esc(meta.consentDetail)}</span></span>
           </label>
         </div>
+        <div class="field-error" id="consent-error"></div>
 
         <div class="submit-bar">
           <button class="${meta.btnClass}" id="go" type="submit">${esc(meta.btnText)}</button>
@@ -2916,14 +3094,19 @@ function renderNewScan(v){
 function selectScanMode(mode){scanDraft.mode=mode;renderNewScan($("#view"))}
 async function submitScanForm(e){
   e.preventDefault();
-  if(!$("#consent").checked){setMsg("err","Zaznacz najpierw pole zgody w kroku 3, aby potwierdzić, że możesz skanować tę stronę.");return}
+  fieldOk("url");fieldOk("consent");
+  if(!$("#url").value.trim()){fieldError("url","Wpisz adres strony, np. mojafirma.pl.");$("#url").focus();return}
+  if(!$("#consent").checked){fieldError("consent","Zaznacz zgodę, żeby rozpocząć skan.");return}
   try{
     const payload={url:$("#url").value,mode:scanDraft.mode,consent:true,ajax:!!scanDraft.ajax};
     if(prefs.spiderMin>0)payload.spider_minutes=prefs.spiderMin;
     if(prefs.scanMin>0)payload.max_scan_minutes=prefs.scanMin;
     await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     poll();
-  }catch(err){setMsg("err",esc(err.message))}
+  }catch(err){
+    if(/adres|port|http/i.test(err.message))fieldError("url",err.message);
+    else setMsg("err",esc(err.message));
+  }
 }
 
 /* ======================================================
@@ -2944,9 +3127,9 @@ function copyDevMessage(i){
     f.solution||"Sprawdź konfigurację zabezpieczeń dla wskazanego adresu.",
   ].filter(x=>x!==null).join("\n");
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(lines).then(()=>setMsg("ok","Skopiowano gotową wiadomość — możesz ją wkleić w mailu lub na czacie dla informatyka."));
+    navigator.clipboard.writeText(lines).then(()=>setMsg("ok","Skopiowano wiadomość."));
   }else{
-    prompt("Skopiuj poniższą wiadomość dla informatyka:",lines);
+    showTextDialog("Wiadomość dla informatyka",lines);
   }
 }
 
@@ -3012,7 +3195,7 @@ function renderDetail(v,i){
       <div class="fix-body" id="fix-body">
         <div class="fix-grid">
           <div class="fix-box">
-            <h5>W prostych słowach — na czym polega problem?</h5>
+            <h5>Na czym polega problem?</h5>
             <p>${esc(f.description)||"Skaner wykrył ustawienie strony, które warto poprawić, aby zwiększyć bezpieczeństwo odwiedzających."}</p>
           </div>
           <div class="fix-box">
@@ -3057,7 +3240,7 @@ async function renderHistory(v){
   const list=await api("/api/scans");
   v.innerHTML=`
     <div class="section-label" style="margin-top:4px">
-      <h2>Wykonane skany i gotowe raporty</h2>
+      <h2>Wykonane skany</h2>
       <span>Łącznie: ${list.length}</span>
     </div>
     <div class="list">
@@ -3065,8 +3248,8 @@ async function renderHistory(v){
         <div class="row" onclick="openScan(${s.id})">
           <div class="row-ico ${s.real?"high":"neutral"}">${ICONS.globe}</div>
           <div class="t">
-            <b>${esc(cleanHost(s.target))}${current&&current.id===s.id?' <span class="active-tag">aktywny</span>':""}</b>
-            <span class="row-sub">Skan #${s.id} · wykonano: ${esc(fmtRelative(s.created_at))}</span>
+            <b>${esc(cleanHost(s.target))}${current&&current.id===s.id?' <span class="active-tag">otwarty</span>':""}</b>
+            <span class="row-sub">Skan #${s.id} · ${esc(scanLabel(s))}</span>
           </div>
           <span class="badge ${s.real?"high":"ok"}">${s.real?`${s.real} do naprawy`:"Bezpieczna"}</span>
           <div class="row-actions" onclick="event.stopPropagation()">
@@ -3074,7 +3257,7 @@ async function renderHistory(v){
             <button class="btn ghost sm" type="button" onclick="printScan(${s.id})" title="Zapisz jako PDF / Drukuj">PDF</button>
             <button class="btn del" type="button" onclick="deleteScan(event,${s.id})">Usuń</button>
           </div>
-        </div>`).join(""):'<div class="empty">Brak zapisanych skanów. Przejdź do zakładki <b>Nowy skan</b>, aby wykonać pierwsze badanie.</div>'}
+        </div>`).join(""):'<div class="empty">Brak zapisanych skanów. Przejdź do zakładki <b>Nowy skan</b>, żeby wykonać pierwszy skan.</div>'}
     </div>`;
 }
 async function printScan(id){await load(id);go("dash");setTimeout(()=>window.print(),150)}
@@ -3087,7 +3270,7 @@ function statusRowsHtml(st){
     return `
       <div class="set-row"><div>Program Docker<span class="set-row-sub">Sprawdzanie w tle…</span></div><span class="badge medium">…</span></div>
       <div class="set-row"><div>Praca w tle<span class="set-row-sub">Włącza się samoczynnie przy starcie skanu</span></div><span class="badge medium">…</span></div>
-      <div class="set-row"><div>Moduł testów (OWASP ZAP)<span class="set-row-sub">Zestaw sprawdzonych testów bezpieczeństwa</span></div><span class="badge medium">…</span></div>`;
+      <div class="set-row"><div>Skaner OWASP ZAP<span class="set-row-sub">Narzędzie, które sprawdza stronę</span></div><span class="badge medium">…</span></div>`;
   }
   return `
     <div class="set-row">
@@ -3099,19 +3282,19 @@ function statusRowsHtml(st){
       <span class="badge ${st.docker_running?"ok":"medium"}">${st.docker_running?"Działa":"Uśpiony"}</span>
     </div>
     <div class="set-row">
-      <div>Moduł testów (OWASP ZAP)<span class="set-row-sub">Zestaw sprawdzonych testów bezpieczeństwa</span></div>
+      <div>Skaner OWASP ZAP<span class="set-row-sub">Narzędzie, które sprawdza stronę</span></div>
       <span class="badge ${st.zap_image_ready?"ok":"medium"}">${st.zap_image_ready?"Gotowy":"Pobierze się sam"}</span>
     </div>`;
 }
 function dbRowsHtml(st){
   return `
     <div class="set-row">
-      <div>Zapisane skany w bazie<span class="set-row-sub">Łącznie przeanalizowanych alertów: ${st?st.findings_count:"…"}</span></div>
+      <div>Zapisane skany<span class="set-row-sub">Łącznie ostrzeżeń: ${st?st.findings_count:"…"}</span></div>
       <span class="badge ok">${st?st.scans_count:"…"}</span>
     </div>
     <div class="set-row">
-      <div>Plik bazy danych<span class="set-row-sub">Lokalizacja historii skanowania</span></div>
-      <code>${esc(st?st.db_path:"scans.db")}</code>
+      <div>Plik z historią<span class="set-row-sub">Zapisany na tym komputerze</span></div>
+      <code>${esc(baseName(st?st.db_path:"scans.db"))}</code>
     </div>`;
 }
 async function fetchStatusAsync(force=false){
@@ -3153,15 +3336,15 @@ function renderSettings(forceStatus=false){
       </div>
 
       <div class="glass set-card">
-        <h3>Domyślne opcje badania i powiadomienia</h3>
+        <h3>Skanowanie i powiadomienia</h3>
         <div class="sub">Stosowane automatycznie w zakładce Nowy skan</div>
 
         <div class="set-row">
-          <div>Domyślny rodzaj badania<span class="set-row-sub">Na start polecamy bezpieczny Szybki przegląd</span></div>
+          <div>Domyślny tryb skanu<span class="set-row-sub">Na start polecamy Szybki przegląd</span></div>
           <select class="set-select" onchange="setPref('mode',this.value)">
-            <option value="baseline" ${prefs.mode==="baseline"?"selected":""}>Szybki przegląd (bez ataków)</option>
-            <option value="focused" ${prefs.mode==="focused"?"selected":""}>Test głównych luk</option>
-            <option value="full" ${prefs.mode==="full"?"selected":""}>Pełny test ataku</option>
+            <option value="baseline" ${prefs.mode==="baseline"?"selected":""}>Szybki przegląd</option>
+            <option value="focused" ${prefs.mode==="focused"?"selected":""}>Dokładny przegląd</option>
+            <option value="full" ${prefs.mode==="full"?"selected":""}>Pełny przegląd</option>
           </select>
         </div>
 
@@ -3181,7 +3364,7 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Limit czasu testów aktywnych<span class="set-row-sub">Dotyczy trybów z kontrolowanym lub pełnym atakiem</span></div>
+          <div>Limit czasu dokładnego skanu<span class="set-row-sub">Dotyczy dokładnego i pełnego przeglądu</span></div>
           <select class="set-select" onchange="setPref('scanMin',Number(this.value))">
             <option value="0" ${prefs.scanMin===0?"selected":""}>Domyślny (15 min)</option>
             <option value="5" ${prefs.scanMin===5?"selected":""}>Krótki (5 min)</option>
@@ -3197,14 +3380,14 @@ function renderSettings(forceStatus=false){
         </div>
 
         <div class="set-row">
-          <div>Powiadomienie na pulpicie<span class="set-row-sub">${notifDenied?"Zablokowane w ustawieniach przeglądarki":"Pokaże dymek systemowy po zakończeniu badania"}</span></div>
+          <div>Powiadomienie na pulpicie<span class="set-row-sub">${notifDenied?"Zablokowane w ustawieniach przeglądarki":"Pokaże dymek systemowy po zakończeniu skanu"}</span></div>
           ${sw("notify",prefs.notify,notifDenied?"disabled":"")}
         </div>
       </div>
 
       <div class="glass set-card">
         <h3>Silnik skanowania na Twoim komputerze</h3>
-        <div class="sub">Testy uruchamiają się automatycznie w bezpiecznym środowisku Docker</div>
+        <div class="sub">Skaner działa w programie Docker na tym komputerze</div>
         <div id="set-engine-rows">${statusRowsHtml(cachedStatus)}</div>
         <div class="set-actions">
           <button type="button" class="btn sm" id="btn-start-docker" onclick="startDockerNow()">Uruchom i przygotuj silnik</button>
@@ -3268,14 +3451,14 @@ async function togglePref(key,checked){
   if(key==="sound"&&checked)playDoneSound();
   setMsg("ok","Zapisano ustawienie.");
 }
-function resetPrefs(){
-  if(!confirm("Przywrócić domyślne ustawienia wyglądu i skanowania?"))return;
+async function resetPrefs(){
+  if(!await askConfirm({title:"Przywrócić ustawienia?",text:"Wygląd i opcje skanu wrócą do domyślnych.",ok:"Przywróć",danger:false}))return;
   prefs={...DEFAULT_PREFS};scanDraft.mode=prefs.mode;scanDraft.ajax=prefs.ajax;
   persistPrefs();applyAppearance();renderSettings(false);
   setMsg("ok","Przywrócono domyślne ustawienia aplikacji.");
 }
 async function clearAllHistory(){
-  if(!confirm("Czy na pewno chcesz usunąć CAŁĄ historię wykonanych skanów? Tej operacji nie można cofnąć."))return;
+  if(!await askConfirm({title:"Wyczyścić historię?",text:"Wszystkie zapisane skany zostaną usunięte. Tego nie da się cofnąć.",ok:"Wyczyść historię"}))return;
   try{
     const res=await api("/api/scans",{method:"DELETE"});
     current=null;cachedStatus=null;
@@ -3294,8 +3477,8 @@ async function startDockerNow(){
 }
 async function deleteScan(e,id){
   e.stopPropagation();
-  const target=e.currentTarget.closest(".row").querySelector("b").textContent.replace(/\s*\(aktywny\)$/,"");
-  if(!confirm(`Czy na pewno chcesz usunąć z historii skan #${id} dla strony ${target}?`))return;
+  const target=e.currentTarget.closest(".row").querySelector("b").textContent.replace(/\s*otwarty$/,"");
+  if(!await askConfirm({title:"Usunąć skan?",text:`Skan #${id} strony ${target} zniknie z historii.`,ok:"Usuń"}))return;
   try{
     await api("/api/scans/"+id,{method:"DELETE"});
     if(current&&current.id===id){
