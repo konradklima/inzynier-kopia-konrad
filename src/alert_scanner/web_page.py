@@ -1384,7 +1384,203 @@ html[data-theme="dark"] .seg button.on{background:#263044}
 .conf-meter i{height:7px;border-radius:999px;background:var(--sunken)}
 .conf-meter i.on{background:linear-gradient(90deg,var(--blue),var(--violet))}
 .conf-note{font-size:11.5px;color:var(--muted);margin-top:7px}
+.detail-grid:has(.lab){grid-template-columns:1fr}
+.detail-grid:has(.lab) .det-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px}
+.detail-grid:has(.lab) .det-card h4{grid-column:1 / -1}
+.detail-grid:has(.lab) .det-card .kv:nth-of-type(n+4){border-bottom:0}
+.detail-grid:has(.lab) .det-card .conf-block{margin-top:0;padding-top:10px;border-top:0}
+@media(max-width:900px){.detail-grid:has(.lab) .det-card{grid-template-columns:1fr}}
+.filtered-intro{
+  display:flex;gap:16px;align-items:center;padding:18px 20px;margin-bottom:16px;border-radius:16px;
+  background:linear-gradient(135deg,var(--green-bg),transparent 75%),var(--surface);border:1px solid var(--green-line);
+}
+.filtered-intro b.big{font-size:34px;font-weight:800;color:var(--green);line-height:1}
+.filtered-intro p{margin:0;color:var(--muted-strong);font-size:13.5px;line-height:1.55}
+.group-head{
+  display:flex;align-items:center;gap:8px;padding:10px 18px;background:var(--surface-alt);
+  border-bottom:1px solid var(--line);font-size:12.5px;font-weight:650;color:var(--muted-strong);
+}
+.group-head b{color:var(--fg)}
+.row.static{cursor:default}
+.badge.noise{background:var(--sunken);color:var(--muted-strong)}
+.badge.fp{background:color-mix(in srgb,var(--violet) 13%,transparent);color:var(--violet)}
 
+/* Interaktywne laboratorium ataku */
+.lab{
+  position:relative;border-radius:20px;border:1px solid var(--line);overflow:hidden;
+  background:
+    radial-gradient(420px 220px at 100% 0%,rgba(109,74,255,.10),transparent 70%),
+    radial-gradient(380px 220px at 0% 100%,rgba(51,102,255,.08),transparent 70%),var(--surface);
+  padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--glass-shadow);
+}
+.lab-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 14px;flex-wrap:wrap}
+.lab-kicker{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.lab-kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.lab-title{margin:5px 0 0;font-size:17px;font-weight:750;letter-spacing:-.02em;line-height:1.3}
+.lab-reset{border:1px solid var(--line-strong);background:var(--surface);color:var(--muted-strong);border-radius:9px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.lab-reset{display:inline-flex;align-items:center;gap:6px}
+.lab-reset svg{width:12px;height:12px}
+.lab-go svg{width:15px;height:15px}
+.lab-reset:hover{color:var(--fg);border-color:var(--muted)}
+.lab-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lab-step{
+  display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--line);background:var(--surface-alt);
+  color:var(--muted-strong);border-radius:12px;padding:7px 9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-align:left;
+  transition:border-color .15s,background .15s,color .15s;
+}
+.lab-step span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-step i{width:22px;height:22px;border-radius:8px;flex:none;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:750;background:var(--sunken);color:var(--muted-strong)}
+.lab-step i svg{width:13px;height:13px}
+.lab-step:hover{border-color:var(--blue-line)}
+.lab-step.now{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+.lab-step.now i{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff}
+.lab-step.done{color:var(--green-text)}
+.lab-step.done i{background:var(--green);color:#fff}
+
+.lab-browser{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;box-shadow:0 12px 28px -18px rgba(16,24,40,.45)}
+.lab-bar{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--sunken);border-bottom:1px solid var(--line)}
+.lab-dots{display:flex;gap:5px;flex:none}
+.lab-dots i{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}
+.lab-url{flex:1;min-width:0;font:12px var(--mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-url b{color:var(--fg);font-weight:600}
+.lab-url b.bad{color:var(--red-text)}
+.lab-search{display:flex;gap:8px;padding:14px 14px 10px}
+.lab-input{
+  flex:1;min-width:0;padding:11px 14px;border:1.5px solid var(--line-strong);border-radius:11px;
+  font:13.5px var(--mono);background:var(--surface);color:var(--fg);outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.lab-input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.lab-go.pulse{animation:goPulse 1.8s ease-in-out infinite}
+@keyframes goPulse{0%,100%{box-shadow:0 8px 18px -8px rgba(51,102,255,.7),0 0 0 0 rgba(51,102,255,.45)}50%{box-shadow:0 8px 18px -8px rgba(51,102,255,.7),0 0 0 7px rgba(51,102,255,0)}}
+.lab-presets{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px;align-items:center;font-size:12px;color:var(--muted)}
+.lab-preset{border:1px dashed var(--line-strong);background:var(--surface-alt);border-radius:8px;padding:4px 9px;font:12px var(--mono);cursor:pointer;color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-preset:hover{border-color:var(--blue);color:var(--blue)}
+.lab-results{padding:0 14px 14px;min-height:118px}
+.lab-wait{display:flex;align-items:center;justify-content:center;gap:9px;min-height:104px;border:1px dashed var(--line-strong);border-radius:12px;color:var(--muted);font-size:13px;text-align:center;padding:12px}
+.lab-wait svg{width:18px;height:18px;flex:none}
+.lab-loading{display:flex;flex-direction:column;gap:6px}
+.lab-loading i{height:36px;border-radius:10px;background:linear-gradient(90deg,var(--sunken),var(--surface-alt),var(--sunken));background-size:200% 100%;animation:shimmer 1s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.lab-product{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;margin-top:6px;
+  border:1px solid var(--line);border-radius:10px;background:var(--surface-alt);font-size:13px;animation:labPop .35s cubic-bezier(.2,.8,.2,1) both;
+}
+.lab-product:first-child{margin-top:0}
+.lab-product b{font-weight:650}
+.lab-product span{color:var(--muted-strong);font-variant-numeric:tabular-nums}
+.lab-product.hidden-item{border-style:dashed;border-color:var(--orange-line);background:var(--orange-bg);color:var(--orange-text)}
+.lab-product.hidden-item span{color:var(--orange-text)}
+.lab-leak{border:1px solid var(--red-line);border-radius:12px;overflow:hidden;background:var(--red-bg);animation:labPop .3s both}
+.lab-leak-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--red-text)}
+.lab-leak-head em{font-style:normal;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:var(--red);color:#fff;padding:2px 8px;border-radius:999px}
+.lab-leak-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;padding:7px 12px;border-top:1px solid var(--red-line);font:12.5px var(--mono);color:var(--fg);animation:labLeak .45s cubic-bezier(.2,.8,.2,1) both}
+.lab-leak-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-leak-row.cols{font-family:inherit;font-size:11px;font-weight:600;color:var(--red-text);letter-spacing:.04em;text-transform:uppercase;animation:none}
+.lab-card{display:flex;gap:14px;align-items:center;padding:16px;border-radius:12px;animation:labPop .35s both}
+.lab-card b.code{font:800 28px var(--mono);letter-spacing:-.02em}
+.lab-card strong{display:block;font-size:14px}
+.lab-card span{font-size:12.5px;color:var(--muted-strong)}
+.lab-card svg{width:30px;height:30px;flex:none}
+.lab-card.error{background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text)}
+.lab-card.blocked{background:var(--green-bg);border:1px solid var(--green-line);color:var(--green-text)}
+@keyframes labPop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+@keyframes labLeak{from{opacity:0;transform:translateX(-10px);background:rgba(229,72,77,.35)}}
+
+.lab{container-type:inline-size}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.08fr) 62px minmax(0,1fr);align-items:start}
+.lab-backend{display:flex;flex-direction:column;min-width:0}
+.lab-flow{align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 6px;color:var(--muted);font-size:11px;font-weight:600}
+.lab-flow-line{position:relative;display:block;width:100%;height:2px;background:repeating-linear-gradient(90deg,var(--line-strong) 0 5px,transparent 5px 9px)}
+.lab-flow-line i{position:absolute;top:-5px;left:-6px;width:12px;height:12px;border-radius:50%;opacity:0;background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.lab-flow.bad .lab-flow-line i{background:var(--red);box-shadow:0 0 12px var(--red)}
+.lab.send .lab-flow-line i{animation:labSlide .45s ease-in forwards}
+@keyframes labSlide{0%{left:-6px;opacity:0}20%{opacity:1}100%{left:calc(100% - 6px);opacity:0}}
+.lab-pipe{display:flex;align-items:center;gap:12px;padding:0 4px;color:var(--muted);font-size:12px;font-weight:600}
+.lab-pipe-line{position:relative;display:block;width:2px;height:30px;margin-left:26px;border-radius:2px;background:repeating-linear-gradient(180deg,var(--line-strong) 0 5px,transparent 5px 9px)}
+.lab-pipe-line i{position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;opacity:0;background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.lab-pipe.bad .lab-pipe-line i{background:var(--red);box-shadow:0 0 12px var(--red)}
+.lab.send .lab-pipe .lab-pipe-line i{animation:labDrop .45s ease-in .5s forwards}
+.lab-backend .lab-protect{margin-top:12px}
+@container (max-width:760px){
+  .lab-grid{grid-template-columns:1fr}
+  .lab-flow{flex-direction:row;align-self:stretch;justify-content:flex-start;gap:12px;padding:0 4px;font-size:12px}
+  .lab-flow-line{width:2px;height:30px;margin-left:26px;background:repeating-linear-gradient(180deg,var(--line-strong) 0 5px,transparent 5px 9px)}
+  .lab-flow-line i{left:-5px;top:-6px}
+  .lab.send .lab-flow-line i{animation-name:labDrop}
+  .lab-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@keyframes labDrop{0%{top:-6px;opacity:0}20%{opacity:1}100%{top:28px;opacity:0}}
+
+.lab-sql{border-radius:14px;background:#0d1220;border:1px solid #1b2438;padding:12px 15px 13px;color:#c9d4ec;transition:box-shadow .3s}
+.lab.send .lab-sql{box-shadow:0 0 0 3px rgba(91,140,255,.35)}
+.lab-sql-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8a96b3;font-weight:650}
+.lab-legend{display:flex;gap:10px;letter-spacing:0;text-transform:none;font-weight:500}
+.lab-legend span{display:inline-flex;align-items:center;gap:5px}
+.lab-legend span::before{content:"";width:9px;height:9px;border-radius:3px}
+.lab-legend .l-txt::before{background:#3ad37a}
+.lab-legend .l-cmd::before{background:#ff6369}
+.lab-code{margin:0;font:13px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word}
+.lab-code .kw{color:#8fb0ff;font-weight:600}
+.lab-code .txt{color:#86efac;background:rgba(58,211,122,.13);border-radius:4px;padding:1px 3px}
+.lab-code .cmd{color:#ffc2c4;background:rgba(255,99,105,.22);border-radius:4px;padding:1px 3px;box-shadow:0 0 0 1px rgba(255,99,105,.45)}
+.lab-code .par{color:#ffd590;font-weight:700}
+.lab-code .cm{color:#6b7794}
+
+.lab-db{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);transition:border-color .3s,background .3s}
+.lab-db-ico{width:48px;height:48px;border-radius:15px;flex:none;display:grid;place-items:center;background:var(--sunken);color:var(--muted-strong);transition:all .3s}
+.lab-db-ico svg{width:24px;height:24px}
+.lab-db b{display:block;font-size:14px}
+.lab-db span{font-size:12.5px;color:var(--muted-strong)}
+.lab-db.ok .lab-db-ico{background:var(--green-bg);color:var(--green-text)}
+.lab-db.warn{border-color:var(--orange-line)}
+.lab-db.warn .lab-db-ico{background:var(--orange-bg);color:var(--orange-text)}
+.lab-db.bad{border-color:var(--red-line);background:linear-gradient(135deg,var(--red-bg),transparent 70%),var(--surface)}
+.lab-db.bad .lab-db-ico{background:var(--red);color:#fff;box-shadow:0 0 0 6px var(--red-bg);animation:labShake .5s}
+.lab-db.safe{border-color:var(--green-line);background:linear-gradient(135deg,var(--green-bg),transparent 70%),var(--surface)}
+.lab-db.safe .lab-db-ico{background:var(--green);color:#fff;box-shadow:0 0 0 6px var(--green-bg);animation:labShield .5s}
+@keyframes labShake{20%{transform:translateX(-4px) rotate(-3deg)}40%{transform:translateX(4px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes labShield{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+.lab-protect{
+  display:flex;align-items:center;gap:11px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);
+  background:var(--surface);cursor:pointer;font-size:13px;transition:border-color .2s,background .2s;
+}
+.lab-protect input{position:absolute;opacity:0;width:0;height:0}
+.lab-switch{position:relative;width:40px;height:23px;border-radius:999px;background:var(--line-strong);flex:none;transition:background .2s}
+.lab-switch::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.3,.8,.3,1)}
+.lab-protect input:checked + .lab-switch{background:var(--green)}
+.lab-protect input:checked + .lab-switch::after{transform:translateX(17px)}
+.lab-protect input:focus-visible + .lab-switch{outline:2px solid var(--blue);outline-offset:2px}
+.lab-protect b{display:block;font-size:13px}
+.lab-protect small{display:block;font-size:12px;color:var(--muted-strong)}
+.lab-protect.on{border-color:var(--green-line);background:var(--green-bg)}
+.lab-protect.on b{color:var(--green-text)}
+
+.lab-explain{display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-radius:14px;font-size:13.5px;line-height:1.55;background:var(--sunken);border:1px solid var(--line);color:var(--fg)}
+.lab-explain .lab-ex-ico{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--surface);color:var(--muted-strong)}
+.lab-explain .lab-ex-ico svg{width:17px;height:17px}
+.lab-explain .lab-ex-body{flex:1;min-width:0}
+.lab-explain code{font-size:12px;background:var(--surface);border:1px solid var(--line);padding:1px 5px;border-radius:5px;color:var(--fg)}
+.lab-explain .btn{margin-top:10px}
+.lab-explain.ok{background:var(--green-bg);border-color:var(--green-line)}
+.lab-explain.ok .lab-ex-ico,.lab-explain.safe .lab-ex-ico{color:var(--green-text)}
+.lab-explain.warn{background:var(--orange-bg);border-color:var(--orange-line)}
+.lab-explain.warn .lab-ex-ico{color:var(--orange-text)}
+.lab-explain.bad{background:var(--red-bg);border-color:var(--red-line)}
+.lab-explain.bad .lab-ex-ico{color:var(--red-text)}
+.lab-explain.safe{background:var(--green-bg);border-color:var(--green-line)}
+.lab-explain.finish{background:linear-gradient(135deg,var(--blue-soft),transparent 80%),var(--surface);border-color:var(--blue-line)}
+.lab-explain.finish .lab-ex-ico{background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff}
+
+@media(max-width:640px){
+  .lab{padding:14px}
+  .lab-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lab-search{flex-wrap:wrap}
+  .lab-search .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .lab *,.lab *::before,.lab *::after{animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
@@ -1703,11 +1899,216 @@ function playScene(){
   s.classList.remove("run");void s.offsetWidth;s.classList.add("run");
 }
 
-const LABS={};
+const LABS={injection:{render:sqlLabHtml,start:sqlLabStart}};
 function threatVisual(f){return LABS[f.category]?LABS[f.category].render(f):attackScene(f)}
 function startThreatVisual(f){
   if(LABS[f.category])LABS[f.category].start(f);
   else requestAnimationFrame(playScene);
+}
+
+/* ---------- Laboratorium: włamanie do bazy danych (SQL injection) ---------- */
+const LAB_PRODUCTS=[["Buty do biegania","249 zł"],["Buty trekkingowe","329 zł"],["Kurtka przeciwdeszczowa","199 zł"],["Plecak 30 l","159 zł"],["Czapka zimowa","49 zł"]];
+const LAB_HIDDEN=[["Bon rabatowy −100% (ukryty)","0 zł"],["Produkt testowy (ukryty)","1 zł"]];
+const LAB_CUSTOMERS=[["anna.k@example.com","5f4dcc3b5aa765d6…"],["marek.n@example.com","e10adc3949ba59ab…"],["ola.w@example.com","25d55ad283aa400a…"],["piotr.z@example.com","d8578edf8458ce06…"]];
+const LAB_UNION="' UNION SELECT email, haslo FROM klienci--";
+let lab=null;
+
+function sqlLabSteps(probe){
+  return [
+    {name:"Zwykły klient",input:"buty",protect:false,goal:"products",hint:"Tak szuka zwykły klient sklepu. Kliknij „Szukaj”."},
+    {name:"Test skanera",input:probe,protect:false,goal:"error",hint:`Tak sprawdzał Twoją stronę skaner: wpisał <code>${esc(probe)}</code>. Kliknij „Szukaj”.`},
+    {name:"Atak",input:LAB_UNION,protect:false,goal:"leak",hint:"Teraz prawdziwy atak: polecenie dla bazy ukryte w wyszukiwarce. Kliknij „Szukaj”."},
+    {name:"Ochrona",input:LAB_UNION,protect:true,goal:"blocked",hint:"Ten sam atak, ale ochrona jest włączona. Kliknij „Szukaj” i zobacz różnicę."},
+  ];
+}
+function sqlLabHtml(f){
+  const pi=paramInfo(f);
+  const param=(pi&&f.param)||"q";
+  const where=stripParam(f.path);
+  return `<div class="lab" id="threat-animation-slot" data-category="injection" data-rule="${esc(f.rule_id||"")}">
+    <div class="lab-head">
+      <div>
+        <span class="lab-kicker">Sprawdź sam</span>
+        <h3 class="lab-title">Jak ktoś może dostać się do Twojej bazy danych</h3>
+      </div>
+      <button type="button" class="lab-reset" onclick="labGo(0)">${ICONS.refresh} Od początku</button>
+    </div>
+    <div class="lab-steps" id="lab-steps"></div>
+
+    <div class="lab-grid">
+      <div class="lab-browser">
+        <div class="lab-bar"><span class="lab-dots"><i></i><i></i><i></i></span><span class="lab-url" id="lab-url" data-base="${esc(cleanHost(current.target))}${esc(where)}?${esc(param)}="></span></div>
+        <div class="lab-search">
+          <input class="lab-input" id="lab-input" spellcheck="false" autocomplete="off" aria-label="Wyszukiwarka sklepu" oninput="labType(this.value)" onkeydown="if(event.key==='Enter')labRun()">
+          <button type="button" class="btn lab-go" id="lab-go" onclick="labRun()">${ICONS.search} Szukaj</button>
+        </div>
+        <div class="lab-presets">Przykłady:
+          <button type="button" class="lab-preset" onclick="labPreset('buty')">buty</button>
+          <button type="button" class="lab-preset" id="lab-probe-btn" onclick="labPreset(lab.probe)"></button>
+          <button type="button" class="lab-preset" onclick="labPreset(LAB_UNION)">${esc(LAB_UNION)}</button>
+        </div>
+        <div class="lab-results" id="lab-results"></div>
+      </div>
+
+      <div class="lab-flow"><span class="lab-flow-line"><i></i></span><small>zapytanie</small></div>
+      <div class="lab-backend">
+        <div class="lab-sql">
+          <div class="lab-sql-top"><span>Co strona wysyła do bazy</span><span class="lab-legend"><span class="l-txt">tekst z wyszukiwarki</span><span class="l-cmd">polecenie atakującego</span></span></div>
+          <pre class="lab-code" id="lab-sql"></pre>
+        </div>
+        <div class="lab-pipe"><span class="lab-pipe-line"><i></i></span>Baza danych odpowiada</div>
+        <div class="lab-db" id="lab-db"></div>
+        <label class="lab-protect" id="lab-protect">
+          <input type="checkbox" id="lab-protect-input" onchange="labProtect(this.checked)">
+          <span class="lab-switch"></span>
+          <span><b id="lab-protect-title">Ochrona wyłączona</b><small>Tekst z wyszukiwarki trafia do bazy osobno od polecenia.</small></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="lab-explain" id="lab-explain" aria-live="polite"></div>
+  </div>`;
+}
+function sqlLabStart(f){
+  const place=(f.places&&f.places[0])||{};
+  const probe=place.attack||f.attack||"'(";
+  lab={f,probe,evidence:place.evidence||f.evidence||"",steps:sqlLabSteps(probe),step:0,input:"",protect:false,outcome:null,running:false,done:new Set(),finished:false};
+  $("#lab-probe-btn").textContent=probe;
+  labGo(0,true);
+}
+function labGo(k,silent){
+  if(!lab)return;
+  if(k===0&&!silent){lab.done.clear();lab.finished=false}
+  const s=lab.steps[k];
+  lab.step=k;lab.input=s.input;lab.protect=s.protect;lab.outcome=null;
+  $("#lab-input").value=s.input;
+  $("#lab-protect-input").checked=s.protect;
+  labPaint();
+  if(!silent)$("#lab-input").focus();
+}
+function labType(val){lab.input=val;lab.outcome=null;labPaint()}
+function labPreset(val){$("#lab-input").value=val;labType(val);$("#lab-input").focus()}
+function labProtect(on){lab.protect=on;lab.outcome=null;labPaint()}
+
+function labMatches(text){
+  const q=text.trim().toLowerCase();
+  return q?LAB_PRODUCTS.filter(([name])=>name.toLowerCase().includes(q)):[];
+}
+function labOutcome(input,protect){
+  const s=input.toLowerCase();
+  const quote=/['"]/.test(s);
+  if(protect||!quote)return labMatches(input).length?"products":(quote?"blocked":"empty");
+  if(/union\s+(all\s+)?select/.test(s))return "leak";
+  if(/\bor\b\s*('?\w+'?)\s*=\s*\1/.test(s)||/\bor\s+true\b/.test(s))return "all";
+  return "error";
+}
+function labSqlHtml(){
+  const kw=w=>`<span class="kw">${w}</span>`;
+  const head=`${kw("SELECT")} nazwa, cena ${kw("FROM")} produkty\n${kw("WHERE")} nazwa ${kw("LIKE")} `;
+  const text=lab.input;
+  if(lab.protect){
+    return `${head}<span class="par">?</span>\n<span class="cm">-- tekst wysłany osobno:</span> <span class="txt">"%${esc(text)}%"</span>`;
+  }
+  const cut=text.search(/['"]/);
+  const part=cut<0?`<span class="txt">${esc(text)}</span>`
+    :`${cut>0?`<span class="txt">${esc(text.slice(0,cut))}</span>`:""}<span class="cmd">${esc(text.slice(cut))}</span>`;
+  return `${head}'%${part}%'`;
+}
+function labResultsHtml(o){
+  if(lab.running)return `<div class="lab-loading"><i></i><i></i></div>`;
+  if(!o)return `<div class="lab-wait">${ICONS.info}<span>Tu pojawi się to, co strona pokaże po kliknięciu „Szukaj”.</span></div>`;
+  const items=list=>list.map(([n,p],k)=>`<div class="lab-product${LAB_HIDDEN.some(h=>h[0]===n)?" hidden-item":""}" style="animation-delay:${k*70}ms"><b>${esc(n)}</b><span>${esc(p)}</span></div>`).join("");
+  if(o==="products")return items(labMatches(lab.input));
+  if(o==="all")return items([...LAB_PRODUCTS,...LAB_HIDDEN]);
+  if(o==="empty")return `<div class="lab-wait">Brak produktów dla „${esc(lab.input)}”.</div>`;
+  if(o==="error")return `<div class="lab-card error"><b class="code">500</b><div><strong>Błąd serwera</strong><span>Strona nie poradziła sobie z zapytaniem.</span></div></div>`;
+  if(o==="blocked")return `<div class="lab-card blocked">${ICONS.shield}<div><strong>Brak wyników</strong><span>Baza szukała produktu o nazwie „${esc(lab.input)}” i nic nie znalazła.</span></div></div>`;
+  return `<div class="lab-leak"><div class="lab-leak-head"><span>Wyniki wyszukiwania</span><em>dane klientów</em></div>
+    <div class="lab-leak-row cols"><span>E-mail</span><span>Hasło (skrót)</span></div>
+    ${LAB_CUSTOMERS.map(([m,h],k)=>`<div class="lab-leak-row" style="animation-delay:${120+k*110}ms"><span>${m}</span><span>${h}</span></div>`).join("")}</div>`;
+}
+function labDbHtml(o){
+  const st={
+    idle:["","Baza czeka na zapytanie","Kliknij „Szukaj”, żeby je wysłać."],
+    products:["ok","Baza oddała pasujące produkty",`${labMatches(lab.input).length} ${plural(labMatches(lab.input).length,"wynik","wyniki","wyników")}, zwykłe zapytanie.`],
+    empty:["ok","Baza nic nie znalazła","Zwykłe zapytanie, brak takich produktów."],
+    error:["warn","Baza zgłosiła błąd","Apostrof zepsuł zapytanie."],
+    leak:["bad","Baza wykonała polecenie atakującego",`Oddała ${LAB_CUSTOMERS.length} rekordy z tabeli klienci.`],
+    all:["bad","Baza oddała całą tabelę","Także produkty, których klient nie powinien widzieć."],
+    blocked:["safe","Baza potraktowała to jako zwykły tekst","Polecenie atakującego nie zostało wykonane."],
+  }[o||"idle"];
+  return `<div class="lab-db-ico">${o==="blocked"?ICONS.shield:ICONS.db}</div><div><b>${st[1]}</b><span>${st[2]}</span></div>`;
+}
+function labExplain(o){
+  const host=esc(cleanHost(current.target));
+  const ev=lab.evidence?`„${esc(lab.evidence)}”`:"błąd serwera";
+  const map={
+    products:["ok",ICONS.check,"Strona wstawiła słowo z wyszukiwarki do zapytania, a baza oddała pasujące produkty. Tak to powinno działać."],
+    empty:["",ICONS.info,"Baza nie znalazła takich produktów. Wybierz jeden z przykładów poniżej wyszukiwarki."],
+    error:["warn",ICONS.info,`Apostrof zepsuł zapytanie i strona pokazała błąd. To znak, że tekst z wyszukiwarki trafia prosto do bazy. Tak właśnie skaner wykrył lukę na ${host}: wysłał <code>${esc(lab.probe)}</code> i dostał ${ev}.`],
+    leak:["bad",ICONS.db,"Atakujący dokleił do wyszukiwania własne polecenie. Baza je wykonała, a strona pokazała e-maile i hasła klientów. Tak wygląda wyciek danych."],
+    all:["bad",ICONS.db,"Warunek <code>OR 1=1</code> jest zawsze prawdziwy, więc baza oddała wszystko, także ukryte produkty."],
+    blocked:["safe",ICONS.shield,"Z ochroną strona wysyła polecenie i tekst osobno. Baza szuka produktu o dziwnej nazwie, nic nie znajduje, a atak nie działa."],
+  };
+  return map[o];
+}
+function labPaint(){
+  const o=lab.outcome;
+  const s=lab.steps[lab.step];
+  const bad=!lab.protect&&/['"]/.test(lab.input);
+  $("#lab-steps").innerHTML=lab.steps.map((x,k)=>{
+    const cls=lab.done.has(k)?"done":k===lab.step?"now":"";
+    return `<button type="button" class="lab-step ${cls}" onclick="labGo(${k})"><i>${lab.done.has(k)?ICONS.check:k+1}</i><span>${x.name}</span></button>`;
+  }).join("");
+  const url=$("#lab-url");
+  url.innerHTML=`${esc(url.dataset.base)}<b class="${bad?"bad":""}">${esc(encodeURIComponent(lab.input))}</b>`;
+  $("#lab-sql").innerHTML=labSqlHtml();
+  $("#lab-results").innerHTML=labResultsHtml(o);
+  const db=$("#lab-db");
+  db.className=`lab-db ${o?({products:"ok",empty:"ok",error:"warn",leak:"bad",all:"bad",blocked:"safe"})[o]:""}`;
+  db.innerHTML=labDbHtml(o);
+  $("#lab-protect").classList.toggle("on",lab.protect);
+  $("#lab-protect-title").textContent=lab.protect?"Ochrona włączona":"Ochrona wyłączona";
+  document.querySelectorAll(".lab-pipe,.lab-flow").forEach(p=>p.classList.toggle("bad",bad));
+  $("#lab-go").classList.toggle("pulse",!o&&!lab.running);
+
+  const box=$("#lab-explain");
+  if(lab.finished&&o===s.goal&&lab.step===lab.steps.length-1){
+    box.className="lab-explain finish";
+    box.innerHTML=`<span class="lab-ex-ico">${ICONS.check}</span><div class="lab-ex-body"><b>Gotowe. Wiesz już, jak działa ten atak i jak się przed nim chronić.</b><br>Ochrona z ostatniego kroku to dokładnie to, co trzeba zrobić na Twojej stronie.<br><button type="button" class="btn sm" onclick="labShowFix()">Pokaż, jak to naprawić →</button></div>`;
+  }else if(o){
+    const [tone,ico,text]=labExplain(o);
+    const next=o===s.goal&&lab.step<lab.steps.length-1;
+    box.className=`lab-explain ${tone}`;
+    box.innerHTML=`<span class="lab-ex-ico">${ico}</span><div class="lab-ex-body">${text}${next?`<br><button type="button" class="btn sm" onclick="labGo(${lab.step+1})">Dalej: ${lab.steps[lab.step+1].name} →</button>`:""}</div>`;
+  }else{
+    box.className="lab-explain";
+    box.innerHTML=`<span class="lab-ex-ico">${lab.step+1}</span><div class="lab-ex-body">${s.hint}</div>`;
+  }
+}
+function labRun(){
+  if(!lab||lab.running)return;
+  lab.running=true;lab.outcome=null;
+  const root=$("#threat-animation-slot");
+  root.classList.remove("send");void root.offsetWidth;root.classList.add("send");
+  labPaint();
+  setTimeout(()=>{
+    lab.running=false;
+    lab.outcome=labOutcome(lab.input,lab.protect);
+    if(lab.outcome===lab.steps[lab.step].goal){
+      lab.done.add(lab.step);
+      if(lab.done.size===lab.steps.length)lab.finished=true;
+    }
+    labPaint();
+    root.classList.remove("send");
+  },reducedMotion()?0:1000);
+}
+function reducedMotion(){return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}
+function labShowFix(){
+  const body=$("#fix-body");
+  if(body&&!body.classList.contains("open"))toggleFixBody();
+  const banner=document.querySelector(".fix-banner");
+  if(banner)banner.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 /* Odświeża przycisk i etykietę po odhaczeniu, bez przerysowania sceny. */
