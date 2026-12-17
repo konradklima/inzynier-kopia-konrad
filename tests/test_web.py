@@ -334,7 +334,7 @@ def test_pdf_import_rejects_foreign_pdf_and_csrf(tmp_path):
         {"Content-Type": "application/pdf", "Host": PANEL, "Origin": f"http://{PANEL}"},
         fake_pdf,
     )
-    assert status_bad == 400 and "INŻYNIER" in body["error"]
+    assert status_bad == 400 and "Bezpieczna Strona" in body["error"]
 
     status_ct, _ = _request(
         handler_cls,

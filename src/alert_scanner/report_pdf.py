@@ -37,7 +37,7 @@ _PL_ASCII = str.maketrans({
 
 
 class InvalidScanPdf(ValueError):
-    """Plik nie jest poprawnym raportem PDF wygenerowanym przez aplikację INŻYNIER."""
+    """Plik nie jest poprawnym raportem PDF wygenerowanym przez aplikację Bezpieczna Strona."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +79,10 @@ def _format_options_ascii(options: dict | None, *, mode: str | None = None) -> s
         parts.append(f"Limit skanu: {scan_min} min")
     elif "max_scan_minutes" in options and mode in ("focused", "full"):
         parts.append("Limit skanu: domyslny")
+    sections = options.get("sections")
+    if isinstance(sections, list) and sections:
+        shown = ", ".join(str(s) for s in sections[:4]) + (" ..." if len(sections) > 4 else "")
+        parts.append(f"Dzialy ({len(sections)}): {shown}")
     return " | ".join(parts)
 
 
@@ -299,7 +303,7 @@ def parse_scan_pdf(pdf_bytes: bytes) -> ImportedScan:
             return _decode_payload_b64(inner.group(1))
 
     raise InvalidScanPdf(
-        "Ten plik PDF nie zawiera danych skanu z aplikacji INŻYNIER. "
+        "Ten plik PDF nie zawiera danych skanu z aplikacji Bezpieczna Strona. "
         "Pobierz raport przyciskiem „PDF” w aplikacji, a następnie go zaimportuj."
     )
 
@@ -395,7 +399,7 @@ class _PageBuilder:
             footer = [
                 f"q 0.86 0.89 0.93 RG 0.7 w {self.MARGIN_X:.1f} 42 m {self.WIDTH - self.MARGIN_X:.1f} 42 l S Q",
                 f"BT /F1 8.5 Tf 0.40 0.46 0.55 rg {self.MARGIN_X:.1f} 28 Td "
-                f"({_pdf_text('INZYNIER - Raport bezpieczenstwa (mozna zaimportowac ponownie w aplikacji)')}) Tj ET",
+                f"({_pdf_text('Bezpieczna Strona - Raport bezpieczenstwa (mozna zaimportowac ponownie w aplikacji)')}) Tj ET",
                 f"BT /F1 8.5 Tf 0.40 0.46 0.55 rg {self.WIDTH - self.MARGIN_X - 58:.1f} 28 Td "
                 f"({_pdf_text(f'Strona {idx} / {total}')}) Tj ET",
             ]
@@ -429,14 +433,14 @@ def render_scan_pdf(
     dur_part = f" | Czas: {dur_label}" if dur_label else ""
     opts_line = _format_options_ascii(options, mode=mode)
 
-    doc = _PageBuilder(f"INZYNIER - Raport bezpieczenstwa: {host}")
+    doc = _PageBuilder(f"Bezpieczna Strona - Raport bezpieczenstwa: {host}")
     content_w = doc.WIDTH - 2 * doc.MARGIN_X
 
     # Nagłówek tytułowy z niebieskim akcentem
     header_h = 86 if opts_line else 72
     doc.rect(doc.MARGIN_X, doc.y - (header_h - 4), content_w, header_h, fill=(0.11, 0.16, 0.27))
     doc.rect(doc.MARGIN_X, doc.y - (header_h - 4), 6, header_h, fill=(0.18, 0.36, 1.0))
-    doc.text(doc.MARGIN_X + 18, doc.y - 18, "INZYNIER - Raport bezpieczenstwa aplikacji WWW", size=14.5, bold=True, color=(1.0, 1.0, 1.0))
+    doc.text(doc.MARGIN_X + 18, doc.y - 18, "Bezpieczna Strona - Raport bezpieczenstwa strony WWW", size=14.5, bold=True, color=(1.0, 1.0, 1.0))
     doc.text(doc.MARGIN_X + 18, doc.y - 36, f"Strona: {host}", size=10.5, bold=True, color=(0.82, 0.89, 1.0))
     doc.text(doc.MARGIN_X + 18, doc.y - 52, f"{scan_tag}Tryb: {mode_pl} | Data: {date_label}{dur_part}", size=9.0, color=(0.74, 0.80, 0.90))
     if opts_line:
@@ -541,7 +545,7 @@ def render_scan_pdf(
         duration_sec=duration_sec,
         options=options,
     )
-    return _assemble_pdf(page_streams, payload_bytes, title=f"INZYNIER - {host}")
+    return _assemble_pdf(page_streams, payload_bytes, title=f"Bezpieczna Strona - {host}")
 
 
 def _assemble_pdf(page_streams: list[bytes], payload_bytes: bytes, *, title: str) -> bytes:
@@ -582,7 +586,7 @@ def _assemble_pdf(page_streams: list[bytes], payload_bytes: bytes, *, title: str
         page_ids.append(page_id)
 
     info_id = add_obj(
-        f"<< /Title ({_pdf_text(title)}) /Producer (INZYNIER) >>".encode("latin-1")
+        f"<< /Title ({_pdf_text(title)}) /Producer (Bezpieczna Strona) >>".encode("latin-1")
     )
 
     kids = " ".join(f"{pid} 0 R" for pid in page_ids)

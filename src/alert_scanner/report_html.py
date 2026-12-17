@@ -49,6 +49,15 @@ def format_options_pl(options: dict | None, *, mode: str | None = None) -> list[
             parts.append(f"Limit czasu skanu: {scan_min} min")
         elif "max_scan_minutes" in options and mode in ("focused", "full"):
             parts.append("Limit czasu skanu: domyślny")
+        sections = options.get("sections")
+        if isinstance(sections, list) and sections:
+            shown = ", ".join(str(s) for s in sections[:8]) + (f" i {len(sections) - 8} więcej" if len(sections) > 8 else "")
+            parts.append(f"Zakres: tylko wybrane działy ({len(sections)}): {shown}")
+            depth = options.get("depth")
+            if depth:
+                parts.append(f"Głębokość w działach: {depth}")
+        elif isinstance(options, dict) and options:
+            parts.append("Zakres: cała strona")
     return parts
 
 
@@ -180,12 +189,12 @@ _PAGE_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>INŻYNIER — Raport ze skanu: {title}</title>
+<title>Bezpieczna Strona — Raport ze skanu: {title}</title>
 <style>{css}</style>
 </head>
 <body>
 <main>
-<p class="note" style="margin:0 0 6px;font-weight:600">INŻYNIER — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</p>
+<p class="note" style="margin:0 0 6px;font-weight:600">Bezpieczna Strona — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</p>
 <h1>Raport ze skanu</h1>
 <p class="note">{meta}</p>
 {options}

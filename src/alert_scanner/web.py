@@ -32,6 +32,7 @@ from alert_scanner.scanner import (
     FULL_AJAX_MINUTES,
     FULL_SCAN_MINUTES,
     FULL_SPIDER_MINUTES,
+    MAX_SECTIONS,
     ZAP_IMAGE,
     ScanCancelled,
     ScanError,
@@ -43,6 +44,7 @@ from alert_scanner.scanner import (
     run_zap_scan,
     start_docker_in_background,
 )
+from alert_scanner.site_map import DiscoveryError, discover_sections
 from alert_scanner.storage import Storage
 from alert_scanner.web_icons import FAVICON_ICO, FAVICON_PNG, FAVICON_SVG
 from alert_scanner.web_page import PAGE
@@ -80,6 +82,50 @@ def normalize_address(raw: str) -> str:
         netloc = "host.docker.internal" + (f":{parts.port}" if parts.port else "")
         text = parts._replace(netloc=netloc).geturl()
     return text
+
+
+def _bare_host(host: str | None) -> str:
+    host = (host or "").lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def clean_sections(raw, target: str) -> tuple[str, list[str]]:
+    """Sprawdza listę wybranych działów z przeglądarki.
+
+    Zwraca (adres_bazowy, działy). Przyjmuje tylko adresy http(s) z tej samej strony co `target`
+    (z www albo bez). Adres bazowy to origin działów, bo strona mogła przekierować np. z http
+    na https://www. — wtedy wyniki ZAP-a są zapisane pod tym adresem.
+    """
+    if raw in (None, [], ""):
+        return target, []
+    if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
+        raise InvalidAddress("Nieprawidłowa lista działów strony.")
+    if len(raw) > MAX_SECTIONS:
+        raise InvalidAddress(f"Wybierz najwyżej {MAX_SECTIONS} działów naraz.")
+    target_host = _bare_host(urlsplit(target).hostname)
+    sections: list[str] = []
+    origin: str | None = None
+    for item in raw:
+        parts = urlsplit(item.strip())
+        if parts.scheme not in ("http", "https") or _bare_host(parts.hostname) != target_host:
+            raise InvalidAddress("Wybrane działy muszą należeć do skanowanej strony.")
+        item_origin = f"{parts.scheme}://{parts.netloc}"
+        origin = origin or item_origin
+        if item_origin != origin:
+            raise InvalidAddress("Wybrane działy muszą należeć do skanowanej strony.")
+        url = f"{item_origin}{parts.path or '/'}"
+        if url not in sections:
+            sections.append(url)
+    return origin or target, sections
+
+
+def _optional_depth(raw) -> int | None:
+    if raw in (None, ""):
+        return None
+    depth = int(raw)
+    if not 1 <= depth <= 10:
+        raise ValueError("depth")
+    return depth
 
 
 def _stage_meta(text: str, mode: ScanMode) -> tuple[int, int, int, int, int | None]:
@@ -154,6 +200,8 @@ class ScanJob:
         *,
         spider_minutes: int | None = None,
         max_scan_minutes: int | None = None,
+        sections: list[str] | None = None,
+        max_depth: int | None = None,
     ) -> bool:
         with self._lock:
             if self._state.get("state") == "running":
@@ -169,6 +217,9 @@ class ScanJob:
             total_steps = 4 if mode is ScanMode.BASELINE else 5
             if mode is ScanMode.BASELINE:
                 expected_min = (spider_minutes or 2) + (2 if ajax else 1)
+                if sections:
+                    # Każdy wybrany dział ma własnego pająka (min. 1 minuta na dział).
+                    expected_min = max(spider_minutes or 3, len(sections)) * (2 if ajax else 1) + 1
                 self._active_budget_sec = 90.0
             elif mode is ScanMode.FOCUSED:
                 expected_min = (spider_minutes or FOCUSED_SPIDER_MINUTES) + (FOCUSED_AJAX_MINUTES if ajax else 0) + (max_scan_minutes or FOCUSED_SCAN_MINUTES)
@@ -192,10 +243,11 @@ class ScanJob:
                 "progress": 3,
                 "elapsed_sec": 0,
                 "cancelling": False,
+                "sections": len(sections or []),
             }
         threading.Thread(
             target=self._run,
-            args=(run_id, cancel_event, target, mode, ajax, spider_minutes, max_scan_minutes),
+            args=(run_id, cancel_event, target, mode, ajax, spider_minutes, max_scan_minutes, sections, max_depth),
             daemon=True,
         ).start()
         return True
@@ -249,6 +301,8 @@ class ScanJob:
         ajax: bool,
         spider_minutes: int | None = None,
         max_scan_minutes: int | None = None,
+        sections: list[str] | None = None,
+        max_depth: int | None = None,
     ) -> None:
         try:
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -260,6 +314,8 @@ class ScanJob:
                 ajax=ajax,
                 spider_minutes=spider_minutes,
                 max_scan_minutes=max_scan_minutes,
+                sections=sections or None,
+                max_depth=max_depth,
                 on_status=lambda text: self._set_status(run_id, text),
                 cancel_event=cancel_event,
             )
@@ -281,6 +337,9 @@ class ScanJob:
                 "spider_minutes": spider_minutes,
                 "max_scan_minutes": max_scan_minutes,
             }
+            if sections:
+                scan_options["sections"] = [urlsplit(s).path or "/" for s in sections]
+                scan_options["depth"] = max_depth
             with Storage(self.db_path) as db:
                 scan_id = db.save_scan(
                     target,
@@ -464,7 +523,7 @@ def _optional_minutes(raw) -> int | None:
 
 def _send_os_notification(title: str, message: str) -> bool:
     """Wysyła nieblokujące powiadomienie systemowe (Windows / macOS / Linux) jako fallback dla przeglądarki."""
-    clean_title = (title or "AgentGuard").replace("\r", " ").replace("\n", " ").strip()[:80]
+    clean_title = (title or "Bezpieczna Strona").replace("\r", " ").replace("\n", " ").strip()[:80]
     clean_msg = (message or "").replace("\r", " ").replace("\n", " ").strip()[:240]
     if not clean_msg:
         return False
@@ -555,7 +614,7 @@ def _scan_report_pdf(db: Storage, scan_id: int) -> tuple[bytes, str] | None:
     host = re.sub(r"^https?://", "", target, flags=re.IGNORECASE).rstrip("/")
     host = re.sub(r"^host\.docker\.internal", "localhost", host, flags=re.IGNORECASE)
     safe_host = re.sub(r"[^a-zA-Z0-9._-]+", "-", host).strip("-") or "strona"
-    return pdf_bytes, f"inzynier-raport-{safe_host}-skan-{scan_id}.pdf"
+    return pdf_bytes, f"bezpieczna-strona-raport-{safe_host}-skan-{scan_id}.pdf"
 
 
 def scan_to_json(db: Storage, scan_id: int) -> dict | None:
@@ -673,7 +732,7 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                 ).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Disposition", 'attachment; filename="inzynier-historia-skanow.json"')
+                self.send_header("Content-Disposition", 'attachment; filename="bezpieczna-strona-historia-skanow.json"')
                 self.send_header("Content-Length", str(len(payload)))
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
@@ -730,7 +789,7 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                     body = json.loads(self.rfile.read(length) or b"{}")
                 except (ValueError, json.JSONDecodeError):
                     return self._json({"error": "Nieprawidłowe dane powiadomienia."}, 400)
-                title = str(body.get("title") or "AgentGuard")
+                title = str(body.get("title") or "Bezpieczna Strona")
                 message = str(body.get("body") or "Powiadomienia systemowe są aktywne.")
                 sent = _send_os_notification(title, message)
                 return self._json({"sent": sent}, 200)
@@ -738,6 +797,23 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                 if not job.cancel():
                     return self._json({"error": "Żaden skan nie jest obecnie uruchomiony."}, 409)
                 return self._json({"cancelled": True}, 200)
+            if path == "/api/discover":
+                # Szybkie (bez ataków) wyszukanie działów strony do wyboru przed skanem.
+                content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if content_type != "application/json":
+                    return self._json({"error": "Dane muszą być w formacie JSON."}, 415)
+                try:
+                    length = int(self.headers.get("Content-Length", 0))
+                    body = json.loads(self.rfile.read(length) or b"{}")
+                    target = normalize_address(body.get("url", ""))
+                except InvalidAddress as error:
+                    return self._json({"error": str(error)}, 400)
+                except (ValueError, json.JSONDecodeError):
+                    return self._json({"error": "Nieprawidłowe dane."}, 400)
+                try:
+                    return self._json(discover_sections(target), 200)
+                except DiscoveryError as error:
+                    return self._json({"error": str(error)}, 502)
             if path == "/api/scans/import-pdf":
                 content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
                 if content_type != "application/pdf":
@@ -799,6 +875,8 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                 mode = ScanMode(body.get("mode", "baseline"))
                 spider_minutes = _optional_minutes(body.get("spider_minutes"))
                 max_scan_minutes = _optional_minutes(body.get("max_scan_minutes"))
+                target, sections = clean_sections(body.get("sections"), target)
+                max_depth = _optional_depth(body.get("depth"))
             except InvalidAddress as error:
                 return self._json({"error": str(error)}, 400)
             except (ValueError, json.JSONDecodeError):
@@ -811,6 +889,8 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
                 bool(body.get("ajax")),
                 spider_minutes=spider_minutes,
                 max_scan_minutes=max_scan_minutes,
+                sections=sections,
+                max_depth=max_depth,
             ):
                 return self._json({"error": "Inny skan jest jeszcze w toku."}, 409)
             self._json({"target": target}, 202)
@@ -835,7 +915,7 @@ def make_handler(db_path: str, job: ScanJob, allowed_hosts: frozenset[str] | Non
     return Handler
 
 
-APP_SHORT_NAME = "INŻYNIER"
+APP_SHORT_NAME = "Bezpieczna Strona"
 APP_FULL_NAME = (
     "Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych "
     "z wykorzystaniem architektury wieloagentowej."

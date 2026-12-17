@@ -1,4 +1,6 @@
-# Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej
+# Bezpieczna Strona
+
+**Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej**
 
 Projekt inżynierski, UKEN Kraków, Cyberbezpieczeństwo.
 Autorzy: Rudolf Baranko, Dawid Hamryszczak, Konrad Klima.

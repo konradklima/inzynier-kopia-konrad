@@ -1,4 +1,4 @@
-"""Ikony karty przeglądarki (favicon) dla panelu INŻYNIER — zgodne z Safari, Chrome, Edge i Firefox."""
+"""Ikony karty przeglądarki (favicon) dla panelu Bezpieczna Strona — zgodne z Safari, Chrome, Edge i Firefox."""
 
 from __future__ import annotations
 import base64
