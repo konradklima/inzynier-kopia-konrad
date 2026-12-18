@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Protocol
-from alert_scanner.domain import Confidence, Finding, Severity, Verdict
+from bezpieczna_strona.domain import Confidence, Finding, Severity, Verdict
 
 
 class Classifier(Protocol):

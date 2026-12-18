@@ -3,7 +3,7 @@
 from __future__ import annotations
 from pathlib import PureWindowsPath
 from unittest import mock
-from alert_scanner import scanner
+from bezpieczna_strona import scanner
 
 
 def test_windows_candidates_derive_exe_from_custom_docker_path(monkeypatch):

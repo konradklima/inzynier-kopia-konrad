@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
-from alert_scanner.domain import Confidence, Finding, Instance, Location, Severity
+from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity
 
 
 def parse_report(report: dict[str, Any], target: str | None = None) -> list[Finding]:

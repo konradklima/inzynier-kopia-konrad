@@ -1,14 +1,14 @@
 """Linia poleceń części ML: arkusze do etykietowania, statystyki, trenowanie, ewaluacja.
 
-    alert-scanner-ml sheet        write data/labels/todo.csv: rows nobody has labeled yet
-    alert-scanner-ml sheet --calibration 40 --out calibration.csv
+    bezpieczna-strona-ml sheet        write data/labels/todo.csv: rows nobody has labeled yet
+    bezpieczna-strona-ml sheet --calibration 40 --out calibration.csv
                                   a spread-out subset that everyone labels, for `agreement`
-    alert-scanner-ml stats        how many samples and labels we have, per app and verdict
-    alert-scanner-ml agreement    how often the team members gave the same label
-    alert-scanner-ml compare      leave-one-app-out for every candidate model (dev apps only)
-    alert-scanner-ml evaluate     leave-one-app-out on the dev apps, then the final test app
-    alert-scanner-ml train        fit on the dev apps, save models/classifier.joblib, print the tree
-    alert-scanner-ml diff --report FILE   where the model and the rules disagree on one report
+    bezpieczna-strona-ml stats        how many samples and labels we have, per app and verdict
+    bezpieczna-strona-ml agreement    how often the team members gave the same label
+    bezpieczna-strona-ml compare      leave-one-app-out for every candidate model (dev apps only)
+    bezpieczna-strona-ml evaluate     leave-one-app-out on the dev apps, then the final test app
+    bezpieczna-strona-ml train        fit on the dev apps, save models/classifier.joblib, print the tree
+    bezpieczna-strona-ml diff --report FILE   where the model and the rules disagree on one report
 Polecenia ML wymagają scikit-learn.
 """
 
@@ -18,8 +18,8 @@ import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
-from alert_scanner.domain import Verdict
-from alert_scanner.ml import dataset
+from bezpieczna_strona.domain import Verdict
+from bezpieczna_strona.ml import dataset
 
 REPORTS_DIR = Path("reports")
 LABELS_DIR = Path("data/labels")
@@ -80,7 +80,7 @@ def _agreement(args: argparse.Namespace) -> int:
 
 
 def _evaluate(args: argparse.Namespace) -> int:
-    from alert_scanner.ml import model
+    from bezpieczna_strona.ml import model
 
     labeled = _labeled(args)
     print(model.evaluate(labeled).report())
@@ -88,31 +88,36 @@ def _evaluate(args: argparse.Namespace) -> int:
 
 
 def _compare(args: argparse.Namespace) -> int:
-    from alert_scanner.ml import model
+    from bezpieczna_strona.ml import model
 
     print(model.compare(_labeled(args)))
     return 0
 
 
 def _train(args: argparse.Namespace) -> int:
-    from alert_scanner.ml import model
+    from bezpieczna_strona.ml import model
 
     labeled = _labeled(args)
-    used = [item for item in labeled if item.sample.app not in model.TEST_APPS]
-    classifier = model.train(labeled)
+    if args.all_apps:
+        used = labeled
+        classifier = model.train_production(labeled)
+    else:
+        used = [item for item in labeled if item.sample.app not in model.TEST_APPS]
+        classifier = model.train(labeled)
     saved = classifier.save(args.out)
     apps = ", ".join(sorted({item.sample.app for item in used}))
-    print(f"Wytrenowano na {len(used)} oznaczonych instancjach z {apps} -> {saved}")
-    print(f"(pominięte jako zbiór testowy: {', '.join(sorted(model.TEST_APPS))})")
+    print(f"Wytrenowano na {len(used)} oznaczonych instancjach ({len(classifier.known_rules)} reguł) z {apps} -> {saved}")
+    if not args.all_apps:
+        print(f"(pominięte jako zbiór testowy: {', '.join(sorted(model.TEST_APPS))})")
     print()
     print(classifier.rules_text())
     return 0
 
 
 def _diff(args: argparse.Namespace) -> int:
-    from alert_scanner.ml.model import MlClassifier
-    from alert_scanner.risk_rules import classify
-    from alert_scanner.zap_parser import guess_target, load_report, parse_report
+    from bezpieczna_strona.ml.model import MlClassifier
+    from bezpieczna_strona.risk_rules import classify
+    from bezpieczna_strona.zap_parser import guess_target, load_report, parse_report
 
     report = load_report(args.report)
     target = args.target or guess_target(report)
@@ -141,7 +146,7 @@ def _labeled(args: argparse.Namespace):
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="alert-scanner-ml", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="bezpieczna-strona-ml", description=__doc__.split("\n\n")[0])
     parser.add_argument("--reports", type=Path, default=REPORTS_DIR, help="folder z plikami zap-<tryb>-<aplikacja>.json")
     parser.add_argument("--labels", type=Path, default=LABELS_DIR, help="folder z plikami <osoba>.csv")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -156,8 +161,10 @@ def _build_parser() -> argparse.ArgumentParser:
     commands.add_parser("agreement", help="zgodność etykiet między osobami").set_defaults(handler=_agreement)
     commands.add_parser("compare", help="porównuje modele-kandydatów").set_defaults(handler=_compare)
     commands.add_parser("evaluate", help="leave-one-app-out, potem test końcowy").set_defaults(handler=_evaluate)
-    train = commands.add_parser("train", help="trenuje na wszystkich etykietach i zapisuje model")
+    train = commands.add_parser("train", help="trenuje na etykietach i zapisuje model")
     train.add_argument("--out", type=Path, default=Path("models/classifier.joblib"))
+    train.add_argument("--all-apps", action="store_true",
+                       help="trenuje produkcyjnie na wszystkich oznaczonych aplikacjach (maksymalna liczba reguł)")
     train.set_defaults(handler=_train)
     diff = commands.add_parser("diff", help="model kontra reguły na jednym raporcie ZAP")
     diff.add_argument("--report", required=True, type=Path, help="raport JSON z ZAP-a")

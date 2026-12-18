@@ -3,10 +3,10 @@
     (ZAP report | live scan) -> zap_parser -> risk_rules -> SQLite -> terminal / HTML
 
 Examples:
-    alert-scanner --report reports/zap-full-juiceshop.json --show-filtered
-    alert-scanner --scan http://host.docker.internal:3000 --html reports/live.html
-    alert-scanner --history
-    alert-scanner --load 3
+    bezpieczna-strona --report reports/zap-full-juiceshop.json --show-filtered
+    bezpieczna-strona --scan http://host.docker.internal:3000 --html reports/live.html
+    bezpieczna-strona --history
+    bezpieczna-strona --load 3
 """
 
 from __future__ import annotations
@@ -17,15 +17,15 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
-from alert_scanner import catalog
-from alert_scanner.domain import Finding, Severity, Verdict
-from alert_scanner.known_vulnerabilities import KNOWN_APPS, Coverage
-from alert_scanner.passive_audit import audit_target, merge_findings
-from alert_scanner.report_html import write_html_report
-from alert_scanner.risk_rules import Assessment, assess
-from alert_scanner.scanner import ScanError, ScanMode, run_zap_scan
-from alert_scanner.storage import Storage
-from alert_scanner.zap_parser import (
+from bezpieczna_strona import catalog
+from bezpieczna_strona.domain import Finding, Severity, Verdict
+from bezpieczna_strona.known_vulnerabilities import KNOWN_APPS, Coverage
+from bezpieczna_strona.passive_audit import audit_target, merge_findings
+from bezpieczna_strona.report_html import write_html_report
+from bezpieczna_strona.risk_rules import Assessment, assess
+from bezpieczna_strona.scanner import ScanError, ScanMode, run_zap_scan
+from bezpieczna_strona.storage import Storage
+from bezpieczna_strona.zap_parser import (
     ZapReportError,
     foreign_sites,
     guess_target,
@@ -191,10 +191,10 @@ def _classifier(args: argparse.Namespace, console: Console):
     """None means the rules in risk_rules.py."""
     if args.classifier == "rules":
         return None
-    from alert_scanner.ml.model import MlClassifier
+    from bezpieczna_strona.ml.model import MlClassifier
 
     if not Path(args.model).exists():
-        raise FileNotFoundError(f"brak wytrenowanego modelu w {args.model} (uruchom: alert-scanner-ml train)")
+        raise FileNotFoundError(f"brak wytrenowanego modelu w {args.model} (uruchom: bezpieczna-strona-ml train)")
     console.line(console.dim(f"Klasyfikator: wytrenowany model {args.model}"))
     return MlClassifier.load(args.model, mode=args.mode)
 
@@ -293,7 +293,7 @@ def _enable_windows_ansi() -> None:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="alert-scanner",
+        prog="bezpieczna-strona",
         description="Skanuje stronę internetową skanerem OWASP ZAP, odrzuca szum i wypisuje realne problemy.",
     )
     source = parser.add_mutually_exclusive_group(required=True)

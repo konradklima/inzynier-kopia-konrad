@@ -20,9 +20,9 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
-from alert_scanner import catalog
-from alert_scanner.domain import Finding, Instance, Verdict
-from alert_scanner.zap_parser import guess_target, load_report, parse_report
+from bezpieczna_strona import catalog
+from bezpieczna_strona.domain import Finding, Instance, Verdict
+from bezpieczna_strona.zap_parser import guess_target, load_report, parse_report
 
 LABEL_TO_VERDICT = {
     "real": Verdict.REAL,
@@ -65,9 +65,15 @@ class LabeledSample:
 
 
 def load_samples(reports_dir: str | Path) -> list[Sample]:
-    """All instances from every zap-<mode>-<app>.json report, sorted for stable output."""
+    """All instances from every zap-<mode>-<app>.json report, sorted for stable output.
+
+    Ad-hoc timestamped panel scans (zap-<mode>-YYYYMMDD-HHMMSS.json) are skipped so they
+    do not pollute the curated reference apps (juiceshop, dvwa, webgoat, bwapp).
+    """
     samples = []
     for report_path in sorted(Path(reports_dir).glob("zap-*.json")):
+        if _ADHOC_REPORT_NAME.match(report_path.name):
+            continue
         samples.extend(samples_from_report(report_path))
     return samples
 
@@ -230,4 +236,5 @@ def _one_line(text: str, limit: int) -> str:
 
 _MODE_ORDER = {"full": 0, "focused": 1, "baseline": 2}
 _REPORT_NAME = re.compile(r"^zap-(?P<mode>baseline|full|focused)-(?P<app>[a-z0-9-]+)\.json$")
+_ADHOC_REPORT_NAME = re.compile(r"^zap-(?:baseline|full|focused)-\d{8}-\d{6}\.json$")
 _NUMERIC_SEGMENT = re.compile(r"/\d+(?=/|$)")

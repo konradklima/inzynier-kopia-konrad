@@ -6,8 +6,8 @@ import re
 
 import pytest
 
-from alert_scanner import scanner, site_map, web
-from alert_scanner.scanner import ScanMode
+from bezpieczna_strona import scanner, site_map, web
+from bezpieczna_strona.scanner import ScanMode
 
 
 def test_section_scope_regex_matches_only_selected_section():

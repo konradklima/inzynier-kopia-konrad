@@ -11,8 +11,8 @@ least one injection issue, not all 14 injection challenges.
 
 from __future__ import annotations
 from dataclasses import dataclass
-from alert_scanner import catalog
-from alert_scanner.risk_rules import Assessment
+from bezpieczna_strona import catalog
+from bezpieczna_strona.risk_rules import Assessment
 
 
 def juice_shop_coverage(assessment: Assessment) -> Coverage:

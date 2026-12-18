@@ -2,14 +2,14 @@
 
 from pathlib import Path
 import pytest
-from alert_scanner import catalog
-from alert_scanner.cli import main
-from alert_scanner.domain import Confidence, Finding, Location, Severity, Verdict
-from alert_scanner.known_vulnerabilities import juice_shop_coverage
-from alert_scanner.risk_rules import assess, classify
-from alert_scanner.scanner import ScanMode, build_docker_command, build_focused_plan, build_full_plan
-from alert_scanner.storage import Storage
-from alert_scanner.zap_parser import ZapReportError, parse_report
+from bezpieczna_strona import catalog
+from bezpieczna_strona.cli import main
+from bezpieczna_strona.domain import Confidence, Finding, Location, Severity, Verdict
+from bezpieczna_strona.known_vulnerabilities import juice_shop_coverage
+from bezpieczna_strona.risk_rules import assess, classify
+from bezpieczna_strona.scanner import ScanMode, build_docker_command, build_focused_plan, build_full_plan
+from bezpieczna_strona.storage import Storage
+from bezpieczna_strona.zap_parser import ZapReportError, parse_report
 
 TARGET = "http://target:3000"
 FULL_SCAN_REPORT = Path(__file__).parent.parent / "reports" / "zap-full-juiceshop.json"
@@ -116,25 +116,34 @@ def test_scan_modes_run_the_right_zap_commands():
     assert "defaultStrength: high" in plan
     assert "threadPerHost: 16" in plan
     assert "type: requestor" in plan
-    for rule in catalog.focused_scan_rules():
+    focused_rules = catalog.focused_scan_rules()
+    assert {"40018", "40019", "40033", "40040", "40046", "20012", "90034"}.issubset(focused_rules)
+    assert "-addoninstall" in focused_cmd and "ascanrulesBeta" in focused_cmd and "pscanrulesBeta" in focused_cmd
+    for rule in focused_rules:
         assert f"- id: {rule}\n" in plan
+    assert "maxAlertsPerRule: 0" in plan
+    assert "processForm: true" in plan
 
     full_plan = build_full_plan(TARGET)
     assert 'defaultThreshold: "low"' in full_plan
     assert "defaultStrength: insane" in full_plan
     assert "threadPerHost: 16" in full_plan
     assert "inScopeOnly: true" in full_plan
+    assert "socket\\.io" in plan
+    assert "maxRuleDurationInMins: 1" in build_focused_plan(TARGET, max_scan_minutes=6)
+    gql_plan = build_focused_plan(TARGET, graphql_url=f"{TARGET}/graphql")
+    assert "type: graphql" in gql_plan and f"{TARGET}/graphql" in gql_plan
 
 
 def test_local_test_container_detection():
-    from alert_scanner.scanner import _local_test_container_for
+    from bezpieczna_strona.scanner import _local_test_container_for
 
     assert _local_test_container_for("http://host.docker.internal:3000") == (
-        "alert-scanner-juice-shop",
+        "bezpieczna-strona-juice-shop",
         "http://127.0.0.1:3000/",
     )
     assert _local_test_container_for("http://localhost:4280/login.php") == (
-        "alert-scanner-dvwa",
+        "bezpieczna-strona-dvwa",
         "http://127.0.0.1:4280/login.php",
     )
     assert _local_test_container_for("https://example.com") is None

@@ -18,6 +18,16 @@ across Node/SPA, PHP, WordPress/CMS, Java/Spring, Python and Go applications:
   - INZ-013: Unencrypted HTTP transport without HTTPS redirect (or missing HSTS on HTTPS)
   - INZ-014: Session/auth cookie missing HttpOnly or SameSite flags
   - INZ-015: Publicly exposed database administration panel (phpMyAdmin / Adminer)
+  - INZ-016: Exposed SQL dumps or backup archives (.sql, .zip, .tar.gz)
+  - INZ-017: Exposed JavaScript source maps (.map)
+  - INZ-018: Hardcoded API keys / secrets / private keys in public HTML
+  - INZ-019: Missing critical browser security headers on root HTML
+  - INZ-020: Server / technology version disclosure headers
+  - INZ-021: Active mixed content (http:// scripts/iframes/forms on HTTPS page)
+  - INZ-022: Exposed VCS / container / server config files (.git/config, .svn/entries, .htpasswd, docker-compose.yml, Dockerfile, web.config, appsettings.json)
+  - INZ-023: Publicly exposed installation / database setup scripts (/install.php, /setup.php, /wp-admin/install.php)
+  - INZ-024: Exposed application/PHP/framework error messages or stack traces on public pages
+  - INZ-025: End-of-Life (EOL) PHP or severely outdated server version disclosed in HTTP headers
 
 Pure Python standard library, strictly read-only, parallelized (~0.5-1.5s).
 """
@@ -31,9 +41,9 @@ import re
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
-from alert_scanner.domain import Confidence, Finding, Instance, Location, Severity
+from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity
 
-_USER_AGENT = "INZYNIER-Security-Audit/1.2"
+_USER_AGENT = "BezpiecznaStrona-Security-Audit/1.2"
 _TIMEOUT = 3.0
 _MAX_BODY = 65_536
 _MAX_WORKERS = 10
@@ -41,7 +51,7 @@ _MAX_WORKERS = 10
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal", "0.0.0.0"}
 
 _BACKUP_EXT_RE = re.compile(
-    r'href=["\']([^"\']+\.(?:bak|backup|old|orig|sql|sqlite|db|kdbx|zip|tar\.gz|tgz|yml|yaml|env|log|key|pem|md))["\']',
+    r'href=["\']([^"\']+\.(?:bak|backup|old|orig|sql|sqlite|db|kdbx|zip|tar\.gz|tgz|yml|yaml|env|log(?:\.\d{4}-\d{2}-\d{2})?|key|pem|pub|crt|pfx|p12|md|xml|conf|ini))["\']',
     re.IGNORECASE,
 )
 _DIR_INDEX_RE = re.compile(
@@ -63,6 +73,7 @@ class _HttpResponse:
     body: str
     headers: dict[str, str]
     set_cookies: tuple[str, ...] = ()
+    raw_head: bytes = b""
 
 
 def _normalize_probe_base(target: str) -> str:
@@ -73,6 +84,18 @@ def _normalize_probe_base(target: str) -> str:
         base,
         flags=re.IGNORECASE,
     )
+
+
+class _CookieCaptureRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Captures Set-Cookie headers across 301/302/303/307/308 redirect hops."""
+
+    def __init__(self, sink: list[str]) -> None:
+        self._sink = sink
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if headers is not None:
+            self._sink.extend(headers.get_all("Set-Cookie") or ())
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def _fetch(
@@ -89,12 +112,19 @@ def _fetch(
     if extra_headers:
         headers.update(extra_headers)
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    is_local = (urlsplit(url).hostname or "").lower() in _LOCAL_HOSTS
+    redirect_cookies: list[str] = []
+    handlers: list[urllib.request.BaseHandler] = [_CookieCaptureRedirectHandler(redirect_cookies)]
+    if is_local:
+        handlers.insert(0, urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(*handlers)
     try:
-        with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:
+        with opener.open(req, timeout=_TIMEOUT) as resp:
             raw = resp.read(_MAX_BODY)
             ct = (resp.headers.get("Content-Type") or "").lower()
             hdrs = {k.lower(): v for k, v in resp.headers.items()}
-            cookies = tuple(resp.headers.get_all("Set-Cookie") or ())
+            final_cookies = list(resp.headers.get_all("Set-Cookie") or ())
+            cookies = tuple(dict.fromkeys([*redirect_cookies, *final_cookies]))
             return _HttpResponse(
                 url=url,
                 final_url=resp.geturl() or url,
@@ -103,6 +133,7 @@ def _fetch(
                 body=raw.decode("utf-8", errors="replace"),
                 headers=hdrs,
                 set_cookies=cookies,
+                raw_head=raw[:16],
             )
     except urllib.error.HTTPError as exc:
         try:
@@ -111,7 +142,8 @@ def _fetch(
             raw = b""
         ct = (exc.headers.get("Content-Type") or "").lower() if exc.headers else ""
         hdrs = {k.lower(): v for k, v in exc.headers.items()} if exc.headers else {}
-        cookies = tuple(exc.headers.get_all("Set-Cookie") or ()) if exc.headers else ()
+        final_cookies = list(exc.headers.get_all("Set-Cookie") or ()) if exc.headers else []
+        cookies = tuple(dict.fromkeys([*redirect_cookies, *final_cookies]))
         return _HttpResponse(
             url=url,
             final_url=url,
@@ -120,6 +152,7 @@ def _fetch(
             body=raw.decode("utf-8", errors="replace"),
             headers=hdrs,
             set_cookies=cookies,
+            raw_head=raw[:16],
         )
     except Exception:
         return None
@@ -170,6 +203,10 @@ def _make_finding(
 
 _DIR_PATHS: tuple[str, ...] = (
     "/ftp",
+    "/encryptionkeys",
+    "/passwords/",
+    "/documents/",
+    "/images/",
     "/backup",
     "/backups",
     "/logs",
@@ -199,6 +236,10 @@ _SENSITIVE_FILES: tuple[tuple[str, str, Severity, str, int], ...] = (
     ("/info.php", "PHP Version", Severity.HIGH, "Strona diagnostyczna phpinfo() jest dostępna publicznie", 200),
     ("/actuator/env", '"propertySources"', Severity.HIGH, "Endpoint Spring Actuator /actuator/env jest dostępny publicznie", 200),
     ("/actuator/mappings", '"dispatcherServlets"', Severity.MEDIUM, "Endpoint Spring Actuator /actuator/mappings ujawnia trasy API", 200),
+    ("/actuator/health", '"components"', Severity.MEDIUM, "Endpoint Spring Actuator /actuator/health ujawnia szczegóły bazy i środowiska", 200),
+    ("/actuator/beans", '"contexts"', Severity.MEDIUM, "Endpoint Spring Actuator /actuator/beans ujawnia komponenty aplikacji", 200),
+    ("/actuator/configprops", '"contexts"', Severity.HIGH, "Endpoint Spring Actuator /actuator/configprops ujawnia konfigurację aplikacji", 200),
+    ("/actuator/metrics", '"names"', Severity.LOW, "Endpoint Spring Actuator /actuator/metrics jest dostępny publicznie", 200),
     ("/actuator", '"_links"', Severity.MEDIUM, "Panel diagnostyczny Spring Actuator jest dostępny publicznie", 200),
     ("/server-status", "Apache Server Status", Severity.MEDIUM, "Panel diagnostyczny Apache server-status jest dostępny publicznie", 200),
     ("/package.json", '"dependencies"', Severity.LOW, "Plik package.json ujawnia zależności aplikacji", 200),
@@ -211,7 +252,35 @@ _SENSITIVE_FILES: tuple[tuple[str, str, Severity, str, int], ...] = (
         "Publicznie dostępna konfiguracja aplikacji (bez uwierzytelniania)",
         200,
     ),
+    (
+        "/rest/admin/application-version",
+        '"version"',
+        Severity.LOW,
+        "Publiczny endpoint API ujawnia dokładną wersję aplikacji",
+        200,
+    ),
+    ("/README.md", "# ", Severity.LOW, "Publiczny plik README.md ujawnia opis i szczegóły aplikacji", 200),
+    ("/CHANGELOG.md", "v", Severity.LOW, "Publiczny plik CHANGELOG.md ujawnia historię wersji aplikacji", 200),
 )
+
+_INSTALLER_PATHS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("/setup.php", ("create / reset database", "create_db", "setup ::", "database setup", "setup wizard")),
+    ("/install.php", ("installation", "install.php?install=yes", "install database", "setup wizard")),
+    ("/wp-admin/install.php", ("wordpress", "wp-config", "installation")),
+)
+
+_DEBUG_PAGE_PATHS: tuple[str, ...] = ("/", "/instructions.php", "/about.php", "/login.php")
+_LIVE_ERROR_RE = re.compile(
+    r"(?:<b>(?:Deprecated|Warning|Notice|Fatal error|Parse error)</b>:\s+[^\n<]{8,120}"
+    r"|Stack trace:\s*#0\s"
+    r"|SQLSTATE\[[0-9A-Z]+\]"
+    r"|Connection failed:\s+Unknown database"
+    r"|Traceback \(most recent call last\):"
+    r"|Whitelabel Error Page)",
+    re.IGNORECASE,
+)
+_EOL_PHP_RE = re.compile(r"\bPHP/([45]\.\d+|7\.[0-4])(?:\.\d+)?\b", re.IGNORECASE)
+_OLD_APACHE_RE = re.compile(r"\bApache/(1\.|2\.[02]\.|2\.4\.(?:[0-9]|[1-4]\d)(?:\D|$))", re.IGNORECASE)
 
 _DEBUG_LOG_PATHS: tuple[str, ...] = (
     "/wp-content/debug.log",
@@ -225,6 +294,50 @@ _DB_ADMIN_PATHS: tuple[tuple[str, str, str], ...] = (
     ("/adminer.php", "adminer", "Adminer"),
 )
 
+_BACKUP_ARCHIVE_PATHS: tuple[tuple[str, str], ...] = (
+    ("/backup.sql", "sql"),
+    ("/dump.sql", "sql"),
+    ("/db.sql", "sql"),
+    ("/database.sql", "sql"),
+    ("/backup.zip", "zip"),
+    ("/site.zip", "zip"),
+    ("/backup.tar.gz", "gz"),
+)
+
+# (path, signatures_any, severity, polish_title, cwe_id)
+_EXTRA_CONFIG_FILES: tuple[tuple[str, tuple[str, ...], Severity, str, int], ...] = (
+    ("/.git/config", ("[core]",), Severity.HIGH, "Plik konfiguracyjny repozytorium Git (/.git/config) jest dostępny publicznie", 538),
+    ("/.svn/entries", ("dir\n", "svn://"), Severity.HIGH, "Metadane repozytorium SVN (/.svn/entries) są dostępne publicznie", 538),
+    ("/.htpasswd", (":$apr1$", ":{SHA}", ":$2y$"), Severity.HIGH, "Plik haseł /.htpasswd jest dostępny publicznie", 538),
+    ("/docker-compose.yml", ("services:",), Severity.HIGH, "Plik docker-compose.yml jest dostępny publicznie", 538),
+    ("/Dockerfile", ("FROM ",), Severity.MEDIUM, "Plik Dockerfile ujawnia budowę obrazu aplikacji", 538),
+    ("/web.config", ("<configuration",), Severity.HIGH, "Plik konfiguracyjny IIS / ASP.NET (web.config) jest dostępny publicznie", 538),
+    ("/appsettings.json", ('"ConnectionStrings"',), Severity.HIGH, "Plik konfiguracyjny appsettings.json ujawnia połączenia do bazy danych", 538),
+)
+
+_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("AWS Access Key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("Google API Key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("Stripe Live Secret Key", re.compile(r"\bsk_live_[0-9a-zA-Z]{20,}\b")),
+    ("GitHub Personal Access Token", re.compile(r"\bghp_[0-9a-zA-Z]{30,}\b")),
+    ("Klucz prywatny PEM", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+)
+
+_MIXED_CONTENT_RE = re.compile(
+    r'<(?:script|iframe)\b[^>]+src=["\'](http://[^"\']+)["\']|<form\b[^>]+action=["\'](http://[^"\']+)["\']',
+    re.IGNORECASE,
+)
+_SOURCEMAP_COMMENT_RE = re.compile(r"//[#@]\s*sourceMappingURL=([^\s'\"<>]+)")
+_SCRIPT_SRC_RE = re.compile(r'<script\b[^>]+src=["\']([^"\']+\.js(?:\?[^"\']*)?)["\']', re.IGNORECASE)
+_SECURITY_HEADERS: tuple[str, ...] = (
+    "content-security-policy",
+    "x-frame-options",
+    "x-content-type-options",
+    "referrer-policy",
+    "permissions-policy",
+)
+_SQL_DUMP_SIG_RE = re.compile(r"(?:CREATE\s+TABLE|INSERT\s+INTO|--\s*MySQL\s+dump|PGDMP)", re.IGNORECASE)
+
 
 def audit_target(target: str) -> list[Finding]:
     """Run concurrent read-only defensive exposure checks against `target`."""
@@ -235,7 +348,7 @@ def audit_target(target: str) -> list[Finding]:
 
     # Collect all GET URLs to fetch in one parallel batch.
     get_paths: list[str] = [
-        "/__inzynier_nonexistent_path_check__",
+        "/__bezpieczna_strona_nonexistent_path_check__",
         "/",
         "/metrics",
         "/robots.txt",
@@ -246,6 +359,11 @@ def audit_target(target: str) -> list[Finding]:
         *_DIR_PATHS,
         *_OPENAPI_PATHS,
         *(p for p, *_ in _SENSITIVE_FILES),
+        *(p for p, *_ in _EXTRA_CONFIG_FILES),
+        *(p for p, _ in _BACKUP_ARCHIVE_PATHS),
+        *(p for p, _ in _INSTALLER_PATHS),
+        *_DEBUG_PAGE_PATHS,
+        "/main.js.map",
         *_DEBUG_LOG_PATHS,
         *(p for p, *_ in _DB_ADMIN_PATHS),
     ]
@@ -274,7 +392,7 @@ def audit_target(target: str) -> list[Finding]:
 
     # 0. SPA catch-all signature on guaranteed-missing path.
     fallback_sig: tuple[int, str] | None = None
-    missing = responses.get("/__inzynier_nonexistent_path_check__")
+    missing = responses.get("/__bezpieczna_strona_nonexistent_path_check__")
     if missing and missing.status == 200 and "text/html" in missing.content_type:
         fallback_sig = (len(missing.body), missing.body[:200])
 
@@ -317,9 +435,10 @@ def audit_target(target: str) -> list[Finding]:
             continue
         if _DIR_INDEX_RE.search(resp.body):
             uri = f"{display_base}{path}"
+            ev_dir = f"Publiczne listowanie katalogu pod {path}"
             if not dir_evidence:
-                dir_evidence = f"Publiczne listowanie katalogu pod {path}"
-            dir_instances.append(Instance(Location(uri=uri, method="GET"), evidence=dir_evidence))
+                dir_evidence = ev_dir
+            dir_instances.append(Instance(Location(uri=uri, method="GET"), evidence=ev_dir))
             matches = _BACKUP_EXT_RE.findall(resp.body)
             if matches:
                 sample = ", ".join(matches[:5])
@@ -339,8 +458,8 @@ def audit_target(target: str) -> list[Finding]:
                 uri=backup_instances[0].location.uri,
                 cwe_id=538,
                 description=(
-                    "W publicznie dostępnym katalogu widoczne są pliki kopii zapasowych, dokumenty lub "
-                    "pliki konfiguracyjne, które nie powinny być udostępniane w internecie."
+                    "W publicznie dostępnym katalogu widoczne są pliki kopii zapasowych, klucze, logi "
+                    "lub pliki konfiguracyjne, które nie powinny być udostępniane w internecie."
                 ),
                 solution=(
                     "Wyłącz listowanie katalogów na serwerze WWW, przenieś kopie zapasowe i pliki "
@@ -350,19 +469,21 @@ def audit_target(target: str) -> list[Finding]:
                 extra_instances=backup_instances[1:],
             )
         )
-    elif dir_instances:
+    backup_uris = {inst.location.uri for inst in backup_instances}
+    plain_dirs = [inst for inst in dir_instances if inst.location.uri not in backup_uris]
+    if plain_dirs:
         findings.append(
             _make_finding(
                 rule_id="INZ-003",
                 name="Włączone publiczne listowanie katalogu na serwerze",
                 severity=Severity.MEDIUM,
                 confidence=Confidence.HIGH,
-                uri=dir_instances[0].location.uri,
+                uri=plain_dirs[0].location.uri,
                 cwe_id=548,
                 description="Serwer wyświetla pełną listę plików w katalogu zamiast blokować do niego dostęp.",
                 solution="Wyłącz opcję autoindex / directory listing w konfiguracji serwera WWW.",
-                evidence=dir_evidence[:180],
-                extra_instances=dir_instances[1:],
+                evidence=plain_dirs[0].evidence[:180],
+                extra_instances=plain_dirs[1:],
             )
         )
 
@@ -404,6 +525,12 @@ def audit_target(target: str) -> list[Finding]:
     for path, signature, sev, title, cwe_id in _SENSITIVE_FILES:
         resp = responses.get(path)
         if not resp or resp.status != 200 or _is_spa_fallback(resp, fallback_sig):
+            continue
+        if path in ("/README.md", "/CHANGELOG.md") and "text/html" in resp.content_type:
+            continue
+        if path == "/CHANGELOG.md" and not re.search(r"\bv?\d+\.\d+", resp.body):
+            continue
+        if path == "/README.md" and len(resp.body.strip()) < 40:
             continue
         matched = signature in resp.body or (
             path == "/.env" and bool(re.search(r"^[A-Z0-9_]{3,}=.+", resp.body, re.M))
@@ -691,9 +818,10 @@ def audit_target(target: str) -> list[Finding]:
 
         # 13. Session/auth cookie security flags check
         weak_cookies: list[Instance] = []
+        seen_cookie_names: set[str] = set()
         for raw_cookie in root_resp.set_cookies:
             cookie_name = raw_cookie.split("=", 1)[0].strip()
-            if not _SESSION_COOKIE_RE.search(cookie_name):
+            if not _SESSION_COOKIE_RE.search(cookie_name) or cookie_name.lower() in seen_cookie_names:
                 continue
             low_c = raw_cookie.lower()
             missing_flags = []
@@ -704,6 +832,7 @@ def audit_target(target: str) -> list[Finding]:
             if final_scheme == "https" and "secure" not in low_c:
                 missing_flags.append("Secure")
             if missing_flags:
+                seen_cookie_names.add(cookie_name.lower())
                 weak_cookies.append(
                     Instance(
                         Location(uri=f"{display_base}/", method="GET", param=cookie_name),
@@ -753,6 +882,317 @@ def audit_target(target: str) -> list[Finding]:
                 )
             )
             break
+
+    # 15. Exposed SQL dumps and backup archives (INZ-016)
+    backup_hits: list[Instance] = []
+    for bk_path, bk_kind in _BACKUP_ARCHIVE_PATHS:
+        resp = responses.get(bk_path)
+        if not resp or resp.status != 200 or _is_spa_fallback(resp, fallback_sig):
+            continue
+        matched = False
+        if bk_kind == "sql" and "text/html" not in resp.content_type and _SQL_DUMP_SIG_RE.search(resp.body):
+            matched = True
+        elif bk_kind == "zip" and (resp.raw_head.startswith(b"PK\x03\x04") or "application/zip" in resp.content_type):
+            matched = True
+        elif bk_kind == "gz" and (resp.raw_head.startswith(b"\x1f\x8b") or "gzip" in resp.content_type):
+            matched = True
+        if matched:
+            backup_hits.append(
+                Instance(
+                    Location(uri=f"{display_base}{bk_path}", method="GET"),
+                    evidence=f"Wykryto publicznie dostępne archiwum/kopię ({bk_kind.upper()}) pod {bk_path}",
+                )
+            )
+    if backup_hits:
+        findings.append(
+            _make_finding(
+                rule_id="INZ-016",
+                name="Publicznie dostępna kopia zapasowa bazy lub archiwum (.sql / .zip / .tar.gz)",
+                severity=Severity.HIGH,
+                confidence=Confidence.HIGH,
+                uri=backup_hits[0].location.uri,
+                cwe_id=530,
+                description=(
+                    "Wykryto publicznie dostępną kopię zapasową bazy danych lub archiwum projektu. "
+                    "Atakujący może pobrać pełny kod źródłowy albo dane użytkowników."
+                ),
+                solution="Natychmiast usuń archiwa i zrzuty SQL z katalogu publicznego serwera WWW i przenieś je poza webroot.",
+                evidence=backup_hits[0].evidence,
+                extra_instances=backup_hits[1:],
+            )
+        )
+
+    # 16. Exposed JavaScript source maps (INZ-017)
+    map_candidates: list[str] = ["/main.js.map"]
+    if root_resp and root_resp.status == 200:
+        for script_src in _SCRIPT_SRC_RE.findall(root_resp.body)[:4]:
+            if script_src.startswith("http"):
+                s_parts = urlsplit(script_src)
+                if (s_parts.hostname or "").lower() != (parsed_target.hostname or "").lower():
+                    continue
+                script_src = s_parts.path
+            elif not script_src.startswith("/"):
+                script_src = "/" + script_src
+            script_path = script_src.split("?", 1)[0]
+            cand_map = script_path + ".map"
+            if cand_map not in map_candidates:
+                map_candidates.append(cand_map)
+    map_hits: list[Instance] = []
+    for map_path in map_candidates:
+        resp = responses.get(map_path)
+        if resp is None and map_path != "/main.js.map":
+            resp = _fetch(f"{probe_base}{map_path}")
+        if not resp or resp.status != 200 or _is_spa_fallback(resp, fallback_sig):
+            continue
+        if '"sources"' in resp.body and '"mappings"' in resp.body:
+            map_hits.append(
+                Instance(
+                    Location(uri=f"{display_base}{map_path}", method="GET"),
+                    evidence=f"Mapa kodu źródłowego dostępna pod {map_path}",
+                )
+            )
+    if map_hits:
+        findings.append(
+            _make_finding(
+                rule_id="INZ-017",
+                name="Publicznie dostępna mapa kodu źródłowego JavaScript (.map)",
+                severity=Severity.LOW,
+                confidence=Confidence.HIGH,
+                uri=map_hits[0].location.uri,
+                cwe_id=540,
+                description=(
+                    "Pliki Source Map (.map) ujawniają pełny, nieobfuskowany kod źródłowy aplikacji "
+                    "front-endowej wraz z komentarzami i strukturą katalogów."
+                ),
+                solution="Wyłącz generowanie i publikację plików .map w wersji produkcyjnej (np. ustaw productionSourceMap: false).",
+                evidence=map_hits[0].evidence,
+                extra_instances=map_hits[1:],
+            )
+        )
+
+    # 17. Hardcoded secrets / API keys in public root HTML (INZ-018)
+    if root_resp and root_resp.status == 200:
+        secret_hits: list[Instance] = []
+        for label, pat in _SECRET_PATTERNS:
+            m = pat.search(root_resp.body)
+            if m:
+                raw_val = m.group(0)
+                masked = raw_val[:6] + "…" + raw_val[-4:] if len(raw_val) > 12 else raw_val[:4] + "…"
+                secret_hits.append(
+                    Instance(
+                        Location(uri=f"{display_base}/", method="GET"),
+                        evidence=f"Wykryto wzorzec {label}: {masked}",
+                    )
+                )
+        if secret_hits:
+            findings.append(
+                _make_finding(
+                    rule_id="INZ-018",
+                    name="Wykryto potencjalny klucz API lub sekret w kodzie strony",
+                    severity=Severity.HIGH,
+                    confidence=Confidence.MEDIUM,
+                    uri=f"{display_base}/",
+                    cwe_id=798,
+                    description=(
+                        "W publicznie dostępnej treści HTML strony znaleziono wzorzec przypominający "
+                        "klucz API, token dostępu lub klucz prywatny."
+                    ),
+                    solution="Unieważnij i wygeneruj nowe klucze, usuń je z kodu klienta i przechowuj sekrety wyłącznie po stronie serwera (zmienne środowiskowe).",
+                    evidence=secret_hits[0].evidence,
+                    extra_instances=secret_hits[1:],
+                )
+            )
+
+        # 18. Missing critical browser security headers (INZ-019)
+        if "text/html" in root_resp.content_type:
+            missing_hdrs = [h for h in _SECURITY_HEADERS if h not in root_resp.headers]
+            if missing_hdrs:
+                findings.append(
+                    _make_finding(
+                        rule_id="INZ-019",
+                        name="Brak kluczowych nagłówków bezpieczeństwa przeglądarki",
+                        severity=Severity.LOW,
+                        confidence=Confidence.HIGH,
+                        uri=f"{display_base}/",
+                        cwe_id=693,
+                        description=(
+                            "Odpowiedź główna HTML nie zawiera części zalecanych nagłówków ochronnych "
+                            "przeglądarki (CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy)."
+                        ),
+                        solution="Dodaj brakujące nagłówki bezpieczeństwa w konfiguracji serwera WWW lub reverse proxy.",
+                        evidence="Brakuje nagłówków: " + ", ".join(missing_hdrs),
+                    )
+                )
+
+        # 19. Server / technology version disclosure headers (INZ-020)
+        leak_hdrs: list[str] = []
+        srv = root_resp.headers.get("server", "")
+        if srv and re.search(r"\d+\.\d+", srv):
+            leak_hdrs.append(f"Server: {srv}")
+        for hdr_name in ("x-powered-by", "x-aspnet-version", "x-generator"):
+            val = root_resp.headers.get(hdr_name, "")
+            if val:
+                leak_hdrs.append(f"{hdr_name}: {val}")
+        if leak_hdrs:
+            findings.append(
+                _make_finding(
+                    rule_id="INZ-020",
+                    name="Ujawniona wersja serwera lub technologii w nagłówkach HTTP",
+                    severity=Severity.LOW,
+                    confidence=Confidence.HIGH,
+                    uri=f"{display_base}/",
+                    cwe_id=200,
+                    description=(
+                        "Nagłówki HTTP ujawniają dokładną nazwę lub numer wersji serwera/frameworka, "
+                        "co ułatwia atakującemu dobór znanych exploitów."
+                    ),
+                    solution="Ukryj numery wersji i nagłówki X-Powered-By / Server (np. server_tokens off w Nginx, ServerTokens Prod w Apache).",
+                    evidence="; ".join(leak_hdrs)[:220],
+                )
+            )
+
+        # 20. Active mixed content on HTTPS pages (INZ-021)
+        final_scheme = urlsplit(root_resp.final_url).scheme.lower()
+        if final_scheme == "https" and "text/html" in root_resp.content_type:
+            mixed_urls = [m.group(1) or m.group(2) for m in _MIXED_CONTENT_RE.finditer(root_resp.body)]
+            if mixed_urls:
+                findings.append(
+                    _make_finding(
+                        rule_id="INZ-021",
+                        name="Aktywna mieszana zawartość (HTTP wewnątrz strony HTTPS)",
+                        severity=Severity.MEDIUM,
+                        confidence=Confidence.HIGH,
+                        uri=f"{display_base}/",
+                        cwe_id=311,
+                        description=(
+                            "Strona szyfrowana (HTTPS) odwołuje się do skryptów, ramek lub formularzy "
+                            "po nieszyfrowanym protokole HTTP."
+                        ),
+                        solution="Zmień wszystkie adresy zasobów i akcji formularzy na https:// lub dodaj CSP upgrade-insecure-requests.",
+                        evidence="Przykładowy zasób HTTP: " + mixed_urls[0][:180],
+                    )
+                )
+
+    # 21. Extra exposed VCS / container / server config files (INZ-022)
+    for cfg_path, sigs, cfg_sev, cfg_title, cfg_cwe in _EXTRA_CONFIG_FILES:
+        resp = responses.get(cfg_path)
+        if not resp or resp.status != 200 or _is_spa_fallback(resp, fallback_sig):
+            continue
+        if any(s in resp.body for s in sigs):
+            findings.append(
+                _make_finding(
+                    rule_id="INZ-022",
+                    name=cfg_title,
+                    severity=cfg_sev,
+                    confidence=Confidence.HIGH,
+                    uri=f"{display_base}{cfg_path}",
+                    cwe_id=cfg_cwe,
+                    description=(
+                        f"Plik {cfg_path} jest publicznie dostępny bez uwierzytelniania i może "
+                        "ujawniać strukturę repozytorium, dane logowania lub konfigurację serwera."
+                    ),
+                    solution=f"Zablokuj publiczny dostęp do {cfg_path} na serwerze WWW i zmień ewentualnie ujawnione hasła/klucze.",
+                    evidence=f"Wykryto sygnaturę pliku konfiguracyjnego pod {cfg_path}",
+                )
+            )
+
+    # 22. Publicly exposed installation / database setup scripts (INZ-023)
+    installer_hits: list[Instance] = []
+    for inst_path, sigs in _INSTALLER_PATHS:
+        resp = responses.get(inst_path)
+        if not resp or resp.status != 200 or _is_spa_fallback(resp, fallback_sig):
+            continue
+        # Ensure we weren't silently redirected to a login page
+        final_path = urlsplit(resp.final_url).path.lower()
+        if inst_path.lower().rstrip("/") not in final_path:
+            continue
+        low_body = resp.body.lower()
+        if any(sig in low_body for sig in sigs):
+            installer_hits.append(
+                Instance(
+                    Location(uri=f"{display_base}{inst_path}", method="GET"),
+                    evidence=f"Dostępny publicznie skrypt instalacyjny/konfiguracyjny: {inst_path}",
+                )
+            )
+    if installer_hits:
+        findings.append(
+            _make_finding(
+                rule_id="INZ-023",
+                name="Publicznie dostępny skrypt instalacyjny lub konfiguracji bazy danych",
+                severity=Severity.HIGH,
+                confidence=Confidence.HIGH,
+                uri=installer_hits[0].location.uri,
+                cwe_id=489,
+                description=(
+                    "Skrypt instalacyjny lub resetowania bazy danych (/setup.php, /install.php) "
+                    "jest dostępny publicznie bez uwierzytelniania. Może umożliwić przejęcie lub wyczyszczenie bazy."
+                ),
+                solution="Usuń pliki instalacyjne po wdrożeniu aplikacji lub zablokuj dostęp do nich na serwerze WWW.",
+                evidence=installer_hits[0].evidence,
+                extra_instances=installer_hits[1:],
+            )
+        )
+
+    # 23. Exposed application / PHP debug error messages on public pages (INZ-024)
+    error_hits: list[Instance] = []
+    for err_path in _DEBUG_PAGE_PATHS:
+        resp = responses.get(err_path)
+        if not resp or _is_spa_fallback(resp, fallback_sig):
+            continue
+        m_err = _LIVE_ERROR_RE.search(resp.body)
+        if m_err:
+            snippet = re.sub(r"<[^>]+>", "", m_err.group(0)).strip()[:160]
+            error_hits.append(
+                Instance(
+                    Location(uri=f"{display_base}{err_path}", method="GET"),
+                    evidence=f"Komunikat błędu na {err_path}: {snippet}",
+                )
+            )
+    if error_hits:
+        findings.append(
+            _make_finding(
+                rule_id="INZ-024",
+                name="Ujawnione komunikaty błędów lub diagnostyki na publicznej stronie",
+                severity=Severity.MEDIUM,
+                confidence=Confidence.HIGH,
+                uri=error_hits[0].location.uri,
+                cwe_id=209,
+                description=(
+                    "Aplikacja wypisuje w odpowiedzi HTML surowe ostrzeżenia PHP, ślady stosu "
+                    "lub błędy bazy danych (włączony tryb debugowania / display_errors)."
+                ),
+                solution="Wyłącz wyświetlanie błędów dla użytkowników końcowych (display_errors = Off w PHP / DEBUG = False) i kieruj je wyłącznie do prywatnych logów.",
+                evidence=error_hits[0].evidence,
+                extra_instances=error_hits[1:],
+            )
+        )
+
+    # 24. End-of-Life PHP or severely outdated server software in headers (INZ-025)
+    if root_resp:
+        eol_hits: list[str] = []
+        xpb = root_resp.headers.get("x-powered-by", "")
+        srv = root_resp.headers.get("server", "")
+        if _EOL_PHP_RE.search(xpb):
+            eol_hits.append(f"X-Powered-By: {xpb} (niewspierana wersja PHP)")
+        if _OLD_APACHE_RE.search(srv):
+            eol_hits.append(f"Server: {srv} (przestarzała wersja Apache ze znanymi CVE)")
+        if eol_hits:
+            findings.append(
+                _make_finding(
+                    rule_id="INZ-025",
+                    name="Niewspierana (EOL) wersja oprogramowania serwera lub PHP",
+                    severity=Severity.HIGH,
+                    confidence=Confidence.HIGH,
+                    uri=f"{display_base}/",
+                    cwe_id=1104,
+                    description=(
+                        "Nagłówki HTTP wskazują na przestarzałą, niewspieraną wersję PHP lub serwera WWW, "
+                        "dla której nie są już wydawane poprawki bezpieczeństwa."
+                    ),
+                    solution="Zaktualizuj PHP i serwer WWW do aktualnej, wspieranej gałęzi LTS oraz ukryj nagłówki wersji.",
+                    evidence="; ".join(eol_hits)[:220],
+                )
+            )
 
     return findings
 

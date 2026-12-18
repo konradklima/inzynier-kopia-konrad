@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from alert_scanner.web import main  # noqa: E402
+from bezpieczna_strona.web import main  # noqa: E402
 
 
 def _find_free_port(start: int = 8000, limit: int = 20) -> int:

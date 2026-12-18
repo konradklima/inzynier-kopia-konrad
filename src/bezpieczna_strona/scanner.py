@@ -28,16 +28,16 @@ from pathlib import Path
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
-from alert_scanner import catalog
+from bezpieczna_strona import catalog
 
 # Defined before the functions because they are used as default argument values.
 ZAP_IMAGE = "ghcr.io/zaproxy/zaproxy:stable"
-FOCUSED_SPIDER_MINUTES = 3
-FOCUSED_AJAX_MINUTES = 5
-FOCUSED_SCAN_MINUTES = 30
-FULL_SPIDER_MINUTES = 5
-FULL_AJAX_MINUTES = 8
-FULL_SCAN_MINUTES = 60
+FOCUSED_SPIDER_MINUTES = 5
+FOCUSED_AJAX_MINUTES = 8
+FOCUSED_SCAN_MINUTES = 45
+FULL_SPIDER_MINUTES = 8
+FULL_AJAX_MINUTES = 12
+FULL_SCAN_MINUTES = 90
 # Skan wybranych działów: łączny limit szukania podstron i domyślna głębokość wchodzenia w dział.
 SECTIONS_SPIDER_MINUTES = 3
 DEFAULT_SECTION_DEPTH = 3
@@ -59,6 +59,11 @@ _DISCOVERY_PATHS: tuple[str, ...] = (
     "/v2/api-docs",
     "/graphql",
     "/ftp",
+    "/encryptionkeys",
+    "/support/logs",
+    "/passwords/",
+    "/documents/",
+    "/images/",
     "/admin",
     "/login",
     "/register",
@@ -73,11 +78,40 @@ _DISCOVERY_PATHS: tuple[str, ...] = (
     "/adminer.php",
     "/actuator",
     "/actuator/health",
+    "/actuator/env",
+    "/actuator/mappings",
+    "/actuator/beans",
+    "/actuator/metrics",
     "/server-status",
     "/package.json",
     "/crossdomain.xml",
     "/health",
     "/status",
+    "/api",
+    "/api/v1",
+    "/rest/products/search?q=test",
+    "/rest/user/login",
+    "/rest/admin/application-version",
+    "/rest/admin/application-configuration",
+    "/redirect?to=https://example.com",
+    "/backup.zip",
+    "/backup.sql",
+    "/dump.sql",
+    "/.env",
+    "/.git/HEAD",
+    "/.git/config",
+    "/config.yml",
+    "/web.config",
+    "/wp-config.php.bak",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/info.php",
+    "/setup.php",
+    "/install.php",
+    "/instructions.php",
+    "/about.php",
+    "/portal.php",
+    "/login.php",
 )
 _OPENAPI_CANDIDATES: tuple[str, ...] = (
     "/openapi.json",
@@ -88,13 +122,16 @@ _OPENAPI_CANDIDATES: tuple[str, ...] = (
     "/swagger/v1/swagger.json",
 )
 _STATIC_EXCLUDE_REGEX = (
-    r".*\.(?:png|jpe?g|gif|ico|webp|avif|woff2?|ttf|eot|mp4|mp3|webm|ogg|pdf)(?:\?.*)?$"
+    r".*\.(?:png|jpe?g|gif|ico|webp|avif|svg|cur|bmp|tiff?|woff2?|ttf|eot|css|map|mp4|mp3|wav|flac|webm|ogg|pdf)(?:\?.*)?$"
+)
+_TRANSPORT_EXCLUDE_REGEX = (
+    r".*(?:/(?:socket\.io|sockjs-node|__webpack_hmr)(?:/|\?|$)|/(?:assets/)?i18n/[^/]+\.json(?:\?.*)?$).*"
 )
 _LOCAL_TEST_CONTAINERS: dict[int, str] = {
-    3000: "alert-scanner-juice-shop",
-    4280: "alert-scanner-dvwa",
-    8080: "alert-scanner-webgoat",
-    8081: "alert-scanner-bwapp",
+    3000: "bezpieczna-strona-juice-shop",
+    4280: "bezpieczna-strona-dvwa",
+    8080: "bezpieczna-strona-webgoat",
+    8081: "bezpieczna-strona-bwapp",
 }
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "host.docker.internal", "::1"}
 
@@ -140,16 +177,17 @@ def run_zap_scan(
     if on_status:
         on_status("Uruchamianie środowiska skanowania…")
 
-    container_name = f"inzynier-zap-{uuid.uuid4().hex[:10]}"
+    container_name = f"bezpieczna-strona-zap-{uuid.uuid4().hex[:10]}"
 
     # A temp dir gives an ASCII-only path. Docker on Windows has trouble mounting
     # folders with non-ASCII names, and the project folder has one.
-    with tempfile.TemporaryDirectory(prefix="alert-scanner-zap-") as workdir:
+    with tempfile.TemporaryDirectory(prefix="bezpieczna-strona-zap-") as workdir:
         os.chmod(workdir, 0o777)  # ZAP runs as a different user inside the container
         use_plan = bool(sections)
         if mode in (ScanMode.FOCUSED, ScanMode.FULL) or use_plan:
             # Przy wybranych działach nie importujemy API z całej strony, żeby nie wyjść poza wybór.
             openapi_url = None if sections else _discover_openapi_url(target)
+            graphql_url = None if sections else _discover_graphql_url(target)
             depth = max_depth or DEFAULT_SECTION_DEPTH
             if mode is ScanMode.FOCUSED:
                 # --spider-minutes caps both spiders in focused mode.
@@ -160,8 +198,9 @@ def run_zap_scan(
                     ajax_minutes=spider_minutes or FOCUSED_AJAX_MINUTES,
                     max_scan_minutes=max_scan_minutes or FOCUSED_SCAN_MINUTES,
                     openapi_url=openapi_url,
+                    graphql_url=graphql_url,
                     sections=sections,
-                    max_depth=depth if sections else 10,
+                    max_depth=depth if sections else 15,
                 )
             elif mode is ScanMode.FULL:
                 plan = build_full_plan(
@@ -171,8 +210,9 @@ def run_zap_scan(
                     ajax_minutes=spider_minutes or FULL_AJAX_MINUTES,
                     max_scan_minutes=max_scan_minutes or FULL_SCAN_MINUTES,
                     openapi_url=openapi_url,
+                    graphql_url=graphql_url,
                     sections=sections,
-                    max_depth=depth if sections else 10,
+                    max_depth=depth if sections else 15,
                 )
             else:
                 plan = build_passive_plan(
@@ -234,10 +274,10 @@ def _stop_container(docker: str, env: dict[str, str], container_name: str | None
 
 
 def _cleanup_stale_zap_containers(docker: str, env: dict[str, str]) -> None:
-    """Usuwa pozostałe kontenery `inzynier-zap-*` z poprzednich/zerwanych skanów."""
+    """Usuwa pozostałe kontenery `bezpieczna-strona-zap-*` z poprzednich/zerwanych skanów."""
     try:
         listing = subprocess.run(
-            [docker, "ps", "-aq", "--filter", "name=inzynier-zap-"],
+            [docker, "ps", "-aq", "--filter", "name=bezpieczna-strona-zap-"],
             env=env,
             capture_output=True,
             text=True,
@@ -271,6 +311,13 @@ def _local_test_container_for(target: str) -> tuple[str, str] | None:
     return container, probe_url
 
 
+def _open_url(req: urllib.request.Request, timeout: float):
+    host = (urlsplit(req.full_url).hostname or "").lower()
+    if host in _LOCAL_HOSTS:
+        return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
 def _wait_http_ready(
     probe_url: str,
     *,
@@ -282,8 +329,8 @@ def _wait_http_ready(
         if cancel_event and cancel_event.is_set():
             raise ScanCancelled("Skanowanie zostało przerwane przez użytkownika.")
         try:
-            req = urllib.request.Request(probe_url, headers={"User-Agent": "INZYNIER-HealthCheck"})
-            with urllib.request.urlopen(req, timeout=2.0) as resp:
+            req = urllib.request.Request(probe_url, headers={"User-Agent": "BezpiecznaStrona-HealthCheck"})
+            with _open_url(req, timeout=2.0) as resp:
                 if resp.status < 500:
                     return True
         except urllib.error.HTTPError as exc:
@@ -334,7 +381,32 @@ def _reset_local_test_container(
             check=False,
             **_subprocess_no_window_kwargs(),
         )
-        _wait_http_ready(probe_url, timeout_sec=45.0, cancel_event=cancel_event)
+        # bWAPP container leaves a stale apache2.pid on restart, causing supervisord Apache startup to exit.
+        if container == "bezpieczna-strona-bwapp":
+            if not _wait_http_ready(probe_url, timeout_sec=5.0, cancel_event=cancel_event):
+                subprocess.run(
+                    [
+                        docker, "exec", container, "bash", "-c",
+                        "rm -f /var/run/apache2/apache2.pid && supervisorctl start apache2",
+                    ],
+                    env=env,
+                    capture_output=True,
+                    timeout=15,
+                    check=False,
+                    **_subprocess_no_window_kwargs(),
+                )
+            if _wait_http_ready(probe_url, timeout_sec=30.0, cancel_event=cancel_event):
+                try:
+                    req = urllib.request.Request(
+                        "http://127.0.0.1:8081/install.php?install=yes",
+                        headers={"User-Agent": "BezpiecznaStrona-HealthCheck"},
+                    )
+                    with _open_url(req, timeout=5.0):
+                        pass
+                except Exception:
+                    pass
+        else:
+            _wait_http_ready(probe_url, timeout_sec=45.0, cancel_event=cancel_event)
     except ScanCancelled:
         raise
     except (subprocess.TimeoutExpired, OSError):
@@ -510,13 +582,18 @@ def build_docker_command(
     command += ["-v", f"{workdir}:/zap/wrk/:rw", image]
     if mode in (ScanMode.FOCUSED, ScanMode.FULL) or use_plan:
         # The Automation Framework plan file is written to workdir by run_zap_scan().
+        # Install pscanrulesBeta (+ ascanrulesBeta for active modes) so ZAP runs full release+beta
+        # passive/active checks (NoSQLi, SSRF, CORS, Anti-CSRF, HPP, Apache/PHP CVE detection).
         # scanner.injectable=31 enables all input vectors (query, POST, URL path, headers, cookies)
         # and addQueryParam=true also tests query parameters on endpoints without existing ones.
+        addon_flags = ["-addoninstall", "pscanrulesBeta"]
+        if mode in (ScanMode.FOCUSED, ScanMode.FULL):
+            addon_flags = ["-addoninstall", "ascanrulesBeta", "-addoninstall", "pscanrulesBeta"]
         return command + [
             "zap.sh",
             "-cmd",
+            *addon_flags,
             "-config", "scanner.injectable=31",
-            "-config", "scanner.addQueryParam=true",
             "-config", "scanner.maxResultsToList=2000",
             "-autorun", f"/zap/wrk/{_PLAN_FILE}",
         ]
@@ -542,8 +619,8 @@ def _discover_openapi_url(target: str) -> str | None:
     for path in _OPENAPI_CANDIDATES:
         probe_url = local_base + path
         try:
-            req = urllib.request.Request(probe_url, headers={"User-Agent": "INZYNIER-Scanner"})
-            with urllib.request.urlopen(req, timeout=1.5) as resp:
+            req = urllib.request.Request(probe_url, headers={"User-Agent": "BezpiecznaStrona-Scanner"})
+            with _open_url(req, timeout=1.5) as resp:
                 if resp.status != 200:
                     continue
                 ct = (resp.headers.get("Content-Type") or "").lower()
@@ -551,6 +628,27 @@ def _discover_openapi_url(target: str) -> str | None:
                 if ("json" in ct or "yaml" in ct or "yml" in ct) and (
                     '"openapi"' in snippet or '"swagger"' in snippet or snippet.startswith(("openapi:", "swagger:"))
                 ):
+                    return base + path
+        except Exception:
+            continue
+    return None
+
+
+def _discover_graphql_url(target: str) -> str | None:
+    """Fast passive probe for a GraphQL endpoint with introspection enabled."""
+    base = target.rstrip("/")
+    local_base = re.sub(r"^http(s?)://host\.docker\.internal", r"http\1://127.0.0.1", base, flags=re.IGNORECASE)
+    payload = b'{"query":"{__schema{types{name}}}"}'
+    for path in ("/graphql", "/api/graphql"):
+        try:
+            req = urllib.request.Request(
+                local_base + path,
+                data=payload,
+                headers={"User-Agent": "BezpiecznaStrona-Scanner", "Content-Type": "application/json"},
+                method="POST",
+            )
+            with _open_url(req, timeout=1.5) as resp:
+                if resp.status == 200 and b'"__schema"' in resp.read(2048):
                     return base + path
         except Exception:
             continue
@@ -584,6 +682,7 @@ def _build_automation_plan(
     rule_threshold: str = "low",
     max_rule_minutes: int | None = None,
     openapi_url: str | None = None,
+    graphql_url: str | None = None,
     sections: list[str] | None = None,
     max_depth: int = 10,
     active: bool = True,
@@ -608,6 +707,12 @@ def _build_automation_plan(
       apiUrl: {_yaml_quote(openapi_url)}
       targetUrl: {_yaml_quote(base)}
       context: target""" if openapi_url else ""
+
+    graphql_job = f"""
+  - type: graphql
+    parameters:
+      endpoint: {_yaml_quote(graphql_url)}
+      queryGenEnabled: true""" if graphql_url else ""
 
     if sections:
         context_urls = list(dict.fromkeys(sections))
@@ -636,7 +741,12 @@ def _build_automation_plan(
       context: target{_url_line(start)}
       maxDuration: {per_spider}
       maxDepth: {max_depth}
+      maxChildren: 0
       threadCount: 8
+      processForm: true
+      postForm: true
+      handleParameters: USE_ALL
+      handleODataParametersVisited: true
       parseComments: true
       parseRobotsTxt: true
       parseSitemapXml: true
@@ -651,12 +761,13 @@ def _build_automation_plan(
     parameters:
       context: target{_url_line(start)}
       maxDuration: {per_ajax}
-      maxCrawlDepth: {min(12, max_depth) if sections else 12}
+      maxCrawlDepth: {min(15, max_depth) if sections else 15}
       maxCrawlStates: 0
       numberOfBrowsers: 4
-      eventWait: 400
-      reloadWait: 500
+      eventWait: 600
+      reloadWait: 800
       clickDefaultElems: true
+      randomInputs: true
       inScopeOnly: true
       browserId: firefox-headless"""
         for start in spider_starts
@@ -672,6 +783,7 @@ def _build_automation_plan(
       handleAntiCSRFTokens: true
       maxScanDurationInMins: {max_scan_minutes}
       maxRuleDurationInMins: {rule_cap}
+      maxAlertsPerRule: 0
     policyDefinition:
       defaultStrength: {default_strength}
       defaultThreshold: "{default_threshold}"{rule_block}""" if active else ""
@@ -687,6 +799,7 @@ def _build_automation_plan(
 {include_lines}
       excludePaths:
         - {_yaml_quote(_STATIC_EXCLUDE_REGEX)}
+        - {_yaml_quote(_TRANSPORT_EXCLUDE_REGEX)}
   parameters:
     failOnError: false
     failOnWarning: false
@@ -695,7 +808,7 @@ jobs:
   - type: passiveScan-config
     parameters:
       scanOnlyInScope: true
-      maxAlertsPerRule: 50{openapi_job}
+      maxAlertsPerRule: 0{openapi_job}{graphql_job}
   - type: requestor
     parameters:
       user: ""
@@ -721,8 +834,9 @@ def build_focused_plan(
     ajax_minutes: int = FOCUSED_AJAX_MINUTES,
     max_scan_minutes: int = FOCUSED_SCAN_MINUTES,
     openapi_url: str | None = None,
+    graphql_url: str | None = None,
     sections: list[str] | None = None,
-    max_depth: int = 10,
+    max_depth: int = 15,
 ) -> str:
     """YAML plan for the ZAP Automation Framework (focused high-impact ruleset)."""
     selected = rules if rules is not None else catalog.focused_scan_rules()
@@ -736,8 +850,9 @@ def build_focused_plan(
         default_threshold="off",
         rules=selected,
         rule_threshold="low",
-        max_rule_minutes=max(4, min(6, max_scan_minutes // 4)),
+        max_rule_minutes=max(1, min(4, max_scan_minutes // 8)),
         openapi_url=openapi_url,
+        graphql_url=graphql_url,
         sections=sections,
         max_depth=max_depth,
     )
@@ -751,8 +866,9 @@ def build_full_plan(
     ajax_minutes: int = FULL_AJAX_MINUTES,
     max_scan_minutes: int = FULL_SCAN_MINUTES,
     openapi_url: str | None = None,
+    graphql_url: str | None = None,
     sections: list[str] | None = None,
-    max_depth: int = 10,
+    max_depth: int = 15,
 ) -> str:
     """YAML plan for the ZAP Automation Framework (all active rules, strictly in-scope)."""
     return _build_automation_plan(
@@ -764,8 +880,9 @@ def build_full_plan(
         default_strength="insane",
         default_threshold="low",
         rules=None,
-        max_rule_minutes=max(6, min(10, max_scan_minutes // 5)),
+        max_rule_minutes=max(1, min(6, max_scan_minutes // 10)),
         openapi_url=openapi_url,
+        graphql_url=graphql_url,
         sections=sections,
         max_depth=max_depth,
     )

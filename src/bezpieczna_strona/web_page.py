@@ -20,19 +20,18 @@ PAGE = r"""<!doctype html>
   --fg:#0f172a;
   --muted:#64748b;
   --muted-strong:#334155;
-  --glass-shell:rgba(255,255,255,.54);
-  --glass-sidebar:rgba(255,255,255,.36);
-  --glass-card:linear-gradient(145deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.48) 100%);
-  --glass-card-solid:rgba(255,255,255,.68);
-  --glass-subtle:rgba(255,255,255,.42);
-  --glass-hover:rgba(255,255,255,.78);
-  --glass-border:rgba(255,255,255,.76);
+  --glass-shell:rgba(255,255,255,.84);
+  --glass-sidebar:rgba(246,249,255,.72);
+  --glass-card:linear-gradient(145deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.72) 100%);
+  --glass-card-solid:rgba(255,255,255,.88);
+  --glass-subtle:rgba(255,255,255,.55);
+  --glass-hover:rgba(255,255,255,.86);
+  --glass-border:rgba(255,255,255,.84);
   --glass-border-soft:rgba(148,163,184,.24);
   --glass-highlight:rgba(255,255,255,.92);
-  --glass-shadow:0 14px 36px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.88);
-  --shell-shadow:0 28px 80px rgba(15,23,42,.14),0 4px 18px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.9);
+  --glass-shadow:0 8px 20px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.88);
+  --shell-shadow:0 16px 40px rgba(15,23,42,.11),0 2px 10px rgba(15,23,42,.05),inset 0 1px 0 rgba(255,255,255,.9);
   --blue:#465775;
-  --blue-hover:#33415c;
   --blue-soft:rgba(70,87,117,.10);
   --blue-line:rgba(70,87,117,.22);
   --red:#ff3b30;
@@ -43,7 +42,6 @@ PAGE = r"""<!doctype html>
   --orange-text:#b45309;
   --orange-bg:rgba(255,149,0,.14);
   --orange-line:rgba(255,149,0,.28);
-  --yellow:#eab308;
   --yellow-text:#854d0e;
   --yellow-bg:rgba(234,179,8,.16);
   --yellow-line:rgba(234,179,8,.3);
@@ -52,34 +50,32 @@ PAGE = r"""<!doctype html>
   --green-bg:rgba(52,199,89,.14);
   --green-line:rgba(52,199,89,.32);
   --bar:rgba(100,116,139,.20);
-  --dot:rgba(15,23,42,.14);
-  --ring-center:rgba(255,255,255,.86);
-  --control-bg:rgba(238,243,252,.72);
-  --control-bg-hover:rgba(230,238,250,.94);
+  --ring-center:rgba(255,255,255,.92);
+  --control-bg:rgba(238,243,252,.78);
+  --control-bg-hover:rgba(230,238,250,.96);
   --control-input-bg:rgba(255,255,255,.96);
   --control-border:rgba(15,23,42,.15);
   --control-border-strong:rgba(15,23,42,.24);
-  --inner-card-bg:rgba(241,245,252,.64);
-  --inner-card-hover:rgba(234,241,252,.92);
+  --inner-card-bg:rgba(241,245,252,.74);
+  --inner-card-hover:rgba(234,241,252,.94);
 }
 html[data-theme="dark"]{
   color-scheme:dark;
   --fg:#f1f5f9;
   --muted:#94a3b8;
   --muted-strong:#cbd5e1;
-  --glass-shell:rgba(15,21,36,.58);
-  --glass-sidebar:rgba(9,13,24,.46);
-  --glass-card:linear-gradient(145deg,rgba(36,47,74,.58) 0%,rgba(20,27,45,.44) 100%);
-  --glass-card-solid:rgba(26,34,54,.68);
+  --glass-shell:rgba(13,19,34,.88);
+  --glass-sidebar:rgba(9,13,24,.78);
+  --glass-card:linear-gradient(145deg,rgba(32,43,68,.78) 0%,rgba(20,27,45,.66) 100%);
+  --glass-card-solid:rgba(24,32,52,.86);
   --glass-subtle:rgba(255,255,255,.06);
   --glass-hover:rgba(255,255,255,.11);
-  --glass-border:rgba(255,255,255,.15);
+  --glass-border:rgba(255,255,255,.14);
   --glass-border-soft:rgba(255,255,255,.09);
-  --glass-highlight:rgba(255,255,255,.18);
-  --glass-shadow:0 16px 40px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14);
-  --shell-shadow:0 32px 90px rgba(0,0,0,.62),0 4px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16);
+  --glass-highlight:rgba(255,255,255,.16);
+  --glass-shadow:0 8px 22px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.12);
+  --shell-shadow:0 18px 44px rgba(0,0,0,.48),0 2px 12px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.14);
   --blue:#b8c7e0;
-  --blue-hover:#d3dff2;
   --blue-soft:rgba(184,199,224,.13);
   --blue-line:rgba(184,199,224,.24);
   --red:#ff5c54;
@@ -90,7 +86,6 @@ html[data-theme="dark"]{
   --orange-text:#ffc066;
   --orange-bg:rgba(255,170,51,.18);
   --orange-line:rgba(255,170,51,.32);
-  --yellow:#facc15;
   --yellow-text:#fde047;
   --yellow-bg:rgba(250,204,21,.16);
   --yellow-line:rgba(250,204,21,.3);
@@ -99,11 +94,10 @@ html[data-theme="dark"]{
   --green-bg:rgba(48,209,88,.16);
   --green-line:rgba(48,209,88,.32);
   --bar:rgba(203,213,225,.18);
-  --dot:rgba(255,255,255,.18);
-  --ring-center:rgba(18,25,41,.9);
+  --ring-center:rgba(18,25,41,.94);
   --control-bg:rgba(255,255,255,.06);
   --control-bg-hover:rgba(255,255,255,.11);
-  --control-input-bg:rgba(26,34,54,.68);
+  --control-input-bg:rgba(24,32,52,.86);
   --control-border:rgba(255,255,255,.15);
   --control-border-strong:rgba(255,255,255,.24);
   --inner-card-bg:rgba(255,255,255,.06);
@@ -115,38 +109,48 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;line-height:i
 html,body{min-height:100%}
 body{
   margin:0;
-  padding:22px 24px;
+  padding:clamp(10px,1.8vw,22px) clamp(10px,2vw,24px);
   font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
   color:var(--fg);
+  background:#e8f0fc;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  transition:color .2s;
+  position:relative;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
   background:
     radial-gradient(circle at 12% 16%,rgba(147,197,253,.72) 0%,transparent 42%),
     radial-gradient(circle at 86% 14%,rgba(216,180,254,.68) 0%,transparent 44%),
     radial-gradient(circle at 78% 86%,rgba(167,243,208,.62) 0%,transparent 46%),
     radial-gradient(circle at 18% 84%,rgba(254,205,211,.6) 0%,transparent 42%),
     linear-gradient(135deg,#e8f0fc 0%,#eef2fb 50%,#e6f4f1 100%);
-  background-attachment:fixed;
-  -webkit-font-smoothing:antialiased;
-  text-rendering:optimizeLegibility;
-  transition:color .2s;
+  transform:translateZ(0);
 }
-html[data-theme="dark"] body{
+html[data-theme="dark"] body{background:#050814}
+html[data-theme="dark"] body::before{
   background:
     radial-gradient(circle at 14% 18%,rgba(56,82,138,.36) 0%,transparent 44%),
     radial-gradient(circle at 86% 16%,rgba(104,76,166,.30) 0%,transparent 46%),
     radial-gradient(circle at 78% 84%,rgba(45,108,136,.24) 0%,transparent 46%),
     radial-gradient(circle at 16% 86%,rgba(130,62,102,.18) 0%,transparent 42%),
     linear-gradient(145deg,#050814 0%,#0a1024 55%,#070c1b 100%);
-  background-attachment:fixed;
 }
+body.nav-open{overflow:hidden}
 
-/* Główne szklane okno iOS Liquid Glass */
+/* Główne szklane okno iOS Liquid Glass (bez ciężkiego pełnoekranowego blur) */
 .shell{
-  max-width:1280px;
+  width:100%;
+  max-width:min(1440px,100%);
   min-height:calc(100vh - 44px);
   margin:0 auto;
   background:var(--glass-shell);
-  backdrop-filter:blur(38px) saturate(190%);
-  -webkit-backdrop-filter:blur(38px) saturate(190%);
   border:1px solid var(--glass-border);
   border-radius:26px;
   box-shadow:var(--shell-shadow);
@@ -197,24 +201,60 @@ html[data-theme="dark"] .titlebar{background:rgba(255,255,255,.03)}
 .pulse-dot{
   width:7px;height:7px;border-radius:50%;
   background:var(--green);
-  box-shadow:0 0 0 0 rgba(52,199,89,.55);
-  animation:pulse 2.2s infinite;flex:none;
+  box-shadow:0 0 0 3px rgba(52,199,89,.22);
+  flex:none;
 }
 .pulse-dot.busy{
   background:var(--blue);
-  box-shadow:0 0 0 0 rgba(148,176,220,.6);
-  animation:pulseBlue 1.3s infinite;
+  box-shadow:0 0 0 3px rgba(148,176,220,.28);
+  animation:pulseBusy 1.4s ease-in-out infinite;
 }
-@keyframes pulse{
-  0%{box-shadow:0 0 0 0 rgba(52,199,89,.55)}
-  70%{box-shadow:0 0 0 7px rgba(52,199,89,0)}
-  100%{box-shadow:0 0 0 0 rgba(52,199,89,0)}
+@keyframes pulseBusy{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.3);opacity:.65}
 }
-@keyframes pulseBlue{
-  0%{box-shadow:0 0 0 0 rgba(148,176,220,.6)}
-  70%{box-shadow:0 0 0 8px rgba(148,176,220,0)}
-  100%{box-shadow:0 0 0 0 rgba(148,176,220,0)}
+
+/* Przycisk rozsuwanego panelu mobilnego i tło szuflady */
+.mob-menu-btn{
+  display:none;align-items:center;gap:8px;
+  padding:6px 12px 6px 10px;border-radius:999px;
+  background:var(--control-bg);border:1px solid var(--control-border);
+  box-shadow:inset 0 1px 0 var(--glass-highlight);
+  color:var(--fg);font-size:12.5px;font-weight:650;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .12s;
+  white-space:nowrap;flex:none;
 }
+.mob-menu-btn:hover{background:var(--control-bg-hover)}
+.mob-menu-btn:active{transform:scale(.97)}
+.mob-burger{display:flex;flex-direction:column;gap:3.5px;width:15px;flex:none}
+.mob-burger i{
+  display:block;height:2px;border-radius:2px;background:currentColor;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .18s;
+}
+.mob-burger i:nth-child(2){width:11px}
+.mob-menu-btn[aria-expanded="true"] .mob-burger i:nth-child(1){transform:translateY(5.5px) rotate(45deg)}
+.mob-menu-btn[aria-expanded="true"] .mob-burger i:nth-child(2){opacity:0}
+.mob-menu-btn[aria-expanded="true"] .mob-burger i:nth-child(3){transform:translateY(-5.5px) rotate(-45deg)}
+.mob-menu-lbl{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.mob-menu-badge{
+  min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+  display:inline-grid;place-items:center;font-size:10.5px;font-weight:750;
+  background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line);
+}
+.mob-close-btn{
+  display:none;width:30px;height:30px;border-radius:10px;padding:0;
+  place-items:center;cursor:pointer;margin-left:auto;flex:none;
+  background:var(--control-bg);border:1px solid var(--control-border);color:var(--muted-strong);
+  font-size:18px;line-height:1;
+}
+.mob-close-btn:hover{background:var(--control-bg-hover);color:var(--fg)}
+.nav-backdrop{
+  display:none;position:fixed;inset:0;z-index:9500;
+  background:rgba(15,23,42,.38);opacity:0;pointer-events:none;
+  transition:opacity .24s ease;
+}
+html[data-theme="dark"] .nav-backdrop{background:rgba(2,6,18,.64)}
+.mob-drawer-foot{display:none}
 
 /* iPhone Dynamic Island (jasne szkło w trybie jasnym, ciemne szkło w trybie ciemnym) */
 .dynamic-island{
@@ -222,32 +262,29 @@ html[data-theme="dark"] .titlebar{background:rgba(255,255,255,.03)}
   display:inline-flex;align-items:center;justify-content:center;gap:10px;
   padding:7px 18px;
   border-radius:999px;
-  background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(244,248,255,.80) 100%);
-  backdrop-filter:blur(22px) saturate(190%);
-  -webkit-backdrop-filter:blur(22px) saturate(190%);
+  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(244,248,255,.92) 100%);
   color:#0f172a;
   border:1px solid rgba(15,23,42,.12);
-  box-shadow:0 8px 22px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05),inset 0 1px 0 rgba(255,255,255,.98);
+  box-shadow:0 6px 16px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.98);
   font-size:12.5px;font-weight:600;letter-spacing:.005em;
   cursor:pointer;
-  transition:transform .2s cubic-bezier(.22,1,.36,1),padding .2s,box-shadow .2s,background .2s;
+  transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease;
   max-width:620px;min-width:0;overflow:hidden;
 }
 .dynamic-island:hover{
-  transform:scale(1.03);
-  padding:7px 22px;
-  background:linear-gradient(180deg,rgba(255,255,255,.94) 0%,rgba(246,249,255,.86) 100%);
-  box-shadow:0 12px 28px rgba(15,23,42,.12),0 2px 6px rgba(15,23,42,.06),inset 0 1px 0 #fff;
+  transform:scale(1.02);
+  background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(246,249,255,.95) 100%);
+  box-shadow:0 8px 20px rgba(15,23,42,.11),inset 0 1px 0 #fff;
 }
 html[data-theme="dark"] .dynamic-island{
-  background:linear-gradient(180deg,rgba(16,22,38,.94) 0%,rgba(5,8,16,.98) 100%);
+  background:linear-gradient(180deg,rgba(16,22,38,.96) 0%,rgba(6,10,20,.98) 100%);
   color:#f8fafc;
   border-color:rgba(255,255,255,.18);
-  box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
+  box-shadow:0 8px 20px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.16);
 }
 html[data-theme="dark"] .dynamic-island:hover{
-  background:linear-gradient(180deg,rgba(22,30,50,.96) 0%,rgba(8,12,24,.98) 100%);
-  box-shadow:0 14px 34px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.24);
+  background:linear-gradient(180deg,rgba(22,30,50,.98) 0%,rgba(8,12,24,.98) 100%);
+  box-shadow:0 10px 24px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.22);
 }
 .di-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .di-dot.ok{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.45)}
@@ -317,7 +354,7 @@ html[data-theme="dark"] .dynamic-island.scanning::after{
 
 /* Szklany pasek boczny */
 aside{
-  width:254px;
+  width:clamp(204px,18vw,248px);
   padding:20px 14px 18px;
   background:var(--glass-sidebar);
   border-right:1px solid var(--glass-border-soft);
@@ -383,7 +420,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column}
 
 /* Nagłówek główny widoku */
 header{
-  padding:22px 30px 14px;
+  padding:20px clamp(16px,2.4vw,30px) 14px;
   display:flex;align-items:center;justify-content:space-between;
   gap:16px;flex-wrap:wrap;
 }
@@ -434,8 +471,7 @@ html[data-theme="dark"] .btn.warn:hover{background:#f07a24;border-color:rgba(255
 html[data-theme="dark"] .btn.danger{background:#e04348;border-color:rgba(255,148,152,.28);box-shadow:0 2px 8px rgba(0,0,0,.3)}
 html[data-theme="dark"] .btn.danger:hover{background:#eb555a;border-color:rgba(255,166,170,.42)}
 .btn.ghost{
-  background:rgba(255,255,255,.88);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:rgba(255,255,255,.86);
   color:#0f172a;border:1px solid #d5dbe6;
   box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
@@ -464,36 +500,36 @@ html[data-theme="dark"] .btn.ghost:hover{
 /* Szklany dymek powiadomień (Liquid Glass Toast — wyśrodkowany na dole, nigdy nie zasłania przycisków po prawej) */
 .msg{
   position:fixed;left:50%;bottom:20px;z-index:9999;
-  max-width:min(460px,calc(100vw - 32px));
-  padding:12px 14px;border-radius:18px;
+  width:max-content;
+  max-width:min(540px,calc(100vw - 32px));
+  padding:12px 15px;border-radius:18px;
   font-size:13px;line-height:1.45;font-weight:500;
   display:flex;align-items:center;gap:11px;
-  background:rgba(255,255,255,.88);color:var(--fg);
-  border:1px solid rgba(255,255,255,.92);
-  backdrop-filter:blur(28px) saturate(195%);
-  -webkit-backdrop-filter:blur(28px) saturate(195%);
-  box-shadow:0 18px 44px rgba(15,23,42,.18),0 4px 12px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.95);
+  background:rgba(255,255,255,.96);color:var(--fg);
+  border:1px solid rgba(15,23,42,.10);
+  box-shadow:0 12px 28px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.95);
   opacity:0;transform:translate(-50%,16px) scale(.96);
   pointer-events:none;visibility:hidden;
-  transition:opacity .26s ease,transform .3s cubic-bezier(.22,1,.36,1),visibility .26s;
+  transition:opacity .2s ease,transform .22s cubic-bezier(.22,1,.36,1),visibility .2s;
 }
 html[data-theme="dark"] .msg{
-  background:rgba(24,33,54,.88);color:#f1f5f9;
-  border-color:rgba(255,255,255,.20);
-  box-shadow:0 22px 52px rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);
+  background:rgba(20,28,46,.96);color:#f1f5f9;
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 14px 32px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.18);
 }
 .msg.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;visibility:visible}
 .msg.ok{border-color:var(--green-line)}
 .msg.err{border-color:var(--red-line)}
-.msg.info{border-color:var(--glass-border)}
+.msg.info{border-color:var(--blue-line)}
 .msg-ico{
   width:26px;height:26px;border-radius:50%;
   display:grid;place-items:center;flex:none;font-size:13px;font-weight:800;
 }
 .msg.ok .msg-ico{background:var(--green-bg);color:var(--green-text);border:1px solid var(--green-line)}
 .msg.err .msg-ico{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line)}
-.msg-body{flex:1;min-width:0;overflow-wrap:break-word}
-.msg.info .msg-body{display:flex;align-items:center;gap:10px}
+.msg.info .msg-ico{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue-line)}
+.msg-body{flex:1;min-width:0;overflow-wrap:break-word;white-space:normal}
+.msg.loading .msg-body{display:flex;align-items:center;gap:10px}
 .msg-close{
   background:transparent;border:0;color:var(--muted);cursor:pointer;
   width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;
@@ -504,12 +540,11 @@ html[data-theme="dark"] .msg{
   display:inline-block;width:16px;height:16px;
   border:2px solid var(--blue-line);border-top-color:var(--blue);
   border-radius:50%;animation:spin .85s linear infinite;flex:none;
-  will-change:transform;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* Główna przestrzeń treści */
-section#view{padding:8px 30px 52px;flex:1;min-width:0}
+section#view{padding:8px clamp(16px,2.4vw,30px) 52px;flex:1;min-width:0}
 .scan-live-banner{
   margin-bottom:16px;padding:13px 16px;border-radius:16px;
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;font-size:13px;line-height:1.45;
@@ -520,12 +555,11 @@ section#view{padding:8px 30px 52px;flex:1;min-width:0}
 /* Wspólna szklana powierzchnia (Glass Card) */
 .glass{
   background:var(--glass-card);
-  backdrop-filter:blur(24px) saturate(180%);
-  -webkit-backdrop-filter:blur(24px) saturate(180%);
   border:1px solid var(--glass-border);
   border-radius:20px;
   box-shadow:var(--glass-shadow);
   min-width:0;
+  contain:layout style;
 }
 
 /* ======================================================
@@ -541,14 +575,16 @@ section#view{padding:8px 30px 52px;flex:1;min-width:0}
 .score-ring{
   width:104px;height:104px;border-radius:50%;
   display:grid;place-items:center;position:relative;flex:none;
-  box-shadow:0 12px 30px rgba(15,23,42,.12);
-}
-.score-ring::after{
-  content:"";position:absolute;inset:10px;border-radius:50%;
   background:var(--ring-center);
-  backdrop-filter:blur(12px);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.4);
+  box-shadow:0 6px 18px rgba(15,23,42,.10);
 }
+.score-svg{
+  position:absolute;inset:0;width:100%;height:100%;
+  transform:rotate(-90deg);pointer-events:none;
+}
+.score-svg circle{fill:none;stroke-width:9;stroke-linecap:round}
+.score-svg .score-track{stroke:rgba(148,163,184,.24)}
+.score-svg .score-arc{transition:stroke-dashoffset .55s cubic-bezier(.22,1,.36,1)}
 .score-inner{position:relative;z-index:1;text-align:center;line-height:1}
 .score-grade{font-size:22px;font-weight:650;letter-spacing:-.01em;line-height:1.1;color:var(--fg)}
 .score-pts{font-size:11px;font-weight:650;color:var(--muted);margin-top:3px}
@@ -589,7 +625,7 @@ section#view{padding:8px 30px 52px;flex:1;min-width:0}
 
 .agents-grid{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));
   gap:14px;
 }
 .agent-card{
@@ -614,6 +650,7 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
 .agent-pill{
   font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
   padding:3px 8px;border-radius:999px;white-space:nowrap;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;
   background:var(--green-bg);color:var(--green-text);
 }
 .agent-name{font-size:13px;font-weight:700;color:var(--fg);margin-top:2px;overflow-wrap:break-word}
@@ -623,18 +660,18 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
 /* Dolny rząd Pulpitu: 4 Filary Ochrony + Trend historii */
 .dash-split{
   display:grid;
-  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+  grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));
   gap:16px;
   margin-top:18px;
 }
 .glass-panel{padding:20px 22px;display:flex;flex-direction:column;overflow:hidden}
-.panel-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-bottom:14px}
-.panel-head h3{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
-.panel-head small{font-size:12px;color:var(--muted)}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-bottom:14px;min-width:0}
+.panel-head h3{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.01em;min-width:0;max-width:100%;overflow-wrap:break-word;line-height:1.35}
+.panel-head small{font-size:12px;color:var(--muted);min-width:0;max-width:100%;overflow-wrap:break-word;line-height:1.35}
 
 .pillars-grid{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));
   gap:10px;
 }
 .pillar-tile{
@@ -647,7 +684,8 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
   display:flex;flex-direction:column;gap:8px;min-width:0;overflow:hidden;
 }
 .pillar-tile:hover{transform:translateY(-2px);background:var(--inner-card-hover);border-color:var(--blue)}
-.pillar-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.pillar-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px;min-width:0}
+.pillar-top .badge{white-space:normal;line-height:1.25;max-width:calc(100% - 18px);overflow-wrap:break-word}
 .pillar-name{font-size:13.5px;font-weight:700;color:var(--fg);line-height:1.3;overflow-wrap:break-word}
 .pillar-desc{font-size:12px;color:var(--muted-strong);line-height:1.35;overflow-wrap:break-word}
 .pillar-dot{width:9px;height:9px;border-radius:50%;flex:none}
@@ -658,9 +696,10 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
 /* Wykres słupkowy historii w szkle */
 .chart-wrap{
   flex:1;display:flex;flex-direction:column;justify-content:flex-end;
+  min-width:0;width:100%;overflow-x:auto;
   min-height:200px;padding-top:12px;
 }
-.bars{display:flex;gap:16px;align-items:flex-end;justify-content:center;padding:8px 8px 2px}
+.bars{display:flex;gap:clamp(6px,1.4vw,16px);width:100%;align-items:flex-end;justify-content:center;padding:8px 8px 2px}
 .bar-col{
   flex:1;max-width:72px;display:flex;flex-direction:column;align-items:center;gap:7px;
   justify-content:flex-end;cursor:pointer;min-width:0;
@@ -742,10 +781,9 @@ html[data-theme="dark"] .agent-card.clickable:hover{border-color:rgba(91,140,255
 .fpill{
   border:1px solid var(--control-border);
   background:var(--control-bg);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   color:var(--muted-strong);border-radius:999px;
   padding:6px 13px;font:inherit;font-size:12.5px;font-weight:550;cursor:pointer;
-  transition:all .14s;
+  transition:background-color .14s,border-color .14s,color .14s;
 }
 .fpill:hover{background:var(--control-bg-hover);border-color:var(--control-border-strong);color:var(--fg)}
 .fpill.on{
@@ -757,7 +795,7 @@ html[data-theme="dark"] .fpill.on{background:rgba(241,245,249,.92);color:#0f172a
 .toolbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%}
 .search-box{
   padding:8px 14px;border:1.5px solid var(--control-border);border-radius:999px;
-  background:var(--control-input-bg);backdrop-filter:blur(14px);
+  background:var(--control-input-bg);
   color:var(--fg);font:inherit;font-size:13px;outline:none;min-width:0;width:220px;max-width:100%;flex:1 1 180px;
   box-shadow:inset 0 1px 2px rgba(15,23,42,.05);
   transition:border-color .15s,box-shadow .15s;
@@ -781,8 +819,6 @@ html[data-theme="dark"] .search-box:focus{border-color:var(--blue);box-shadow:0 
 /* Szklana lista wierszy */
 .list{
   background:var(--glass-card);
-  backdrop-filter:blur(24px) saturate(180%);
-  -webkit-backdrop-filter:blur(24px) saturate(180%);
   border:1px solid var(--glass-border);
   border-radius:20px;
   box-shadow:var(--glass-shadow);
@@ -791,7 +827,8 @@ html[data-theme="dark"] .search-box:focus{border-color:var(--blue);box-shadow:0 
 .row{
   display:flex;gap:14px;align-items:center;
   padding:15px 18px;border-bottom:1px solid var(--glass-border-soft);
-  cursor:pointer;transition:background .14s;
+  cursor:pointer;transition:background-color .14s;
+  content-visibility:auto;contain-intrinsic-size:auto 72px;
 }
 .row:last-child{border-bottom:0}
 .row:hover{background:var(--glass-hover)}
@@ -803,7 +840,7 @@ html[data-theme="dark"] .search-box:focus{border-color:var(--blue);box-shadow:0 
   border:1.8px solid var(--control-border-strong);
   background:var(--control-input-bg);
   display:grid;place-items:center;cursor:pointer;flex:none;
-  color:transparent;transition:all .15s;padding:0;
+  color:transparent;transition:background-color .14s,border-color .14s,color .14s;padding:0;
 }
 .fix-check:hover{border-color:var(--green)}
 .fix-check.on{
@@ -864,7 +901,6 @@ html[data-theme="dark"] .search-box:focus{border-color:var(--blue);box-shadow:0 
   padding:12px 16px;margin-bottom:16px;border-radius:16px;
   background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text);
   font-size:13px;font-weight:550;
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
 }
 .older-scan svg{width:17px;height:17px;flex:none}
 .older-scan .btn{margin-left:auto}
@@ -970,7 +1006,6 @@ html[data-theme="dark"] .mode-card.on{
 .attack-preview{
   margin-top:12px;padding:13px 16px;border-radius:14px;
   font-size:12.5px;line-height:1.5;display:flex;gap:11px;align-items:flex-start;
-  backdrop-filter:blur(12px);
 }
 .attack-preview.safe{background:var(--green-bg);border:1px solid var(--green-line);color:var(--green-text)}
 .attack-preview.med{background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text)}
@@ -990,14 +1025,6 @@ html[data-theme="dark"] .mode-card.on{
 .check-line input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px;margin-top:2px;flex:none}
 .check-detail{color:var(--muted-strong);font-size:12.5px}
 .submit-bar{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.scope-hint{
-  margin-top:10px;padding:11px 14px;border-radius:12px;
-  background:var(--inner-card-bg);border:1px solid var(--glass-border-soft);
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  font-size:12.5px;color:var(--muted-strong);line-height:1.45;
-}
-.scope-hint-text{flex:1;min-width:220px}
-.scope-hint-text b{color:var(--fg);font-weight:650}
 .scope-box{
   margin-top:10px;padding:14px 16px;background:var(--inner-card-bg);
   border:1.5px solid var(--control-border);border-radius:14px;
@@ -1033,8 +1060,6 @@ html[data-theme="dark"] .scope-item.on{border-color:var(--blue);background:var(-
 .scope-item-body{min-width:0;flex:1}
 .scope-item-title{font-size:12.5px;font-weight:650;color:var(--fg);line-height:1.3;overflow-wrap:anywhere}
 .scope-item-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;font-size:11px;color:var(--muted)}
-.scope-item-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
-.scope-badge{padding:1px 6px;border-radius:999px;background:var(--glass-card-solid);border:1px solid var(--glass-border-soft);font-weight:600;color:var(--muted-strong)}
 .scope-foot{
   margin-top:10px;padding-top:10px;border-top:1px solid var(--glass-border-soft);
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted-strong);
@@ -1105,31 +1130,6 @@ html[data-theme="dark"] .scope-item.on{border-color:var(--blue);background:var(-
 }
 .scene-replay:hover{background:rgba(255,255,255,.14)}
 .scene-replay svg{width:13px;height:13px}
-.scene-stage{display:grid;grid-template-columns:auto minmax(24px,1fr) auto minmax(24px,1fr) auto;align-items:start;padding:10px 4px 0}
-.node-wrap{display:flex;flex-direction:column;align-items:center;gap:9px;width:96px;text-align:center;min-width:0}
-.node-wrap span{font-size:12px;line-height:1.35;color:rgba(231,236,247,.78);overflow-wrap:break-word;max-width:100%}
-.node{
-  width:72px;height:72px;border-radius:22px;display:grid;place-items:center;
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#e7ecf7;
-  transition:all .3s;
-}
-.node svg{width:30px;height:30px}
-.node.attacker{color:#ffb3b6;border-color:rgba(255,99,105,.35);background:rgba(255,99,105,.08)}
-.node.impact{opacity:.35;filter:grayscale(1)}
-.wire{position:relative;height:2px;margin-top:36px;background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.22),rgba(255,255,255,.08))}
-.packet{position:absolute;top:-5px;left:0;width:12px;height:12px;border-radius:50%;opacity:0;background:#ff6369;box-shadow:0 0 14px #ff6369,0 0 4px #fff}
-.wire.w2 .packet{background:#ffb02e;box-shadow:0 0 14px #ffb02e,0 0 4px #fff}
-.scene-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:step}
-.scene-steps li{
-  counter-increment:step;display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;
-  color:rgba(231,236,247,.9);opacity:.3;transition:opacity .3s;min-width:0;
-}
-.scene-steps li > span{min-width:0;overflow-wrap:anywhere}
-.scene-steps li::before{
-  content:counter(step);width:20px;height:20px;border-radius:7px;flex:none;display:grid;place-items:center;
-  font-size:11px;font-weight:700;background:rgba(255,255,255,.1);margin-top:1px;
-}
-.scene-steps code{color:#ffd0d2;font-size:12px;background:rgba(255,255,255,.07);padding:1px 6px;border-radius:5px}
 .scene-tiles{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr) 24px minmax(0,1fr);gap:6px;align-items:center}
 .scene-wire{
   position:relative;height:2px;width:100%;border-radius:2px;
@@ -1219,28 +1219,9 @@ html[data-theme="dark"] .scope-item.on{border-color:var(--blue);background:var(-
 @keyframes visSheen{to{transform:translateX(120%)}}
 @keyframes visIco{0%{transform:scale(.75);opacity:0}100%{transform:none;opacity:1}}
 @media(max-width:760px){.scene-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.scene-wire{display:none}}
-.scene.run .w1 .packet{animation:travel 1.1s cubic-bezier(.5,0,.5,1) .3s forwards}
-.scene.run .node.site{animation:hit .7s ease 1.35s forwards}
-.scene.run .w2 .packet{animation:travel 1s cubic-bezier(.5,0,.5,1) 2s forwards}
-.scene.run .node.impact{animation:appear .6s ease 2.9s forwards}
-.scene.run .scene-steps li:nth-child(1){animation:stepOn .4s .2s forwards}
-.scene.run .scene-steps li:nth-child(2){animation:stepOn .4s 1.35s forwards}
-.scene.run .scene-steps li:nth-child(3){animation:stepOn .4s 2.9s forwards}
 @keyframes travel{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:calc(100% - 12px);opacity:0}}
-@keyframes hit{
-  40%{transform:scale(1.08);border-color:#ff6369;box-shadow:0 0 0 7px rgba(255,99,105,.2),0 0 34px rgba(255,99,105,.55)}
-  100%{border-color:#ff6369;background:rgba(255,99,105,.14);color:#ffc2c4;box-shadow:0 0 0 4px rgba(255,99,105,.14),0 0 26px rgba(255,99,105,.3)}
-}
-@keyframes appear{to{opacity:1;filter:none;border-color:#ffb02e;background:rgba(255,176,46,.13);color:#ffd590;box-shadow:0 0 26px rgba(255,176,46,.28)}}
-@keyframes stepOn{to{opacity:1}}
 @media(max-width:520px){
   .scene{padding:14px 14px 16px}
-  .scene-stage{grid-template-columns:auto minmax(14px,1fr) auto minmax(14px,1fr) auto;padding:6px 0 0}
-  .node-wrap{width:68px;gap:6px}
-  .node-wrap span{font-size:11px}
-  .node{width:52px;height:52px;border-radius:16px}
-  .node svg{width:22px;height:22px}
-  .wire{margin-top:26px}
 }
 
 /* Interaktywne laboratorium SQLi dopasowane do Liquid Glass */
@@ -1254,7 +1235,7 @@ html[data-theme="dark"] .scope-item.on{border-color:var(--blue);background:var(-
   --lab-accent:#2e5bff;--lab-accent-soft:rgba(46,91,255,.11);--lab-accent-line:rgba(46,91,255,.28);
   --lab-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   position:relative;border-radius:20px;border:1px solid var(--glass-border);overflow:hidden;
-  background:var(--glass-card);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  background:var(--glass-card);
   padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;
   box-shadow:var(--glass-shadow);container-type:inline-size;min-width:0;
 }
@@ -1432,11 +1413,18 @@ html[data-theme="dark"] .lab{--lab-accent:#5b8cff;--lab-accent-soft:rgba(91,140,
 .conf-block{margin-top:auto;padding-top:10px;border-top:1px solid var(--glass-border-soft)}
 .conf-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px;margin-bottom:8px}
 .conf-head .kv-k{white-space:normal;flex:1 1 auto;min-width:0;overflow-wrap:break-word}
-.conf-val{font-weight:700;color:var(--fg);font-size:13px;text-transform:capitalize;flex:none}
+.conf-val{font-weight:700;color:var(--fg);font-size:13px;flex:none}
 .conf-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .conf-meter i{display:block;height:6px;border-radius:999px;background:var(--glass-border-soft);transform-origin:left center}
 .conf-meter i.on{background:#2e5bff;animation:meterFill .42s cubic-bezier(.22,1,.36,1) var(--m-delay,0ms) backwards}
 html[data-theme="dark"] .conf-meter i.on{background:#5b8cff}
+.conf-ml-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-top:9px;font-size:11.5px;font-weight:600;color:var(--muted-strong);
+}
+.conf-ml-tag{font-weight:650}
+.conf-ml-tag.ok{color:var(--green-text)}
+.conf-ml-tag.diff{color:var(--orange-text)}
 @keyframes meterFill{
   0%{transform:scaleX(0);opacity:.3}
   100%{transform:scaleX(1);opacity:1}
@@ -1449,14 +1437,13 @@ html[data-theme="dark"] .conf-meter i.on{background:#5b8cff}
 .impact-pill{
   display:inline-flex;align-items:center;gap:8px;
   background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-line);
-  backdrop-filter:blur(12px);border-radius:12px;
+  border-radius:12px;
   padding:9px 15px;font-size:13px;font-weight:600;
 }
 .impact-pill svg{width:15px;height:15px;flex:none;opacity:.92}
 
 .fix-banner{
   margin-top:20px;background:var(--green-bg);border:1px solid var(--green-line);
-  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
   border-radius:20px;padding:20px 24px;
   box-shadow:0 12px 30px rgba(31,160,73,.09),inset 0 1px 0 rgba(255,255,255,.45);
 }
@@ -1523,22 +1510,6 @@ html[data-theme="dark"] .conf-meter i.on{background:#5b8cff}
 .set-select:hover{border-color:var(--control-border-strong)}
 .set-select:focus{border-color:#2e5bff;box-shadow:0 0 0 3px rgba(46,91,255,.14);outline:none}
 html[data-theme="dark"] .set-select:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
-.set-row.col{flex-direction:column;align-items:stretch;gap:10px}
-.set-row.col > div{flex:none;width:100%;min-width:0}
-.set-row-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px 12px;width:100%}
-.set-row-top > div{min-width:0;flex:1 1 180px;overflow-wrap:break-word}
-.api-input-row{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
-.set-input{
-  flex:1 1 180px;min-width:0;width:100%;padding:8px 12px;
-  border:1.5px solid var(--control-border);border-radius:11px;
-  background:var(--control-input-bg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  font-size:12.5px;color:var(--fg);outline:none;
-  box-shadow:inset 0 1px 2px rgba(15,23,42,.06);
-  transition:border-color .15s,box-shadow .15s;
-}
-.set-input:hover{border-color:var(--control-border-strong)}
-.set-input:focus{border-color:#2e5bff;box-shadow:0 0 0 3px rgba(46,91,255,.14)}
-html[data-theme="dark"] .set-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
 .set-actions{margin-top:auto;padding-top:14px;display:flex;gap:10px;flex-wrap:wrap}
 
 /* Segmented control (iOS glass pill) */
@@ -1583,25 +1554,23 @@ html[data-theme="dark"] .seg button.on{
 .modal{
   position:fixed;inset:0;z-index:10000;
   display:grid;place-items:center;padding:20px;
-  background:rgba(15,23,42,.32);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  background:rgba(15,23,42,.38);
   opacity:0;transition:opacity .18s ease;
 }
-html[data-theme="dark"] .modal{background:rgba(2,6,18,.62)}
+html[data-theme="dark"] .modal{background:rgba(2,6,18,.66)}
 .modal[hidden]{display:none}
 .modal.show{opacity:1}
 .modal-card{
   width:100%;max-width:440px;padding:24px;border-radius:22px;
-  background:rgba(255,255,255,.92);color:var(--fg);
-  border:1px solid rgba(255,255,255,.96);
-  backdrop-filter:blur(28px) saturate(195%);-webkit-backdrop-filter:blur(28px) saturate(195%);
-  box-shadow:0 28px 70px rgba(15,23,42,.24),inset 0 1px 0 #fff;
-  transform:translateY(8px) scale(.97);transition:transform .2s cubic-bezier(.22,1,.36,1);
+  background:rgba(255,255,255,.97);color:var(--fg);
+  border:1px solid rgba(15,23,42,.10);
+  box-shadow:0 18px 44px rgba(15,23,42,.22),inset 0 1px 0 #fff;
+  transform:translateY(8px) scale(.97);transition:transform .18s cubic-bezier(.22,1,.36,1);
 }
 html[data-theme="dark"] .modal-card{
-  background:rgba(20,27,45,.92);color:#f1f5f9;
+  background:rgba(18,25,42,.97);color:#f1f5f9;
   border-color:rgba(255,255,255,.18);
-  box-shadow:0 32px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16);
+  box-shadow:0 20px 48px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.16);
 }
 .modal.show .modal-card{transform:translateY(0) scale(1)}
 .modal-ico{
@@ -1618,7 +1587,7 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
 .diff-row{
   display:flex;align-items:center;gap:10px;
   padding:11px 14px;border-radius:14px;
-  background:var(--inner-card-bg);border:1px solid var(--inner-card-border);
+  background:var(--inner-card-bg);border:1px solid var(--control-border);
   text-align:left;width:100%;font-family:inherit;color:var(--fg);
 }
 .diff-row.clickable{cursor:pointer;transition:transform .15s ease,border-color .15s ease,background .15s ease}
@@ -1640,46 +1609,93 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
 }
 .modal-actions{margin-top:20px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 
-/* Responsywność */
-@media(max-width:1220px){
-  .agents-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Karty ML oraz pasek ponownego skanu */
+.rescan-pill{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-radius:14px;margin-bottom:16px;
+  background:var(--blue-soft);border:1px solid var(--blue-line);
+  color:var(--fg);font-size:12.5px;line-height:1.45;
 }
+.rescan-pill svg{width:16px;height:16px;flex:none;color:#2e5bff}
+html[data-theme="dark"] .rescan-pill svg{color:var(--blue)}
+.rescan-pill > span{min-width:0;flex:1}
+
+.ml-metrics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 4px}
+.ml-metric-box{
+  background:var(--inner-card-bg);border:1px solid var(--control-border);
+  border-radius:12px;padding:10px 12px;font-size:12.5px;
+}
+.ml-metric-box b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted-strong);margin-bottom:4px}
+.ml-metric-val{font-size:16px;font-weight:750;color:var(--fg)}
+.ml-metric-cmp{font-size:11.5px;color:var(--muted-strong);margin-top:2px}
+
+/* Responsywność */
 @media(max-width:1160px){
-  .settings-grid,.dash-split,.mode-grid,.detail-grid{grid-template-columns:1fr}
+  .settings-grid,.mode-grid,.detail-grid{grid-template-columns:1fr}
   .hero-glass{grid-template-columns:auto minmax(0,1fr)}
   .hero-cta{grid-column:1 / -1;flex-direction:row;align-items:center}
 }
 @media(max-width:980px){
-  .fix-grid,.guide-steps{grid-template-columns:1fr}
+  .fix-grid,.guide-steps,.ml-metrics-grid{grid-template-columns:1fr}
 }
-@media(max-width:820px){
+@media(max-width:900px){
   body{padding:0}
-  .shell{border-radius:0;border:0;min-height:100vh}
-  .titlebar{padding:0 14px;gap:10px}
-  .tb-left{flex:0 0 auto}
-  .tb-right{flex:0 0 auto}
+  .shell{
+    border-radius:0;border:0;min-height:100vh;
+    background:rgba(244,247,255,.94);
+  }
+  html[data-theme="dark"] .shell{background:rgba(9,13,26,.95)}
+  .titlebar{padding:0 12px;gap:8px;position:sticky;top:0;z-index:9000;background:rgba(244,247,255,.96)}
+  html[data-theme="dark"] .titlebar{background:rgba(11,16,30,.96)}
+  .tb-left,.tb-right{flex:0 0 auto}
+  .tb-agent-pill{display:none}
+  .mob-menu-btn{display:inline-flex}
+  .mob-close-btn{display:inline-grid}
+  .nav-backdrop{display:block}
+  .nav-backdrop.show{opacity:1;pointer-events:auto}
   .workspace{flex-direction:column}
-  aside{width:100%;border-right:0;border-bottom:1px solid var(--glass-border-soft);padding:12px 16px}
-  .brand{padding:0 0 10px;margin-bottom:8px}
-  .brand-full{display:none!important}
-  nav{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none}
-  nav::-webkit-scrollbar{display:none}
-  nav a{white-space:nowrap;flex:none;padding:8px 12px;font-size:13px}
+  aside#app-sidebar{
+    position:fixed;top:0;left:0;bottom:0;z-index:9600;
+    width:min(300px,84vw);
+    padding:18px 16px 20px;
+    background:rgba(245,248,255,.97);
+    border-right:1px solid var(--glass-border);
+    box-shadow:0 16px 36px rgba(15,23,42,.24);
+    transform:translateX(-105%);
+    transition:transform .24s cubic-bezier(.22,1,.36,1);
+    overflow-y:auto;
+  }
+  html[data-theme="dark"] aside#app-sidebar{
+    background:rgba(12,17,31,.97);
+    box-shadow:0 16px 40px rgba(0,0,0,.58);
+  }
+  aside#app-sidebar.mobile-open{transform:translateX(0)}
+  .brand{padding:2px 4px 16px;margin-bottom:10px}
+  .brand-row{width:100%}
+  .brand-full{display:block!important;margin-top:8px}
+  aside#app-sidebar nav{display:flex;flex-direction:column;gap:6px;overflow:visible}
+  aside#app-sidebar nav a{white-space:normal;padding:11px 13px;font-size:14px}
+  .mob-drawer-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:auto;padding-top:16px;border-top:1px solid var(--glass-border-soft);
+    font-size:12px;color:var(--muted-strong);
+  }
   header,section#view{padding-left:16px;padding-right:16px}
-  .msg{left:16px;right:16px;bottom:16px;max-width:none;transform:translateY(16px) scale(.96)}
+  .msg{left:16px;right:16px;bottom:16px;width:auto;max-width:none;transform:translateY(16px) scale(.96)}
   .msg.show{transform:translateY(0) scale(1)}
   .hero-glass{grid-template-columns:1fr;text-align:center;padding:20px 18px}
   .score-ring{margin:0 auto}
   .hero-chips,.hero-cta{justify-content:center}
   .di-sep,.di-sub{display:none}
+  .dynamic-island{min-width:0;max-width:100%;padding:6px 12px}
   .row{flex-wrap:wrap;gap:10px 12px}
   .row .t{min-width:180px}
   .row-actions{margin-left:auto}
 }
 @media(max-width:640px){
   .agents-grid,.pillars-grid,.alerts-summary{grid-template-columns:1fr}
-  .tb-agent-pill{display:none}
-  .dynamic-island{padding:6px 13px;font-size:12px;gap:7px}
+  .dynamic-island{padding:6px 11px;font-size:12px;gap:6px}
+  .mob-menu-lbl{max-width:86px}
   .scan-card,.glass-panel,.set-card,.det-card,.fix-banner{padding:16px}
   .toolbar-right{width:100%}
   .search-box{width:100%;flex:1 1 100%}
@@ -1693,7 +1709,7 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
 @media print{
   body{padding:0;background:#fff!important;color:#14171f!important}
   .shell,.glass,.list{box-shadow:none!important;background:#fff!important;backdrop-filter:none!important;border-color:#ddd!important}
-  .titlebar,aside,.head-actions,.msg,.modal,.crumb,.anim-play,.fix-actions-row,.fix-check,.older-scan{display:none!important}
+  .titlebar,aside,.head-actions,.msg,.modal,.crumb,.fix-actions-row,.fix-check,.older-scan{display:none!important}
   .fix-body{display:block!important}
   header{padding:0 0 12px;border-bottom:1px solid #ddd}
   section#view{padding:16px 0 0}
@@ -1704,6 +1720,11 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
 <div class="shell">
   <div class="titlebar">
     <div class="tb-left">
+      <button type="button" class="mob-menu-btn" id="mobile-menu-btn" aria-label="Otwórz menu nawigacji" aria-expanded="false" onclick="toggleMobileNav()">
+        <span class="mob-burger" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="mob-menu-lbl" id="mob-menu-lbl">Menu</span>
+        <span class="mob-menu-badge" id="mob-menu-badge" style="display:none">0</span>
+      </button>
       <span class="tb-agent-pill" id="tb-agent-pill">
         <span class="pulse-dot" id="tb-pulse"></span>
         <span id="tb-agent-text">System gotowy</span>
@@ -1722,7 +1743,8 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
   </div>
 
   <div class="workspace">
-    <aside>
+    <div class="nav-backdrop" id="nav-backdrop" onclick="closeMobileNav()"></div>
+    <aside id="app-sidebar" aria-label="Nawigacja główna">
       <div class="brand" onclick="go('dash')" title="Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.">
         <div class="brand-row">
           <span class="brand-badge">
@@ -1732,6 +1754,7 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
             </svg>
           </span>
           <span>Bezpieczna Strona</span>
+          <button type="button" class="mob-close-btn" id="mobile-close-btn" aria-label="Zamknij menu" onclick="event.stopPropagation();closeMobileNav()">×</button>
         </div>
         <div class="brand-full">Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</div>
       </div>
@@ -1759,6 +1782,10 @@ html[data-theme="dark"] .modal-ico{color:#5b8cff}
           Ustawienia
         </a>
       </nav>
+      <div class="mob-drawer-foot">
+        <span id="mob-drawer-status">System gotowy</span>
+        <button type="button" class="btn ghost sm" onclick="quickToggleTheme()">Zmień motyw</button>
+      </div>
     </aside>
 
     <main>
@@ -1787,7 +1814,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let current=null, view="dash", detailIdx=0;
 let threatFilter="all", threatStatusFilter="all", threatPillar="", threatGroup="priority", threatQuery="";
 let polling=null, liveJob=null, cachedStatus=null, statusLoading=false, statusRetryTimer=null;
-let scanDraft={url:"",mode:"baseline",ajax:false,consent:false,scopeMode:"all",discovered:null,discoveredFor:"",selectedSections:[],depth:3,discovering:false,discoverError:"",sectionQuery:""};
+let cachedMlInfo=null, mlInfoLoading=false, historyList=[];
+let scanDraft={url:"",mode:"baseline",ajax:false,spiderMin:0,scanMin:0,rescanFromId:null,consent:false,scopeMode:"all",discovered:null,discoveredFor:"",selectedSections:[],depth:3,discovering:false,discoverError:"",sectionQuery:""};
 
 /* 4 Filary ochrony strony na Pulpicie (mapowanie kategorii) */
 const PILLARS=[
@@ -1799,7 +1827,7 @@ const PILLARS=[
 
 /* Oznaczone jako naprawione (lokalna checklista w przeglądarce per skan) */
 function loadFixedMap(){
-  try{return JSON.parse(localStorage.getItem("agentguard_fixed")||"{}")}catch(_){return{}}
+  try{return JSON.parse(localStorage.getItem("bezpieczna_strona_fixed")||"{}")}catch(_){return{}}
 }
 let fixedMap=loadFixedMap();
 function fixKey(scanId,f){return `${scanId}:${f.rule_id||f.id}:${f.path||""}`}
@@ -1810,7 +1838,7 @@ function toggleFixed(e,idx){
   const k=fixKey(current.id,current.real[idx]);
   if(fixedMap[k])delete fixedMap[k];
   else fixedMap[k]=1;
-  try{localStorage.setItem("agentguard_fixed",JSON.stringify(fixedMap))}catch(_){}
+  try{localStorage.setItem("bezpieczna_strona_fixed",JSON.stringify(fixedMap))}catch(_){}
   updateChrome();
   if(view==="threats")renderThreats($("#view"));
   else if(view==="detail")refreshDetailHead(idx);
@@ -1824,8 +1852,6 @@ function fixedCountFor(scan){
 /* Preferencje aplikacji */
 const DEFAULT_PREFS={
   theme:"light",
-  animApiProvider:"gemini",
-  animApiKey:"",
   mode:"baseline",
   ajax:false,
   spiderMin:0,
@@ -1836,7 +1862,7 @@ const DEFAULT_PREFS={
 function loadPrefs(){
   const p={...DEFAULT_PREFS};
   try{
-    const raw=localStorage.getItem("agentguard_prefs")||localStorage.getItem("sabai_prefs")||localStorage.getItem("sygnal_prefs");
+    const raw=localStorage.getItem("bezpieczna_strona_prefs");
     if(raw){
       const parsed=JSON.parse(raw);
       Object.keys(DEFAULT_PREFS).forEach(k=>{if(k in parsed)p[k]=parsed[k]});
@@ -1847,7 +1873,9 @@ function loadPrefs(){
 let prefs=loadPrefs();
 scanDraft.mode=prefs.mode;
 scanDraft.ajax=!!prefs.ajax;
-function persistPrefs(){try{localStorage.setItem("agentguard_prefs",JSON.stringify(prefs))}catch(_){}}
+scanDraft.spiderMin=prefs.spiderMin||0;
+scanDraft.scanMin=prefs.scanMin||0;
+function persistPrefs(){try{localStorage.setItem("bezpieczna_strona_prefs",JSON.stringify(prefs))}catch(_){}}
 
 const sysDarkQuery=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
 function applyAppearance(){
@@ -1991,10 +2019,29 @@ function paramInfo(f,param,method){
 
 const CONF_LEVEL={"niska":1,"średnia":2,"wysoka":3,"potwierdzona":4};
 function confidenceHtml(f){
-  const level=CONF_LEVEL[f.confidence]||2;
+  const x=f&&f.ml_explanation;
+  const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):"";
+  let level=CONF_LEVEL[f.confidence]||2;
+  let valLabel=cap(f.confidence||"średnia");
+  let metaHtml="";
+  if(x&&x.used_model&&typeof x.confidence_pct==="number"){
+    const pct=Math.max(0,Math.min(100,x.confidence_pct));
+    if(pct>=90){level=4;valLabel=`Bardzo wysoka · ${pct}%`}
+    else if(pct>=75){level=3;valLabel=`Wysoka · ${pct}%`}
+    else if(pct>=55){level=2;valLabel=`Średnia · ${pct}%`}
+    else{level=1;valLabel=`Niska · ${pct}%`}
+    const src=x.source==="ml_safety_guard"?"Model ML (ochrona)":"Model ML";
+    const cmp=x.agrees_with_rules
+      ? `<span class="conf-ml-tag ok">Zgodny z regułami</span>`
+      : `<span class="conf-ml-tag diff">Korekta względem reguł</span>`;
+    metaHtml=`<div class="conf-ml-meta"><span>${src}</span>${cmp}</div>`;
+  }else if(x){
+    metaHtml=`<div class="conf-ml-meta"><span>Reguły eksperckie</span><span class="conf-ml-tag ok">Ocena standardowa</span></div>`;
+  }
   return `<div class="conf-block">
-    <div class="conf-head"><span class="kv-k">Pewność wykrycia</span><span class="conf-val">${esc(f.confidence)}</span></div>
+    <div class="conf-head"><span class="kv-k">Pewność wykrycia</span><span class="conf-val">${esc(valLabel)}</span></div>
     <div class="conf-meter">${[1,2,3,4].map(k=>`<i class="${k<=level?"on":""}" style="--m-delay:${(k-1)*75}ms"></i>`).join("")}</div>
+    ${metaHtml}
   </div>`;
 }
 
@@ -2593,7 +2640,6 @@ const ICONS={
   checkBox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
-  play:'<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8.5" r=".6" fill="currentColor"/></svg>',
   radar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="12" x2="18.5" y2="5.5"/></svg>',
@@ -2707,13 +2753,15 @@ function setMsg(kind,html){
   if(!m)return;
   clearTimeout(msgTimer);msgTimer=null;
   msgKind=kind;
-  const ico=kind==="ok"?'<span class="msg-ico">✓</span>':(kind==="err"?'<span class="msg-ico">!</span>':"");
+  const isLoading=kind==="info"&&/class=["']spin["']/.test(html);
+  const ico=kind==="ok"?'<span class="msg-ico">✓</span>':(kind==="err"?'<span class="msg-ico">!</span>':(kind==="info"&&!isLoading?'<span class="msg-ico">i</span>':""));
   const closeBtn='<button type="button" class="msg-close" onclick="clearMsg()" aria-label="Zamknij powiadomienie">×</button>';
   m.innerHTML=`${ico}<div class="msg-body">${html}</div>${closeBtn}`;
-  m.className="msg show "+kind;
-  m.onmouseenter=()=>{if(msgKind!=="info"){clearTimeout(msgTimer);msgTimer=null}};
-  m.onmouseleave=()=>{if(msgKind==="ok")scheduleMsgHide(2200);else if(msgKind==="err")scheduleMsgHide(3500)};
+  m.className="msg show "+kind+(isLoading?" loading":"");
+  m.onmouseenter=()=>{if(!isLoading){clearTimeout(msgTimer);msgTimer=null}};
+  m.onmouseleave=()=>{if(msgKind==="ok")scheduleMsgHide(2200);else if(msgKind==="info"&&!isLoading)scheduleMsgHide(2600);else if(msgKind==="err")scheduleMsgHide(3500)};
   if(kind==="ok")scheduleMsgHide(3600);
+  else if(kind==="info"&&!isLoading)scheduleMsgHide(5000);
   else if(kind==="err")scheduleMsgHide(6000);
 }
 function clearMsg(){
@@ -2722,9 +2770,33 @@ function clearMsg(){
 }
 async function api(path,opt){const r=await fetch(path,opt);const d=await r.json();if(!r.ok)throw new Error(d.error||"Wystąpił nieoczekiwany błąd.");return d}
 
+function openMobileNav(){
+  const sb=$("#app-sidebar"), bd=$("#nav-backdrop"), btn=$("#mobile-menu-btn");
+  if(!sb)return;
+  sb.classList.add("mobile-open");
+  if(bd)bd.classList.add("show");
+  if(btn)btn.setAttribute("aria-expanded","true");
+  document.body.classList.add("nav-open");
+}
+function closeMobileNav(){
+  const sb=$("#app-sidebar"), bd=$("#nav-backdrop"), btn=$("#mobile-menu-btn");
+  if(sb)sb.classList.remove("mobile-open");
+  if(bd)bd.classList.remove("show");
+  if(btn)btn.setAttribute("aria-expanded","false");
+  document.body.classList.remove("nav-open");
+}
+function toggleMobileNav(){
+  const sb=$("#app-sidebar");
+  if(sb&&sb.classList.contains("mobile-open"))closeMobileNav();
+  else openMobileNav();
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMobileNav()});
+window.addEventListener("resize",()=>{if(window.innerWidth>900)closeMobileNav()});
+
 document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>go(a.dataset.view));
 
 function go(v,extra){
+  closeMobileNav();
   view=v;
   if(v==="detail"&&typeof extra==="number")detailIdx=extra;
   if(v==="scan"&&typeof extra==="string")scanDraft.url=cleanHost(extra);
@@ -2734,19 +2806,56 @@ function go(v,extra){
   render();
 }
 
-function openNewScan(prefillUrl=""){
-  scanDraft.url=prefillUrl?cleanHost(prefillUrl):"";
-  scanDraft.mode=MODE_META[prefs.mode]?prefs.mode:"baseline";
-  scanDraft.ajax=!!prefs.ajax;
-  scanDraft.scopeMode="all";
-  scanDraft.discovered=null;
-  scanDraft.discoveredFor="";
-  scanDraft.selectedSections=[];
-  scanDraft.depth=3;
+function _originForRescan(target){
+  try{
+    const raw=String(target||"").trim();
+    const withProto=/^https?:\/\//i.test(raw)?raw:("http://"+raw);
+    const u=new URL(withProto);
+    return u.origin.replace(/host\.docker\.internal/i,"localhost");
+  }catch(_){return ""}
+}
+function openNewScan(prefillUrl="",fromScan=null){
+  const src=(fromScan&&typeof fromScan==="object")?fromScan:null;
+  const rawUrl=src?(src.target||prefillUrl):prefillUrl;
+  const opts=(src&&src.options&&typeof src.options==="object")?src.options:{};
+  scanDraft.url=rawUrl?cleanHost(rawUrl):"";
+  scanDraft.mode=(src&&MODE_META[src.mode])?src.mode:(MODE_META[prefs.mode]?prefs.mode:"baseline");
+  scanDraft.ajax=(typeof opts.ajax==="boolean")?opts.ajax:!!prefs.ajax;
+  scanDraft.spiderMin=(typeof opts.spider_minutes==="number"&&opts.spider_minutes>0)?opts.spider_minutes:(prefs.spiderMin||0);
+  scanDraft.scanMin=(typeof opts.max_scan_minutes==="number"&&opts.max_scan_minutes>0)?opts.max_scan_minutes:(prefs.scanMin||0);
+  scanDraft.rescanFromId=src&&src.id?src.id:null;
   scanDraft.discoverError="";
   scanDraft.sectionQuery="";
+  if(Array.isArray(opts.sections)&&opts.sections.length>0){
+    const origin=_originForRescan(rawUrl);
+    const secUrls=opts.sections.map(s=>{
+      const str=String(s||"/");
+      if(/^https?:\/\//i.test(str))return str.replace(/host\.docker\.internal/i,"localhost");
+      return origin+(str.startsWith("/")?str:("/"+str));
+    });
+    scanDraft.scopeMode="selected";
+    scanDraft.depth=Number(opts.depth)||3;
+    scanDraft.selectedSections=[...new Set(secUrls)];
+    scanDraft.discovered={
+      total:scanDraft.selectedSections.length,
+      from_sitemap:false,
+      sections:scanDraft.selectedSections.map(u=>{
+        let p="/";
+        try{p=new URL(u).pathname||"/"}catch(_){}
+        const seg=p==="/"?"Strona główna":p.replace(/^\/|\/$/g,"");
+        return {url:u,path:p,label:seg||"Dział",count:1,in_menu:true};
+      }),
+    };
+    scanDraft.discoveredFor=scanDraft.url;
+  }else{
+    scanDraft.scopeMode="all";
+    scanDraft.discovered=null;
+    scanDraft.discoveredFor="";
+    scanDraft.selectedSections=[];
+    scanDraft.depth=3;
+  }
   go("scan");
-  setTimeout(()=>{const inp=$("#url");if(inp){inp.focus();if(prefillUrl)inp.select()}},30);
+  setTimeout(()=>{const inp=$("#url");if(inp){inp.focus();if(rawUrl)inp.select()}},30);
 }
 
 function fmtElapsed(sec){
@@ -2864,24 +2973,19 @@ const TAB_SCAN_FRAMES=[
   "Bezpieczna Strona ○●○ Trwa skanowanie",
 ];
 let tabAnimTimer=null, tabResetTimer=null, tabFrame=0, tabState="idle", tabResetOnVisible=false;
+const _favCache={};
 function _applyFaviconHref(pngHref,icoHref){
   const el=$("#tab-favicon"), ico=$("#tab-favicon-ico");
-  if(el)el.href=pngHref;
-  if(ico)ico.href=icoHref||pngHref;
+  if(el&&el.getAttribute("href")!==pngHref)el.href=pngHref;
+  const targetIco=icoHref||pngHref;
+  if(ico&&ico.getAttribute("href")!==targetIco)ico.href=targetIco;
 }
 function _setFavicon(svg){
   if(!svg){_applyFaviconHref("/favicon.png?v=3","/favicon.ico?v=3");return}
-  const img=new Image();
-  img.onload=()=>{
-    try{
-      const c=document.createElement("canvas");
-      c.width=64;c.height=64;
-      c.getContext("2d").drawImage(img,0,0,64,64);
-      const png=c.toDataURL("image/png");
-      _applyFaviconHref(png,png);
-    }catch(_){}
-  };
-  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  if(!_favCache[svg]){
+    _favCache[svg]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  }
+  _applyFaviconHref(_favCache[svg],_favCache[svg]);
 }
 function _favIdle(){return null}
 function _favScan(step){
@@ -2913,7 +3017,7 @@ function setTabStatus(state){
       tabFrame++;
     };
     step();
-    tabAnimTimer=setInterval(step,480);
+    tabAnimTimer=setInterval(step,1200);
   }else if(state==="done"){
     document.title=`${TAB_TITLE_BASE} ✓ Skan gotowy`;
     _setFavicon(_favDone());
@@ -2958,7 +3062,7 @@ function onIslandClick(){
 
 function updateIsland(){
   const island=$("#dynamic-island"), pulse=$("#tb-pulse"), agentTxt=$("#tb-agent-text");
-  const stopBtn=$("#tb-stop-btn"), stopLbl=$("#tb-stop-label");
+  const stopBtn=$("#tb-stop-btn"), stopLbl=$("#tb-stop-label"), mobSt=$("#mob-drawer-status");
   if(!island)return;
   if(liveJob&&liveJob.state==="running"){
     const modeName=(MODE_META[liveJob.mode]||MODE_META.baseline).short;
@@ -2967,6 +3071,7 @@ function updateIsland(){
     const {elapsed}=liveScanMetrics(liveJob);
     if(pulse)pulse.className="pulse-dot busy";
     if(agentTxt)agentTxt.textContent=stopping?"Przerywanie…":"Trwa skanowanie";
+    if(mobSt)mobSt.textContent=stopping?"Przerywanie…":"Trwa skanowanie";
     if(stopBtn){stopBtn.style.display="inline-flex";stopBtn.disabled=stopping}
     if(stopLbl)stopLbl.textContent=stopping?"Przerywanie…":"Przerwij";
     island.style.display="";
@@ -2991,6 +3096,7 @@ function updateIsland(){
   island.title="Kliknij, aby przejść między Pulpitem a zakładką Zacznij naprawę";
   if(pulse)pulse.className="pulse-dot";
   if(agentTxt)agentTxt.textContent="System gotowy";
+  if(mobSt)mobSt.textContent="System gotowy";
 
   if(view==="detail"&&current&&current.real[detailIdx]){
     const f=current.real[detailIdx];
@@ -3026,12 +3132,10 @@ function updateIsland(){
     return;
   }
   if(view==="settings"){
-    const dark=document.documentElement.getAttribute("data-theme")==="dark";
     island.style.display="";
     island.innerHTML=`
       <span class="di-dot blue"></span>
-      <span class="di-main">Ustawienia wyglądu</span>
-      <span class="di-tag blue">${dark?"Ciemne szkło":"Jasne szkło"}</span>`;
+      <span class="di-main">Ustawienia</span>`;
     return;
   }
   if(current){
@@ -3064,15 +3168,25 @@ function updateChrome(){
     alerts:"Wszystkie ostrzeżenia",
   };
   $("#title").textContent=titles[view]||"Pulpit";
+  const mobLbl=$("#mob-menu-lbl");
+  if(mobLbl)mobLbl.textContent=({
+    dash:"Pulpit",threats:"Naprawa",scan:"Nowy skan",history:"Historia",
+    settings:"Ustawienia",detail:"Szczegóły",filtered:"Odrzucone",alerts:"Alerty"
+  })[view]||"Menu";
 
-  const badge=$("#nav-threat-badge");
+  const badge=$("#nav-threat-badge"), mobBadge=$("#mob-menu-badge");
   if(current){
     const remaining=Math.max(0,current.real.length-fixedCountFor(current));
     badge.style.display="inline-block";
     badge.textContent=remaining;
     badge.classList.toggle("zero",remaining===0);
+    if(mobBadge){
+      mobBadge.style.display=remaining>0?"inline-grid":"none";
+      mobBadge.textContent=remaining;
+    }
   }else{
     badge.style.display="none";
+    if(mobBadge)mobBadge.style.display="none";
   }
 
   updateIsland();
@@ -3090,7 +3204,7 @@ function updateChrome(){
     actions.innerHTML=`<button type="button" class="btn ghost" onclick="triggerPdfImport()">${ICONS.upload} Importuj z PDF</button><button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Nowy skan</button>`;
   }else if(view==="settings"){
     sub.style.display="block";
-    sub.textContent="Wygląd, ustawienia skanu i dane";
+    sub.textContent="Ustawienia skanowania, silnika, modelu ML i danych";
     actions.innerHTML="";
   }else if(view==="alerts"){
     sub.style.display="block";
@@ -3109,7 +3223,7 @@ function updateChrome(){
     sub.textContent=current?`${cleanHost(current.target)} · ${scanLabel(current)}`:"Dodaj pierwszą stronę, żeby ją sprawdzić";
     actions.innerHTML=current
       ? `<button type="button" class="btn ghost" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>
-         <button type="button" class="btn" id="btn-rescan" onclick="openNewScan(current.target)">${ICONS.refresh} Skanuj ponownie</button>`
+         <button type="button" class="btn" id="btn-rescan" onclick="openNewScan(current.target, current)">${ICONS.refresh} Skanuj ponownie</button>`
       : `<button type="button" class="btn ghost" onclick="triggerPdfImport()">${ICONS.upload} Importuj z PDF</button>
          <button type="button" class="btn" onclick="openNewScan()">${ICONS.plus} Dodaj stronę</button>`;
   }
@@ -3233,12 +3347,18 @@ function renderDash(v){
       }).join("")
     : `<div class="empty" style="padding:18px">Brak historii skanów</div>`;
 
+  const ringCirc=2*Math.PI*46;
+  const targetOffset=ringCirc*(1-Math.max(0,Math.min(100,health.score))/100);
   v.innerHTML=`${olderScanBanner()}
     <div class="glass hero-glass">
-      <div class="score-ring" id="dash-score-ring" style="background:conic-gradient(${health.color} 0%, rgba(148,163,184,.22) 0)">
+      <div class="score-ring" id="dash-score-ring">
+        <svg class="score-svg" viewBox="0 0 104 104" aria-hidden="true">
+          <circle class="score-track" cx="52" cy="52" r="46"/>
+          <circle class="score-arc" id="dash-score-arc" cx="52" cy="52" r="46" stroke="${health.color}" stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringCirc.toFixed(1)}"/>
+        </svg>
         <div class="score-inner">
           <div class="score-grade">${health.grade}</div>
-          <div class="score-pts" id="dash-score-pts">0/100 pkt</div>
+          <div class="score-pts" id="dash-score-pts">${health.score}/100 pkt</div>
         </div>
       </div>
 
@@ -3249,6 +3369,9 @@ function renderDash(v){
         <div class="hero-chips">
           ${trendChip}
           <span class="hchip good">Odfiltrowano ${noisePct}% szumu (${current.noise_count} alarmów)</span>
+          ${current.ml_summary?`<span class="hchip">${current.ml_summary.classifier_used==="ml"?"Klasyfikator: Model ML (XAI)":"Klasyfikator: Reguły"}</span>`:""}
+          ${current.ml_summary&&current.ml_summary.model_ready&&(current.ml_summary.extra_noise_filtered>0||current.ml_summary.disagreed_count>0)
+            ? `<span class="hchip good">ML vs reguły: ${current.ml_summary.extra_noise_filtered>0?`-${current.ml_summary.extra_noise_filtered} zbędnych alarmów`:`${current.ml_summary.disagreed_count} skorygowanych ocen`}</span>`:""}
           ${doneCount>0?`<span class="hchip good">Naprawiono już ${doneCount}/${totalReal}</span>`:""}
         </div>
       </div>
@@ -3325,27 +3448,13 @@ function renderDash(v){
         </div>
       </div>
     </div>`;
-  animateScoreRing(health.score,health.color);
+  animateScoreRing(targetOffset);
 }
-function animateScoreRing(target,color){
-  const ring=$("#dash-score-ring"), pts=$("#dash-score-pts");
-  if(!ring||!pts)return;
-  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(reduced||target<=0){
-    ring.style.background=`conic-gradient(${color} ${target}%, rgba(148,163,184,.22) 0)`;
-    pts.textContent=`${target}/100 pkt`;
-    return;
-  }
-  const start=performance.now(), dur=760;
-  function step(now){
-    const t=Math.min(1,(now-start)/dur);
-    const ease=1-Math.pow(1-t,3);
-    const val=target*ease;
-    ring.style.background=`conic-gradient(${color} ${val.toFixed(1)}%, rgba(148,163,184,.22) 0)`;
-    pts.textContent=`${Math.round(val)}/100 pkt`;
-    if(t<1)requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
+function animateScoreRing(targetOffset){
+  const arc=$("#dash-score-arc");
+  if(!arc)return;
+  if(reducedMotion()){arc.style.strokeDashoffset=targetOffset.toFixed(1);return}
+  requestAnimationFrame(()=>{arc.style.strokeDashoffset=targetOffset.toFixed(1)});
 }
 
 /* ======================================================
@@ -3373,6 +3482,40 @@ function threatRow(f,i){
   </div>`;
 }
 
+function buildThreatListHtml(){
+  const r=current.real;
+  const total=r.length;
+  const activePillarObj=PILLARS.find(p=>p.id===threatPillar);
+  const q=threatQuery.trim().toLowerCase();
+  const filtered=r.map((f,idx)=>({f,idx,done:isFixed(current.id,f)})).filter(({f,done})=>{
+    if(activePillarObj&&!activePillarObj.cats.includes(f.category||"other"))return false;
+    if(threatFilter!=="all"&&f.tier!==threatFilter)return false;
+    if(threatStatusFilter==="todo"&&done)return false;
+    if(threatStatusFilter==="done"&&!done)return false;
+    if(q&&!`${f.title} ${f.name} ${f.path} ${categoryPlainType(f.category)}`.toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(!filtered.length){
+    return `<div class="list"><div class="empty">${total===0?"Brak zagrożeń — Twoja strona jest czysta!":"Brak zadań pasujących do wybranych filtrów."}</div></div>`;
+  }
+  if(threatGroup==="path"){
+    const byPath={};
+    filtered.forEach(item=>{
+      const p=formatPlace(item.f.path?item.f.path.replace(/\s*\[.*\]$/,""):"/");
+      if(!byPath[p])byPath[p]=[];
+      byPath[p].push(item);
+    });
+    return Object.entries(byPath).map(([place,items])=>`
+      <div class="group-header">
+        <code>${esc(place)}</code>
+        <span>${pluralZadania(items.length)}</span>
+      </div>
+      <div class="list">${items.map(({f,idx})=>threatRow(f,idx)).join("")}</div>
+    `).join("");
+  }
+  return `<div class="list">${filtered.map(({f,idx})=>threatRow(f,idx)).join("")}</div>`;
+}
+
 function renderThreats(v){
   const r=current.real;
   const total=r.length;
@@ -3386,38 +3529,7 @@ function renderThreats(v){
     medium:r.filter(f=>f.tier==="medium").length,
     low:r.filter(f=>f.tier==="low").length,
   };
-  const q=threatQuery.trim().toLowerCase();
-  const filtered=r.map((f,idx)=>({f,idx,done:isFixed(current.id,f)})).filter(({f,done})=>{
-    if(activePillarObj&&!activePillarObj.cats.includes(f.category||"other"))return false;
-    if(threatFilter!=="all"&&f.tier!==threatFilter)return false;
-    if(threatStatusFilter==="todo"&&done)return false;
-    if(threatStatusFilter==="done"&&!done)return false;
-    if(q&&!`${f.title} ${f.name} ${f.path} ${categoryPlainType(f.category)}`.toLowerCase().includes(q))return false;
-    return true;
-  });
-
   const pill=(key,label)=>`<button type="button" class="fpill ${threatFilter===key?"on":""}" onclick="setThreatFilter('${key}')">${label} (${counts[key]})</button>`;
-
-  let listHtml="";
-  if(!filtered.length){
-    listHtml=`<div class="list"><div class="empty">${total===0?"Brak zagrożeń — Twoja strona jest czysta!":"Brak zadań pasujących do wybranych filtrów."}</div></div>`;
-  }else if(threatGroup==="path"){
-    const byPath={};
-    filtered.forEach(item=>{
-      const p=formatPlace(item.f.path?item.f.path.replace(/\s*\[.*\]$/,""):"/");
-      if(!byPath[p])byPath[p]=[];
-      byPath[p].push(item);
-    });
-    listHtml=Object.entries(byPath).map(([place,items])=>`
-      <div class="group-header">
-        <code>${esc(place)}</code>
-        <span>${pluralZadania(items.length)}</span>
-      </div>
-      <div class="list">${items.map(({f,idx})=>threatRow(f,idx)).join("")}</div>
-    `).join("");
-  }else{
-    listHtml=`<div class="list">${filtered.map(({f,idx})=>threatRow(f,idx)).join("")}</div>`;
-  }
 
   v.innerHTML=`${olderScanBanner()}
     <div class="glass progress-glass">
@@ -3448,11 +3560,11 @@ function renderThreats(v){
           <button type="button" class="${threatGroup==="priority"?"on":""}" onclick="setThreatGroup('priority')">Wg priorytetu</button>
           <button type="button" class="${threatGroup==="path"?"on":""}" onclick="setThreatGroup('path')">Wg podstrony</button>
         </div>
-        <input type="search" class="search-box" placeholder="Szukaj zadania lub ścieżki…" value="${esc(threatQuery)}" oninput="setThreatQuery(this.value)">
+        <input type="search" id="threat-search" name="threat-search" class="search-box" placeholder="Szukaj zadania lub ścieżki…" value="${esc(threatQuery)}" oninput="setThreatQuery(this.value)">
       </div>
     </div>
 
-    ${listHtml}`;
+    <div id="threat-list-wrap">${buildThreatListHtml()}</div>`;
 }
 
 function setThreatFilter(k){threatFilter=k;renderThreats($("#view"))}
@@ -3461,9 +3573,9 @@ function setThreatGroup(g){threatGroup=g;renderThreats($("#view"))}
 function clearThreatPillar(){threatPillar="";renderThreats($("#view"))}
 function setThreatQuery(val){
   threatQuery=val;
-  renderThreats($("#view"));
-  const box=$(".search-box");
-  if(box){box.focus();box.setSelectionRange(val.length,val.length)}
+  const wrap=$("#threat-list-wrap");
+  if(wrap)wrap.innerHTML=buildThreatListHtml();
+  else renderThreats($("#view"));
 }
 
 function copyAllPlan(){
@@ -3490,11 +3602,15 @@ function renderNewScan(v){
   const mode=MODE_META[scanDraft.mode]?scanDraft.mode:"baseline";
   const meta=MODE_META[mode];
   const running=!!(liveJob&&liveJob.state==="running");
+  const rescanPill=scanDraft.rescanFromId
+    ? `<div class="rescan-pill">${ICONS.refresh}<span><b>Ponowny skan na podstawie skanu #${scanDraft.rescanFromId}</b> — automatycznie przywrócono wybrany tryb, opcje${scanDraft.selectedSections.length?` oraz działy (${scanDraft.selectedSections.length})`:""}.</span></div>`
+    : "";
   v.innerHTML=`
     <div class="scan-live-banner" id="scan-live-banner" style="display:${running?"flex":"none"}">
       ${running?liveBannerHtml(liveJob):""}
     </div>
     <div class="glass scan-card">
+      ${rescanPill}
       <form id="form" autocomplete="off" novalidate>
         <input type="hidden" id="mode" value="${mode}">
 
@@ -3512,12 +3628,12 @@ function renderNewScan(v){
             <p>Ogląda stronę jak zwykły użytkownik i sprawdza ustawienia. Niczego nie zmienia.</p>
           </button>
           <button type="button" class="mode-card ${mode==="focused"?"on":""}" onclick="selectScanMode('focused')">
-            <div class="mode-card-top"><b>Dokładny przegląd</b><span class="mode-tag med">Lekkie obciążenie · ~10 min</span></div>
-            <p>Sprawdza też formularze, bazę danych, prywatne pliki i przekierowania.</p>
+            <div class="mode-card-top"><b>Dokładny przegląd</b><span class="mode-tag med">Dokładny · ~15–45 min</span></div>
+            <p>Sprawdza też formularze, bazy danych, SSTI/SSRF, prywatne pliki i aplikacje SPA (AJAX).</p>
           </button>
           <button type="button" class="mode-card ${mode==="full"?"on":""}" onclick="selectScanMode('full')">
-            <div class="mode-card-top"><b>Pełny przegląd</b><span class="mode-tag hard">Duże obciążenie · ~25 min</span></div>
-            <p>Sprawdza dokładnie każdą znalezioną podstronę i formularz.</p>
+            <div class="mode-card-top"><b>Pełny przegląd</b><span class="mode-tag hard">Maksymalny · ~45–90 min</span></div>
+            <p>Uruchamia wszystkie reguły aktywne na każdej znalezionej podstronie i formularzu.</p>
           </button>
         </div>
 
@@ -3607,10 +3723,10 @@ function renderScopeBox(){
       const q=(scanDraft.sectionQuery||"").trim().toLowerCase();
       const visible=d.sections.filter(s=>!q||s.label.toLowerCase().includes(q));
       const hasMenu=d.sections.some(s=>s.in_menu);
-      const itemsHtml=visible.length?visible.map(s=>{
+      const itemsHtml=visible.length?visible.map((s,idx)=>{
         const checked=sel.has(s.url);
         return `<label class="scope-item ${checked?"on":""}">
-          <input type="checkbox" ${checked?"checked":""} onchange="toggleSection(${esc(JSON.stringify(s.url))},this.checked)">
+          <input type="checkbox" id="sec-cb-${idx}" name="sections" ${checked?"checked":""} onchange="toggleSection(${esc(JSON.stringify(s.url))},this.checked)">
           <div class="scope-item-body">
             <div class="scope-item-title">${esc(s.label)}</div>
             <div class="scope-item-meta">${plPages(s.count)}</div>
@@ -3619,7 +3735,7 @@ function renderScopeBox(){
       }).join(""):`<div style="font-size:12px;color:var(--muted);padding:8px">Nie znaleziono działu o takiej nazwie.</div>`;
       bodyHtml=`
         <div class="scope-tools">
-          ${d.sections.length>6?`<input type="search" class="scope-search" placeholder="Szukaj działu po nazwie…" value="${esc(scanDraft.sectionQuery)}" oninput="filterSectionsList(this.value)">`:""}
+          ${d.sections.length>6?`<input type="search" id="scope-search" name="scope-search" class="scope-search" placeholder="Szukaj działu po nazwie…" value="${esc(scanDraft.sectionQuery)}" oninput="filterSectionsList(this.value)">`:""}
           <button type="button" class="btn ghost sm" onclick="selectAllSections(true)">Zaznacz wszystkie</button>
           <button type="button" class="btn ghost sm" onclick="selectAllSections(false)">Odznacz</button>
           ${hasMenu?`<button type="button" class="btn ghost sm" onclick="selectMenuSections()">Główne z menu</button>`:""}
@@ -3726,7 +3842,11 @@ async function discoverSiteSections(){
     if(w)w.outerHTML=renderScopeBox();
   }
 }
-function selectScanMode(mode){scanDraft.mode=mode;renderNewScan($("#view"))}
+function selectScanMode(mode){
+  scanDraft.mode=mode;
+  if(mode==="focused"||mode==="full")scanDraft.ajax=true;
+  renderNewScan($("#view"));
+}
 async function submitScanForm(e){
   e.preventDefault();
   fieldOk("url");fieldOk("consent");fieldOk("scope");
@@ -3737,14 +3857,22 @@ async function submitScanForm(e){
   }
   if(!$("#consent").checked){fieldError("consent","Zaznacz zgodę, żeby rozpocząć skan.");return}
   try{
-    const payload={url:$("#url").value,mode:scanDraft.mode,consent:true,ajax:!!scanDraft.ajax};
+    const payload={
+      url:$("#url").value,
+      mode:scanDraft.mode,
+      consent:true,
+      ajax:!!scanDraft.ajax,
+    };
     if(scanDraft.discovered&&scanDraft.scopeMode==="selected"&&scanDraft.selectedSections.length>0){
       payload.sections=scanDraft.selectedSections;
       payload.depth=scanDraft.depth||3;
     }
-    if(prefs.spiderMin>0)payload.spider_minutes=prefs.spiderMin;
-    if(prefs.scanMin>0)payload.max_scan_minutes=prefs.scanMin;
+    const spMin=scanDraft.spiderMin>0?scanDraft.spiderMin:prefs.spiderMin;
+    const scMin=scanDraft.scanMin>0?scanDraft.scanMin:prefs.scanMin;
+    if(spMin>0)payload.spider_minutes=spMin;
+    if(scMin>0)payload.max_scan_minutes=scMin;
     await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    scanDraft.rescanFromId=null;
     setMsg("ok","Rozpoczęto skanowanie — postęp widać na górnym pasku. Możesz swobodnie przeglądać inne zakładki.");
     poll();
   }catch(err){
@@ -3885,6 +4013,7 @@ function toggleFixBody(){
    ====================================================== */
 async function renderHistory(v){
   const list=await api("/api/scans");
+  historyList=list;
   v.innerHTML=`
     <div class="section-label" style="margin-top:4px">
       <h2>Wykonane skany</h2>
@@ -3900,12 +4029,19 @@ async function renderHistory(v){
           </div>
           <span class="badge ${s.real?"high":"ok"}">${s.real?`${s.real} do naprawy`:"Bezpieczna"}</span>
           <div class="row-actions" onclick="event.stopPropagation()">
+            <button class="btn ghost sm" type="button" onclick="rescanHistoryItem(event,${s.id})" title="Skanuj ponownie z tymi samymi opcjami">${ICONS.refresh} Ponów</button>
             <a class="btn ghost sm" href="/api/scans/${s.id}/report.html" target="_blank" title="Otwórz pełny raport HTML">HTML</a>
             <a class="btn ghost sm" href="/api/scans/${s.id}/report.pdf" download title="Pobierz raport PDF (można go później zaimportować)">PDF</a>
             <button class="btn del" type="button" onclick="deleteScan(event,${s.id})">Usuń</button>
           </div>
         </div>`).join(""):'<div class="empty">Brak zapisanych skanów. Uruchom <b>Nowy skan</b> albo kliknij <b>Importuj z PDF</b>, żeby wczytać gotowy raport.</div>'}
     </div>`;
+}
+function rescanHistoryItem(e,id){
+  if(e)e.stopPropagation();
+  const item=historyList.find(s=>s.id===id);
+  if(!item)return;
+  openNewScan(item.target,item);
 }
 function triggerPdfImport(){
   const inp=$("#pdf-import-input");
@@ -3929,7 +4065,7 @@ async function handlePdfImport(inp){
     fetchStatusAsync(true);
     go("dash");
     if(res.duplicate){
-      setMsg("info",`Ten skan strony <b>${esc(cleanHost(res.target))}</b> jest już w historii — otwarto istniejący wpis bez dublowania.`);
+      setMsg("info",`Ten skan strony <b>${esc(cleanHost(res.target))}</b> jest już w historii — otwarto istniejący wpis.`);
     }else{
       setMsg("ok",`Zaimportowano skan strony <b>${esc(cleanHost(res.target))}</b> z pliku PDF (${pluralZadania(res.real_count)} do naprawy).`);
     }
@@ -3983,12 +4119,51 @@ function dbActionsHtml(st){
     <button type="button" class="btn ghost sm" onclick="resetPrefs()">Przywróć ustawienia</button>
     ${hasScans?`<button type="button" class="btn del" onclick="clearAllHistory()">Wyczyść historię</button>`:""}`;
 }
+function mlRowsHtml(info){
+  if(!info){
+    return `<div class="set-row"><div>Status modelu ML<span class="set-row-sub">Pobieranie metryk uczenia maszynowego…</span></div><span class="badge medium">…</span></div>`;
+  }
+  const cv=info.cv;
+  const tst=info.test;
+  return `
+    <div class="set-row">
+      <div>Status wytrenowanego modelu<span class="set-row-sub">${esc(info.algorithm||"Drzewo decyzyjne")}</span></div>
+      <span class="badge ${info.model_ready?"ok":"medium"}">${info.model_ready?"Gotowy (aktywny)":(info.sklearn_available?"Nie wytrenowano":"Brak scikit-learn")}</span>
+    </div>
+    <div class="set-row">
+      <div>Zbiór wiedzy i reguł<span class="set-row-sub">Aplikacje uczące: ${info.train_apps&&info.train_apps.length?esc(info.train_apps.join(", ")):"brak"}</span></div>
+      <span class="badge ok">${info.known_rules_count||0} reguł · ${info.labeled_count||0} próbek</span>
+    </div>
+    ${(cv||tst)?`<div class="ml-metrics-grid">
+      ${cv?`<div class="ml-metric-box"><b>Walidacja krzyżowa (${cv.apps.length} aplikacje)</b><div class="ml-metric-val">${cv.model.accuracy}% trafności</div><div class="ml-metric-cmp">Reguły: ${cv.rules.accuracy}% · Macro F1: ${cv.model.macro_f1} vs ${cv.rules.macro_f1}</div></div>`:""}
+      ${tst?`<div class="ml-metric-box"><b>Test końcowy (${esc(tst.apps.join(", "))})</b><div class="ml-metric-val">${tst.model.accuracy}% trafności</div><div class="ml-metric-cmp">Reguły: ${tst.rules.accuracy}% · Macro F1: ${tst.model.macro_f1} vs ${tst.rules.macro_f1}</div></div>`:""}
+    </div>`:""}`;
+}
+async function fetchMlInfoAsync(force=false){
+  if(mlInfoLoading||(cachedMlInfo&&!force))return;
+  mlInfoLoading=true;
+  try{
+    cachedMlInfo=await api("/api/ml/info"+(force?"?fresh=1":""));
+    const box=$("#set-ml-rows");if(box)box.innerHTML=mlRowsHtml(cachedMlInfo);
+  }catch(_){}
+  finally{mlInfoLoading=false}
+}
+async function trainMlNow(){
+  const btn=$("#btn-train-ml");if(btn)btn.disabled=true;
+  setMsg("info",'<span class="spin"></span><span>Trenuję drzewo decyzyjne (ML) na oznaczonych próbkach…</span>');
+  try{
+    cachedMlInfo=await api("/api/ml/train",{method:"POST"});
+    const box=$("#set-ml-rows");if(box)box.innerHTML=mlRowsHtml(cachedMlInfo);
+    setMsg("ok","Model uczenia maszynowego (ML / XAI) został pomyślnie przetrenowany.");
+  }catch(err){setMsg("err",esc(err.message))}
+  finally{if(btn)btn.disabled=false}
+}
 async function fetchStatusAsync(force=false){
   if(statusLoading||(cachedStatus&&!force))return;
   statusLoading=true;
   clearTimeout(statusRetryTimer);statusRetryTimer=null;
   try{
-    cachedStatus=await api("/api/status");
+    cachedStatus=await api("/api/status"+(force?"?fresh=1":""));
     const eng=$("#set-engine-rows");if(eng)eng.innerHTML=statusRowsHtml(cachedStatus);
     const dbBox=$("#set-db-rows");if(dbBox)dbBox.innerHTML=dbRowsHtml(cachedStatus);
     const dbAct=$("#set-db-actions");if(dbAct)dbAct.innerHTML=dbActionsHtml(cachedStatus);
@@ -4001,56 +4176,19 @@ async function fetchStatusAsync(force=false){
 
 function renderSettings(forceStatus=false){
   const v=$("#view");
-  const seg=(group,val,items)=>`<div class="seg">${items.map(([k,lbl])=>
-    `<button type="button" class="${val===k?"on":""}" onclick="setPref('${group}','${k}')">${lbl}</button>`
-  ).join("")}</div>`;
-  const sw=(key,checked,extra="")=>`<label class="switch"><input type="checkbox" ${checked?"checked":""} onchange="togglePref('${key}',this.checked)" ${extra}><span></span></label>`;
+  const sw=(key,checked,extra="")=>`<label class="switch"><input type="checkbox" id="set-${key}" name="set-${key}" ${checked?"checked":""} onchange="togglePref('${key}',this.checked)" ${extra}><span></span></label>`;
 
   const notifSupported="Notification" in window;
-  const notifDenied=notifSupported&&Notification.permission==="denied";
 
   v.innerHTML=`
     <div class="settings-grid" style="margin-top:6px">
-      <div class="glass set-card">
-        <h3>Wygląd i animacje</h3>
-        <div class="sub">Motyw Liquid Glass oraz klucz API do generowania animacji zagrożeń</div>
-
-        <div class="set-row">
-          <div>Motyw kolorystyczny<span class="set-row-sub">Jasne szkło w dzień, ciemne szkło wieczorem</span></div>
-          ${seg("theme",prefs.theme,[["light","Jasny"],["dark","Ciemny"],["system","Systemowy"]])}
-        </div>
-
-        <div class="set-row">
-          <div>Dostawca API animacji<span class="set-row-sub">Usługa, która w przyszłości wygeneruje wizualizacje zagrożeń</span></div>
-          <select class="set-select" onchange="setPref('animApiProvider',this.value)">
-            <option value="gemini" ${prefs.animApiProvider==="gemini"?"selected":""}>Google Gemini / Veo</option>
-            <option value="openai" ${prefs.animApiProvider==="openai"?"selected":""}>OpenAI</option>
-            <option value="runway" ${prefs.animApiProvider==="runway"?"selected":""}>Runway</option>
-            <option value="custom" ${prefs.animApiProvider==="custom"?"selected":""}>Inne / własne API</option>
-          </select>
-        </div>
-
-        <div class="set-row col">
-          <div class="set-row-top">
-            <div>Klucz API użytkownika<span class="set-row-sub">Zapisywany wyłącznie lokalnie w tej przeglądarce — używany do generowania animacji w przyszłości</span></div>
-            <span class="badge ${prefs.animApiKey?"ok":"low"}">${prefs.animApiKey?"Zapisany":"Nie podano"}</span>
-          </div>
-          <div class="api-input-row">
-            <input type="password" class="set-input" id="anim-api-key" value="${esc(prefs.animApiKey||"")}" placeholder="np. AIza… lub sk-…" autocomplete="off" spellcheck="false">
-            <button type="button" class="btn ghost sm" id="anim-api-toggle" onclick="toggleApiKeyVis()">Pokaż</button>
-            <button type="button" class="btn sm" onclick="saveAnimApiKey()">Zapisz klucz</button>
-            ${prefs.animApiKey?`<button type="button" class="btn del" onclick="clearAnimApiKey()">Usuń</button>`:""}
-          </div>
-        </div>
-      </div>
-
       <div class="glass set-card">
         <h3>Skanowanie i powiadomienia</h3>
         <div class="sub">Stosowane automatycznie w zakładce Nowy skan</div>
 
         <div class="set-row">
           <div>Domyślny tryb skanu<span class="set-row-sub">Na start polecamy Szybki przegląd</span></div>
-          <select class="set-select" onchange="setPref('mode',this.value)">
+          <select class="set-select" id="set-mode" name="set-mode" onchange="setPref('mode',this.value)">
             <option value="baseline" ${prefs.mode==="baseline"?"selected":""}>Szybki przegląd</option>
             <option value="focused" ${prefs.mode==="focused"?"selected":""}>Dokładny przegląd</option>
             <option value="full" ${prefs.mode==="full"?"selected":""}>Pełny przegląd</option>
@@ -4064,22 +4202,23 @@ function renderSettings(forceStatus=false){
 
         <div class="set-row">
           <div>Limit szukania podstron<span class="set-row-sub">Maksymalny czas zbierania linków na stronie</span></div>
-          <select class="set-select" onchange="setPref('spiderMin',Number(this.value))">
-            <option value="0" ${prefs.spiderMin===0?"selected":""}>Domyślny (2 min)</option>
+          <select class="set-select" id="set-spider-min" name="set-spider-min" onchange="setPref('spiderMin',Number(this.value))">
+            <option value="0" ${prefs.spiderMin===0?"selected":""}>Domyślny (wg trybu: 2–8 min)</option>
             <option value="1" ${prefs.spiderMin===1?"selected":""}>Szybki (1 min)</option>
             <option value="3" ${prefs.spiderMin===3?"selected":""}>Dokładniejszy (3 min)</option>
             <option value="5" ${prefs.spiderMin===5?"selected":""}>Bardzo dokładny (5 min)</option>
+            <option value="8" ${prefs.spiderMin===8?"selected":""}>Głęboki (8 min)</option>
           </select>
         </div>
 
         <div class="set-row">
           <div>Limit czasu dokładnego skanu<span class="set-row-sub">Dotyczy dokładnego i pełnego przeglądu</span></div>
-          <select class="set-select" onchange="setPref('scanMin',Number(this.value))">
-            <option value="0" ${prefs.scanMin===0?"selected":""}>Domyślny (15 min)</option>
+          <select class="set-select" id="set-scan-min" name="set-scan-min" onchange="setPref('scanMin',Number(this.value))">
+            <option value="0" ${prefs.scanMin===0?"selected":""}>Domyślny (wg trybu: 45–90 min)</option>
             <option value="5" ${prefs.scanMin===5?"selected":""}>Krótki (5 min)</option>
-            <option value="10" ${prefs.scanMin===10?"selected":""}>Średni (10 min)</option>
-            <option value="20" ${prefs.scanMin===20?"selected":""}>Długi (20 min)</option>
-            <option value="30" ${prefs.scanMin===30?"selected":""}>Wyczerpujący (30 min)</option>
+            <option value="15" ${prefs.scanMin===15?"selected":""}>Średni (15 min)</option>
+            <option value="30" ${prefs.scanMin===30?"selected":""}>Długi (30 min)</option>
+            <option value="60" ${prefs.scanMin===60?"selected":""}>Wyczerpujący (60 min)</option>
           </select>
         </div>
 
@@ -4090,7 +4229,7 @@ function renderSettings(forceStatus=false){
 
         <div class="set-row">
           <div>Powiadomienie na pulpicie<span class="set-row-sub">${notifSupported&&Notification.permission==="granted"?"Aktywne w przeglądarce — dymek po zakończeniu skanu":"Pokaże dymek systemowy po zakończeniu skanu"} (<a href="javascript:void(0)" onclick="testDesktopNotification()" style="color:var(--fg);text-decoration:underline;text-underline-offset:2px;font-weight:550">wyślij test</a>)</span></div>
-          <label class="switch"><input type="checkbox" ${prefs.notify?"checked":""} onclick="toggleNotifyPref(this)"><span></span></label>
+          <label class="switch"><input type="checkbox" id="set-notify" name="set-notify" ${prefs.notify?"checked":""} onclick="toggleNotifyPref(this)"><span></span></label>
         </div>
       </div>
 
@@ -4109,9 +4248,19 @@ function renderSettings(forceStatus=false){
         <div id="set-db-rows">${dbRowsHtml(cachedStatus)}</div>
         <div class="set-actions" id="set-db-actions">${dbActionsHtml(cachedStatus)}</div>
       </div>
+
+      <div class="glass set-card">
+        <h3>Model uczenia maszynowego (ML / XAI)</h3>
+        <div class="sub">Klasyfikuje wykrycia na realne zagrożenia i szum oraz generuje wyjaśnienia decyzji</div>
+        <div id="set-ml-rows">${mlRowsHtml(cachedMlInfo)}</div>
+        <div class="set-actions">
+          <button type="button" class="btn sm" id="btn-train-ml" onclick="trainMlNow()">Przetrenuj model ML</button>
+        </div>
+      </div>
     </div>`;
 
   fetchStatusAsync(forceStatus);
+  fetchMlInfoAsync(forceStatus);
 }
 
 function setPref(key,val){
@@ -4120,28 +4269,6 @@ function setPref(key,val){
   if(key==="mode")scanDraft.mode=val;
   renderSettings(false);
   setMsg("ok","Zapisano ustawienie.");
-}
-function toggleApiKeyVis(){
-  const inp=$("#anim-api-key"), btn=$("#anim-api-toggle");
-  if(!inp||!btn)return;
-  const show=inp.type==="password";
-  inp.type=show?"text":"password";
-  btn.textContent=show?"Ukryj":"Pokaż";
-}
-function saveAnimApiKey(){
-  const inp=$("#anim-api-key");
-  if(!inp)return;
-  const val=inp.value.trim();
-  prefs.animApiKey=val;
-  persistPrefs();
-  renderSettings(false);
-  setMsg("ok",val?"Zapisano klucz API lokalnie w przeglądarce.":"Wyczyszczono pole klucza API.");
-}
-function clearAnimApiKey(){
-  prefs.animApiKey="";
-  persistPrefs();
-  renderSettings(false);
-  setMsg("ok","Usunięto zapisany klucz API.");
 }
 function requestNotificationPermissionSync(){
   if(!("Notification" in window))return Promise.resolve("unsupported");
@@ -4199,7 +4326,7 @@ async function togglePref(key,checked){
   setMsg("ok","Zapisano ustawienie.");
 }
 async function resetPrefs(){
-  if(!await askConfirm({title:"Przywrócić ustawienia?",text:"Wygląd i opcje skanu wrócą do domyślnych.",ok:"Przywróć",danger:false}))return;
+  if(!await askConfirm({title:"Przywrócić ustawienia?",text:"Opcje skanu i powiadomień wrócą do domyślnych.",ok:"Przywróć",danger:false}))return;
   prefs={...DEFAULT_PREFS};scanDraft.mode=prefs.mode;scanDraft.ajax=prefs.ajax;
   persistPrefs();applyAppearance();updateIsland();renderSettings(false);
   setMsg("ok","Przywrócono domyślne ustawienia aplikacji.");

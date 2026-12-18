@@ -9,8 +9,8 @@ model pipeline. No third-party code here, so the features are testable without M
 
 from __future__ import annotations
 import re
-from alert_scanner import catalog
-from alert_scanner.ml.dataset import Sample
+from bezpieczna_strona import catalog
+from bezpieczna_strona.ml.dataset import Sample
 
 # Extensions of URLs that render a page; anything else with an extension is a file.
 PAGE_EXTENSIONS = frozenset({"html", "htm", "php", "jsp", "asp", "aspx", "mvc", "do"})
@@ -25,10 +25,15 @@ def extract(sample: Sample) -> dict[str, float | str]:
     location = instance.location
     path = sample.path
     evidence = instance.evidence
+    category = catalog.categorize(finding).key
+    is_static = _extension(path) in STATIC_EXTENSIONS
+    is_file = _is_file(path)
+    is_transport = bool(_TRANSPORT_PATH.search(path))
+    is_passive_header = category in _PASSIVE_HEADER_CATEGORIES and not instance.attack
     return {
         # what the scanner says
         "rule_id": finding.rule_id,
-        "category": catalog.categorize(finding).key,
+        "category": category,
         "severity": float(finding.severity),
         "confidence": float(finding.confidence),
         "cwe": str(finding.cwe_id or 0),
@@ -40,8 +45,10 @@ def extract(sample: Sample) -> dict[str, float | str]:
         "has_param": float(bool(location.param)),
         "param_kind": _param_kind(location.param),
         "path_depth": float(path.count("/")),
-        "is_static_asset": float(_extension(path) in STATIC_EXTENSIONS),
-        "is_file": float(_is_file(path)),
+        "is_static_asset": float(is_static),
+        "is_file": float(is_file),
+        "is_transport_path": float(is_transport),
+        "is_header_on_non_page": float(is_passive_header and (is_static or is_file or is_transport)),
         "is_api_path": float(bool(_API_PATH.search(path))),
         "is_spa_route": float("/#/" in path),
         "is_root": float(path in ("/", "/#/")),
@@ -93,7 +100,9 @@ def _extension(path: str) -> str:
 
 _AUTH_PARAMS = frozenset({"email", "password", "username", "user", "login", "token", "passwd"})
 _SEARCH_PARAMS = frozenset({"q", "query", "search", "s", "term", "filter"})
+_PASSIVE_HEADER_CATEGORIES = frozenset({"headers", "clickjacking", "cross_site"})
 _API_PATH = re.compile(r"/(rest|api|graphql|json|v\d+)(/|$)")
+_TRANSPORT_PATH = re.compile(r"/(socket\.io|sockjs-node|signalr|__webpack_hmr|ws)(/|\?|$)", re.IGNORECASE)
 _HEADER = re.compile(r"^[A-Za-z][A-Za-z0-9-]*:\s")
 _SQL_ERROR = re.compile(r"SQL|sqlite|syntax error|ORA-\d|mysql|postgres|unterminated|near \"", re.IGNORECASE)
 _SERVER_ERROR = re.compile(r"HTTP/1\.[01] 5\d\d|Internal Server Error|stack ?trace|Exception", re.IGNORECASE)
@@ -101,7 +110,8 @@ _SERVER_ERROR = re.compile(r"HTTP/1\.[01] 5\d\d|Internal Server Error|stack ?tra
 _EMPTY_FEATURES = (
     "rule_id", "category", "severity", "confidence", "cwe", "scan_mode", "occurrences",
     "instances", "method", "has_param", "param_kind", "path_depth", "is_static_asset", "is_file",
-    "is_api_path", "is_spa_route", "is_root", "has_attack", "attack_len", "evidence_len",
-    "evidence_is_header", "evidence_is_number", "evidence_sql_error", "evidence_server_error",
-    "evidence_has_html", "evidence_has_url", "has_other_info",
+    "is_transport_path", "is_header_on_non_page", "is_api_path", "is_spa_route", "is_root",
+    "has_attack", "attack_len", "evidence_len", "evidence_is_header", "evidence_is_number",
+    "evidence_sql_error", "evidence_server_error", "evidence_has_html", "evidence_has_url",
+    "has_other_info",
 )

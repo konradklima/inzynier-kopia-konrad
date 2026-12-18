@@ -11,7 +11,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from alert_scanner.domain import Confidence, Finding, Instance, Location, Severity, Verdict
+from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity, Verdict
 
 
 class Storage:
@@ -20,6 +20,10 @@ class Storage:
     def __init__(self, path: str | Path) -> None:
         self._connection = sqlite3.connect(str(path))
         self._connection.execute("PRAGMA foreign_keys = ON")
+        if str(path) != ":memory:":
+            self._connection.execute("PRAGMA journal_mode = WAL")
+            self._connection.execute("PRAGMA synchronous = NORMAL")
+            self._connection.execute("PRAGMA busy_timeout = 5000")
         self._connection.executescript(_SCHEMA)
         columns = {row[1] for row in self._connection.execute("PRAGMA table_info(scans)")}
         if "mode" not in columns:  # bazy sprzed zapisywania trybu skanu
@@ -261,6 +265,7 @@ CREATE TABLE IF NOT EXISTS scans (
     duration_sec INTEGER,
     options_json TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_scans_target_created ON scans(target, created_at DESC);
 CREATE TABLE IF NOT EXISTS findings (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     scan_id     INTEGER NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
@@ -282,6 +287,7 @@ CREATE TABLE IF NOT EXISTS findings (
     rank        INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_findings_scan ON findings(scan_id);
+CREATE INDEX IF NOT EXISTS idx_findings_scan_verdict ON findings(scan_id, verdict);
 CREATE TABLE IF NOT EXISTS instances (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     finding_id  INTEGER NOT NULL REFERENCES findings(id) ON DELETE CASCADE,

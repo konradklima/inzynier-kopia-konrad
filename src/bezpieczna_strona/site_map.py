@@ -119,10 +119,19 @@ def _fetch(
     if remaining <= 0.5:
         return None
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+    is_local = (urlsplit(url).hostname or "").lower() in ("127.0.0.1", "localhost", "::1")
     contexts = [None, ssl._create_unverified_context()]  # część stron uczelni ma niepełny łańcuch certyfikatów
     for context in contexts:
         try:
-            with urllib.request.urlopen(request, timeout=min(_REQUEST_TIMEOUT_SEC, remaining), context=context) as resp:
+            if is_local:
+                opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({}),
+                    urllib.request.HTTPSHandler(context=context),
+                )
+                ctx_mgr = opener.open(request, timeout=min(_REQUEST_TIMEOUT_SEC, remaining))
+            else:
+                ctx_mgr = urllib.request.urlopen(request, timeout=min(_REQUEST_TIMEOUT_SEC, remaining), context=context)
+            with ctx_mgr as resp:
                 if resp.status >= 400:
                     if error_status is not None:
                         error_status.append(resp.status)

@@ -2,9 +2,9 @@
 
 import csv
 from pathlib import Path
-from alert_scanner.domain import Confidence, Finding, Instance, Location, Severity, Verdict
-from alert_scanner.ml import dataset, features
-from alert_scanner.ml.cli import main
+from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity, Verdict
+from bezpieczna_strona.ml import dataset, features
+from bezpieczna_strona.ml.cli import main
 
 REPORTS = Path(__file__).parent.parent / "reports"
 
@@ -154,3 +154,14 @@ def _sample(*, app="juiceshop", uri="http://t:3000/rest/user/login", param="emai
     finding = Finding("40018", "SQL Injection", Severity.HIGH, Confidence.MEDIUM, location,
                       cwe_id=89, instances=(instance,))
     return dataset.Sample(app, mode, finding, instance)
+
+
+def test_load_samples_skips_timestamped_adhoc_reports(tmp_path):
+    ref = tmp_path / "zap-baseline-juiceshop.json"
+    adhoc = tmp_path / "zap-baseline-20261203-134108.json"
+    payload = '{"site":[{"@name":"http://t:3000","alerts":[]}]}'
+    ref.write_text(payload, encoding="utf-8")
+    adhoc.write_text(payload, encoding="utf-8")
+
+    # Nie powinien rzucać ani parsować adhoc jako app="20261203-134108"
+    assert dataset.load_samples(tmp_path) == []

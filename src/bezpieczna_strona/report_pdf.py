@@ -1,7 +1,7 @@
 """Generowanie raportów PDF oraz bezstratny import skanów z plików PDF (tylko biblioteka standardowa).
 
 Wygenerowany plik PDF zawiera czytelny, wielostronicowy raport bezpieczeństwa strony
-oraz osadzony, skompresowany strumień JSON z pełnymi danymi skanu (`INZYNIER-SCAN-V1`),
+oraz osadzony, skompresowany strumień JSON z pełnymi danymi skanu (`BEZPIECZNA-STRONA-SCAN-V1`),
 dzięki czemu każdy raport PDF z aplikacji można później bezstratnie zaimportować z powrotem.
 """
 
@@ -14,11 +14,11 @@ import zlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
-from alert_scanner import catalog, pl_texts
-from alert_scanner.domain import Confidence, Finding, Instance, Location, Severity, Verdict
-from alert_scanner.risk_rules import classify_with_reason
+from bezpieczna_strona import catalog, pl_texts
+from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity, Verdict
+from bezpieczna_strona.risk_rules import classify_with_reason
 
-_PAYLOAD_MARKER = b"INZYNIER-SCAN-V1:"
+_PAYLOAD_MARKER = b"BEZPIECZNA-STRONA-SCAN-V1:"
 _MAX_PDF_BYTES = 10 * 1024 * 1024
 _MAX_JSON_BYTES = 10 * 1024 * 1024
 _VALID_MODES = {None, "baseline", "focused", "full"}
@@ -69,6 +69,11 @@ def _format_options_ascii(options: dict | None, *, mode: str | None = None) -> s
     parts: list[str] = []
     if "ajax" in options:
         parts.append(f"AJAX: {'Tak' if options.get('ajax') else 'Nie'}")
+    clf = options.get("classifier")
+    if clf == "ml":
+        parts.append("Klasyfikator: Model ML (XAI)")
+    elif clf == "rules":
+        parts.append("Klasyfikator: Reguly")
     spider_min = options.get("spider_minutes")
     if spider_min:
         parts.append(f"Limit podstron: {spider_min} min")
@@ -124,7 +129,7 @@ def _encode_payload(
 ) -> bytes:
     payload = {
         "version": 1,
-        "app": "INZYNIER",
+        "app": "Bezpieczna Strona",
         "target": target,
         "mode": mode,
         "created_at": created_at,
@@ -280,14 +285,14 @@ def _decode_payload_b64(encoded_b64: bytes) -> ImportedScan:
 
 
 def parse_scan_pdf(pdf_bytes: bytes) -> ImportedScan:
-    """Wyciąga i waliduje zapisany skan z pliku PDF wygenerowanego przez INŻYNIER."""
+    """Wyciąga i waliduje zapisany skan z pliku PDF wygenerowanego przez aplikację Bezpieczna Strona."""
     if not pdf_bytes or len(pdf_bytes) > _MAX_PDF_BYTES:
         raise InvalidScanPdf("Plik PDF jest pusty albo przekracza dopuszczalny rozmiar 10 MB.")
     if not pdf_bytes.lstrip().startswith(b"%PDF-"):
         raise InvalidScanPdf("Wybrany plik nie jest poprawnym dokumentem PDF.")
 
     # 1. Bezpośredni znacznik w strumieniu / komentarzu PDF (szybka ścieżka)
-    match = re.search(rb"INZYNIER-SCAN-V1:([A-Za-z0-9+/=]+)", pdf_bytes)
+    match = re.search(rb"BEZPIECZNA-STRONA-SCAN-V1:([A-Za-z0-9+/=]+)", pdf_bytes)
     if match:
         return _decode_payload_b64(match.group(1))
 
@@ -298,7 +303,7 @@ def parse_scan_pdf(pdf_bytes: bytes) -> ImportedScan:
             unpacked = zlib.decompress(chunk, _MAX_JSON_BYTES + 1)
         except zlib.error:
             continue
-        inner = re.search(rb"INZYNIER-SCAN-V1:([A-Za-z0-9+/=]+)", unpacked)
+        inner = re.search(rb"BEZPIECZNA-STRONA-SCAN-V1:([A-Za-z0-9+/=]+)", unpacked)
         if inner:
             return _decode_payload_b64(inner.group(1))
 
@@ -565,7 +570,7 @@ def _assemble_pdf(page_streams: list[bytes], payload_bytes: bytes, *, title: str
     # Dedykowany obiekt strumienia z danymi skanu (zachowany przy ponownym zapisie PDF)
     compressed_payload = zlib.compress(payload_bytes, level=9)
     data_obj_id = add_obj(
-        f"<< /Type /InzynierScanData /Filter /FlateDecode /Length {len(compressed_payload)} >>\nstream\n".encode("ascii")
+        f"<< /Type /BezpiecznaStronaScanData /Filter /FlateDecode /Length {len(compressed_payload)} >>\nstream\n".encode("ascii")
         + compressed_payload
         + b"\nendstream"
     )
@@ -592,7 +597,7 @@ def _assemble_pdf(page_streams: list[bytes], payload_bytes: bytes, *, title: str
     kids = " ".join(f"{pid} 0 R" for pid in page_ids)
     objects[pages_id - 1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode("ascii")
     objects[catalog_id - 1] = (
-        f"<< /Type /Catalog /Pages {pages_id} 0 R /InzynierScanData {data_obj_id} 0 R >>".encode("ascii")
+        f"<< /Type /Catalog /Pages {pages_id} 0 R /BezpiecznaStronaScanData {data_obj_id} 0 R >>".encode("ascii")
     )
 
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")

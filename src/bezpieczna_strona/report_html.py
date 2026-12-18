@@ -7,9 +7,9 @@ from __future__ import annotations
 from datetime import datetime
 from html import escape
 from pathlib import Path
-from alert_scanner import catalog
-from alert_scanner.domain import Finding
-from alert_scanner.risk_rules import Assessment, Classifier, classify_with_reason
+from bezpieczna_strona import catalog
+from bezpieczna_strona.domain import Finding
+from bezpieczna_strona.risk_rules import Assessment, Classifier, classify_with_reason
 
 
 _MODE_LABELS = {
@@ -39,6 +39,11 @@ def format_options_pl(options: dict | None, *, mode: str | None = None) -> list[
     if isinstance(options, dict):
         if "ajax" in options:
             parts.append(f"Dynamiczne zakładki (AJAX): {'Tak' if options.get('ajax') else 'Nie'}")
+        clf = options.get("classifier")
+        if clf == "ml":
+            parts.append("Klasyfikator: Model ML (XAI)")
+        elif clf == "rules":
+            parts.append("Klasyfikator: Reguły")
         spider_min = options.get("spider_minutes")
         if spider_min:
             parts.append(f"Limit szukania podstron: {spider_min} min")

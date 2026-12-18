@@ -8,7 +8,7 @@ scanner-independent, so the mapping keeps working if the scanner changes.
 
 from __future__ import annotations
 from dataclasses import dataclass
-from alert_scanner.domain import Finding
+from bezpieczna_strona.domain import Finding
 
 
 def categorize(finding: Finding) -> Category:
@@ -42,12 +42,17 @@ CATEGORIES: tuple[Category, ...] = (
         title="Ktoś może włamać się do Twojej bazy danych",
         owasp="A03:2021 Injection",
         cwes=frozenset({89, 90, 78, 94, 611, 643, 917, 943, 1336}),
-        alert_rules=frozenset({"40018", "40019", "40020", "40021", "40022", "40024", "40027",
-                           "40033", "90018", "90019", "90020", "90021", "90023", "90035", "90036"}),
-        # Generic SQLi, OS command, server-side code, XXE and SSTI (fast release rules;
-        # slow DB-specific time-based SQLi rules run in full mode).
+        alert_rules=frozenset({
+            "40018", "40019", "40020", "40021", "40022", "40024", "40027",
+            "40033", "90017", "90018", "90019", "90020", "90021", "90023",
+            "90035", "90036", "40003", "40009", "40043", "40045", "20018",
+        }),
+        # Thorough injection coverage: SQLi (generic + DB-specific), NoSQLi, OS cmd,
+        # server-side code, XXE, SSTI, XSLT, CRLF, SSI, Log4Shell, Spring4Shell, RCE.
         active_rules=frozenset({
-            "40018", "90019", "90020", "90023", "90035", "90036",
+            "40018", "40019", "40020", "40021", "40022", "40027",
+            "40033", "90017", "90019", "90020", "90021", "90023",
+            "90035", "90036", "40003", "40009", "40043", "40045", "20018",
         }),
     ),
     Category(
@@ -64,10 +69,11 @@ CATEGORIES: tuple[Category, ...] = (
         owasp="A01:2021 Broken Access Control",
         cwes=frozenset({22, 23, 36, 98, 527, 528, 530, 538, 548}),
         alert_rules=frozenset({
-            "0", "6", "7", "40032", "40034", "40035", "40042", "10045", "10095", "10099",
-            "INZ-002", "INZ-003", "INZ-007",
+            "0", "6", "7", "20017", "40008", "40032", "40034", "40035", "40042",
+            "10045", "10095", "10099",
+            "INZ-002", "INZ-003", "INZ-007", "INZ-016", "INZ-017", "INZ-022", "INZ-023",
         }),
-        active_rules=frozenset({"0", "6", "7", "40032", "40034", "40035", "40042"}),
+        active_rules=frozenset({"0", "6", "7", "20017", "40008", "40032", "40034", "40035", "40042"}),
     ),
     Category(
         key="redirect",
@@ -75,7 +81,7 @@ CATEGORIES: tuple[Category, ...] = (
         owasp="A01:2021 Broken Access Control",
         cwes=frozenset({601, 918}),
         alert_rules=frozenset({"20019", "10028", "40046", "90034"}),
-        active_rules=frozenset({"20019"}),
+        active_rules=frozenset({"20019", "40046", "90034"}),
     ),
     Category(
         key="clickjacking",
@@ -96,21 +102,22 @@ CATEGORIES: tuple[Category, ...] = (
         title="Inna strona może działać w imieniu Twoich odwiedzających",
         owasp="A01:2021 Broken Access Control",
         cwes=frozenset({352, 942, 264, 346}),
-        alert_rules=frozenset({"10098", "40040", "10202", "20012", "INZ-008"}),
+        alert_rules=frozenset({"10098", "40040", "10202", "20012", "20014", "INZ-008"}),
+        active_rules=frozenset({"20012", "20014", "40040"}),
     ),
     Category(
         key="outdated",
         title="Strona używa przestarzałych składników ze znanymi lukami",
         owasp="A06:2021 Vulnerable and Outdated Components",
         cwes=frozenset({1395, 1104, 937, 1035}),
-        alert_rules=frozenset({"10003"}),
+        alert_rules=frozenset({"10003", "20020", "INZ-025"}),
     ),
     Category(
         key="headers",
         title="Zabezpieczenia przeglądarki nie są włączone",
         owasp="A05:2021 Security Misconfiguration",
         cwes=frozenset({693, 16}),
-        alert_rules=frozenset({"10038", "10055", "10021", "10063", "90004", "INZ-009", "INZ-011"}),
+        alert_rules=frozenset({"10038", "10055", "10021", "10063", "90004", "INZ-009", "INZ-011", "INZ-019"}),
     ),
     Category(
         key="info_leak",
@@ -120,6 +127,7 @@ CATEGORIES: tuple[Category, ...] = (
         alert_rules=frozenset({
             "10036", "10037", "10096", "10027", "10023", "90022", "10024", "10062", "2",
             "INZ-001", "INZ-004", "INZ-005", "INZ-006", "INZ-010", "INZ-012", "INZ-015",
+            "INZ-018", "INZ-020", "INZ-024",
         }),
     ),
     Category(
@@ -134,7 +142,7 @@ CATEGORIES: tuple[Category, ...] = (
         title="Ruch do strony nie jest w pełni szyfrowany",
         owasp="A02:2021 Cryptographic Failures",
         cwes=frozenset({311, 319, 326, 523}),
-        alert_rules=frozenset({"10035", "10040", "10047", "INZ-013"}),
+        alert_rules=frozenset({"10035", "10040", "10047", "INZ-013", "INZ-021"}),
     ),
 )
 

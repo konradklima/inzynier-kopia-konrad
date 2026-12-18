@@ -2,12 +2,12 @@
 
 from pathlib import Path
 import pytest
-from alert_scanner.cli import main as scanner_main
-from alert_scanner.domain import Verdict
-from alert_scanner.ml import dataset
-from alert_scanner.ml.cli import main as ml_main
-from alert_scanner.ml.features import STATIC_EXTENSIONS
-from alert_scanner.risk_rules import classify
+from bezpieczna_strona.cli import main as scanner_main
+from bezpieczna_strona.domain import Verdict
+from bezpieczna_strona.ml import dataset
+from bezpieczna_strona.ml.cli import main as ml_main
+from bezpieczna_strona.ml.features import STATIC_EXTENSIONS
+from bezpieczna_strona.risk_rules import classify
 from test_ml_dataset import fill_labels
 
 pytest.importorskip("sklearn")
@@ -35,7 +35,7 @@ def labels_dir(tmp_path):
 
 
 def test_model_beats_the_rules_on_a_pattern_the_rules_cannot_see(labels_dir, capsys):
-    from alert_scanner.ml import model
+    from bezpieczna_strona.ml import model
 
     labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(labels_dir))
     evaluation = model.evaluate(labeled)
@@ -46,7 +46,7 @@ def test_model_beats_the_rules_on_a_pattern_the_rules_cannot_see(labels_dir, cap
 
 
 def test_final_test_app_stays_out_of_model_choice(labels_dir):
-    from alert_scanner.ml import model
+    from bezpieczna_strona.ml import model
 
     labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(labels_dir))
     evaluation = model.evaluate(labeled, test_apps=frozenset({"webgoat"}))
@@ -58,7 +58,7 @@ def test_final_test_app_stays_out_of_model_choice(labels_dir):
 
 
 def test_the_tree_explains_its_verdict(labels_dir):
-    from alert_scanner.ml import model
+    from bezpieczna_strona.ml import model
 
     labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(labels_dir))
     classifier = model.train(labeled)
@@ -69,8 +69,8 @@ def test_the_tree_explains_its_verdict(labels_dir):
 
 
 def test_an_alert_type_the_model_never_saw_is_left_to_the_rules(labels_dir):
-    from alert_scanner.domain import Confidence, Finding, Location, Severity
-    from alert_scanner.ml import model
+    from bezpieczna_strona.domain import Confidence, Finding, Location, Severity
+    from bezpieczna_strona.ml import model
 
     labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(labels_dir))
     classifier = model.train(labeled)
@@ -111,3 +111,84 @@ def test_train_then_classify_a_report_with_the_model(labels_dir, tmp_path, capsy
     assert exit_code == 0
     assert "Klasyfikator: wytrenowany model" in output
     assert "Do naprawienia:" in output
+
+
+def test_explain_finding_returns_polish_xai_and_rules_fallback(labels_dir):
+    from bezpieczna_strona.domain import Confidence, Finding, Location, Severity
+    from bezpieczna_strona.ml import model
+
+    labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(labels_dir))
+    classifier = model.train(labeled)
+    seen = next(i.sample.finding for i in labeled if i.sample.path.endswith(".css"))
+    xai = classifier.explain_finding(seen)
+
+    assert xai["used_model"] is True
+    assert isinstance(xai["confidence_pct"], int)
+    assert xai["reasons_pl"]
+    assert "Drzewo decyzyjne (ML)" in xai["summary_pl"]
+
+    unseen = Finding("99999", "Backup File Disclosure", Severity.MEDIUM, Confidence.MEDIUM,
+                     Location("http://t/passwords/wp-config.bak"))
+    fallback = classifier.explain_finding(unseen)
+    assert fallback["used_model"] is False
+    assert fallback["source"] == "rules_fallback"
+    assert fallback["agrees_with_rules"] is True
+
+
+def test_high_severity_safety_guard_never_suppresses_to_noise(labels_dir):
+    from bezpieczna_strona.domain import Confidence, Finding, Location, Severity
+    from bezpieczna_strona.ml import model
+
+    classifier = model.MlClassifier.load("models/classifier.joblib")
+    high_on_txt = Finding(
+        "20020",
+        "PHP Version with Known Vulnerabilities",
+        Severity.HIGH,
+        Confidence.LOW,
+        Location("http://example.test/.well-known/security.txt"),
+        cwe_id=1395,
+    )
+    assert classifier.classify(high_on_txt) == Verdict.REAL
+    xai = classifier.explain_finding(high_on_txt)
+    assert xai["verdict_key"] == "real"
+    assert xai["source"] == "ml_safety_guard" or xai["verdict_key"] == "real"
+
+    # Active-attack finding on static file must be REAL natively (is_header_on_non_page ignores active attacks)
+    from bezpieczna_strona.domain import Instance
+    med_attack = Finding(
+        "10038",
+        "Content Security Policy (CSP) Header Not Set",
+        Severity.MEDIUM,
+        Confidence.MEDIUM,
+        Location("http://example.test/main.js"),
+        cwe_id=693,
+        attack="' OR 1=1--",
+        instances=(Instance(Location("http://example.test/main.js"), attack="' OR 1=1--"),),
+    )
+    assert classifier.classify(med_attack) == Verdict.REAL
+    assert classifier.explain_finding(med_attack)["verdict_key"] == "real"
+
+    # Active-attack safety guard: MEDIUM in category=other (tree predicts NOISE) must still be rescued to REAL
+    other_attack = Finding(
+        "10051",
+        "Relative Path Confusion",
+        Severity.MEDIUM,
+        Confidence.MEDIUM,
+        Location("http://example.test/login.php"),
+        cwe_id=20,
+        attack="../probe",
+        instances=(Instance(Location("http://example.test/login.php"), attack="../probe"),),
+    )
+    assert classifier.classify(other_attack) == Verdict.REAL
+    xai_atk = classifier.explain_finding(other_attack)
+    assert xai_atk["source"] == "ml_safety_guard"
+    assert "Ochrona wykrywania" in xai_atk["summary_pl"]
+
+
+def test_train_production_covers_all_four_apps_and_38_rules():
+    from bezpieczna_strona.ml import model
+
+    labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(Path(__file__).parent.parent / "data/labels"))
+    clf = model.train_production(labeled)
+    assert len(labeled) >= 328
+    assert len(clf.known_rules) >= 38
