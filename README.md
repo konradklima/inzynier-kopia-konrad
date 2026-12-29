@@ -95,9 +95,11 @@ Zapora strony potrafi po kilku atakach zablokować skaner i na każdy adres odpo
 
 Agent nie używa modelu językowego. Wysyła tylko żądania GET do adresów, które skaner już zaatakował, więc nie sprawdza formularzy POST ani skryptów zapisanych na stronie. W szybkim przeglądzie nie ma czego powtarzać, bo ten tryb nie wysyła ataków.
 
-## Adres strony
+## Adres strony i liczba podstron
 
 Adres `firma.pl` zwykle przenosi na `https://www.firma.pl`, a dla ZAP-a to już inna strona. Dlatego program najpierw otwiera wpisany adres i skanuje ten, na którym strona naprawdę działa. Historia zostaje pod adresem wpisanym. Gdy adres przenosi do innej domeny, np. `firma.com`, skan się nie zaczyna i panel podaje właściwy adres.
+
+Pulpit pokazuje, ile linków znalazł skaner, razem z plikami i adresami innych stron. Przy dużej stronie szukanie kończy się na limicie czasu i panel to mówi, a limit zmienia się w Ustawieniach. Podstron na mapie jest mniej, bo są tam tylko te z ostrzeżeniami, a dla problemu całej strony ZAP podaje najwyżej 5 przykładów.
 
 ## Model ML
 

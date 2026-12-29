@@ -101,6 +101,10 @@ class ScanRequest:
         return self.attack_minutes or self.limits.attacks
 
     @property
+    def crawl_limit(self) -> int:
+        return self.spider_minutes or self.limits.spider
+
+    @property
     def rule_limit(self) -> int:
         """Minutes for one rule. A longer scan gives every rule more time, not only more rules a chance."""
         if self.only_rules:
@@ -164,7 +168,7 @@ def _crawl_jobs(request: ScanRequest, sections: list[str]) -> list[dict]:
     depth = request.depth or DEFAULT_SECTION_DEPTH if sections else _WHOLE_SITE_DEPTH
     spider = {
         "context": "target",
-        "maxDuration": max(1, (request.spider_minutes or request.limits.spider) // len(starts)),
+        "maxDuration": max(1, request.crawl_limit // len(starts)),
         "maxDepth": depth,
         "maxChildren": 0,
         "threadCount": 4,

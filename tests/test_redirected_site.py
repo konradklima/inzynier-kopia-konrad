@@ -13,7 +13,7 @@ from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Se
 from bezpieczna_strona.http_client import HttpResponse, fetch, plain_address
 from bezpieczna_strona.scan_job import ScanJob, recheck_request
 from bezpieczna_strona.scan_view import scan_to_json
-from bezpieczna_strona.scanner import ScanRun
+from bezpieczna_strona.scanner import ScanRun, _Progress
 from bezpieczna_strona.storage import Storage
 
 TYPED, REAL = "http://firma.pl", "https://www.firma.pl"
@@ -48,7 +48,7 @@ def _scan(tmp_path, monkeypatch, final):
         alert = {"pluginid": "10020", "alert": "Missing Anti-clickjacking Header", "riskcode": "2", "confidence": "2",
                  "instances": [{"uri": f"{final}/oferta", "method": "GET", "param": "x-frame-options"}]}
         report_path.write_text(json.dumps({"site": [{"@name": final, "alerts": [alert]}]}))
-        return ScanRun()
+        return ScanRun(addresses=53)
 
     monkeypatch.setattr(scan_job, "run_zap_scan", fake_zap)
     job = ScanJob(str(tmp_path / "test.db"), tmp_path)
@@ -64,6 +64,7 @@ def test_scanner_gets_the_address_where_the_site_really_is(tmp_path, monkeypatch
     with Storage(tmp_path / "test.db") as db:
         scan = scan_to_json(db, state["scan_id"])
     assert scan["target"] == TYPED  # the history of the site stays under the address the user knows
+    assert scan["options"]["addresses"] == 53
     assert "/oferta" in {page["path"] for page in scan["pages"]["list"]}
 
 
@@ -135,3 +136,20 @@ def test_recheck_opens_the_page_with_the_problem():
     assert recheck_request(TYPED, "baseline", problem).known_paths == ["/oferta?strona=2"]
     domain = replace(problem, location=Location("dns:firma.pl", "GET", ""), instances=())
     assert recheck_request(TYPED, "baseline", domain).known_paths == []
+
+
+def test_addresses_found_by_the_browser_are_not_counted_twice():
+    progress = _Progress(lambda text: None, 0, 60)
+    for line in ("Job spider found 40 URLs", "Job spider found 13 URLs", "Job spiderAjax found 31 URLs"):
+        progress.on_line(line)
+    assert (progress.addresses, progress.crawl_cut) == (53, False)
+
+
+def test_large_site_is_counted_and_marked_as_not_fully_opened():
+    """ZAP writes a separator in large numbers. Once it was read as no pages at all."""
+    statuses = []
+    progress = _Progress(statuses.append, 0, 60)
+    for line in ("Job spider terminated", "Job spider found 11,383 URLs"):
+        progress.on_line(line)
+    assert (progress.addresses, progress.crawl_cut) == (11383, True)
+    assert statuses == ["Szukanie podstron, znalezione linki: 11383…"]

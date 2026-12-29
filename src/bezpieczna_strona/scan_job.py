@@ -190,12 +190,15 @@ class ScanJob:
             "spider_minutes": request.spider_minutes,
             "max_scan_minutes": request.attack_minutes,
             "classifier": "ml" if classifier else "rules",
+            "addresses": run.addresses,
         }
         if request.sections:
             options["sections"] = [urlsplit(section).path or "/" for section in request.sections]
             options["depth"] = request.depth
         if run.outages:
             options["outages"] = run.outages
+        if run.crawl_cut:
+            options["crawl_cut"] = request.crawl_limit
         if run.out_of_time:
             options["out_of_time"] = request.attack_limit
         if run.refused_pct >= _WORTH_SAYING_PCT and _is_open(site):

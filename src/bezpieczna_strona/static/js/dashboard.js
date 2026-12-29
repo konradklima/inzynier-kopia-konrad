@@ -53,7 +53,8 @@ function scanFactsHtml(){
     ["Rodzaj",esc(modeLabel(current.mode))||"wczytany z raportu"],
     ["Data",esc(fmtRelative(current.created_at))],
     ["Czas trwania",current.duration_sec?fmtElapsed(current.duration_sec):""],
-    ["Podstrony",current.pages.list.length||""],
+    ["Znalezione linki",current.options&&current.options.addresses?fmtNumber(current.options.addresses):""],
+    ["Podstrony z ostrzeżeniami",current.pages.list.length||""],
   ]);
 }
 /* Podsumowanie skanu: poziom ochrony, a pod nim liczby, które otwierają swoje listy */
@@ -77,6 +78,12 @@ function levelHtml(){
     </div>
   </section>`;
 }
+/* Od wersji 2.17 ZAP podaje najwyżej 5 przykładów problemu, który dotyczy całej strony. */
+function mapNote(){
+  const {addresses:found,crawl_cut:cut}=current.options||{};
+  const time=cut?` W ${cut} ${plural(cut,"minutę","minuty","minut")} nie zdążył otworzyć wszystkich, więc na mapie może brakować podstron. Dłuższe szukanie włączysz w Ustawieniach.`:"";
+  return `${found?`Skaner znalazł ${fmtNumber(found)} ${plural(found,"link","linki","linków")}, razem z plikami i adresami innych stron.${time} `:""}Mapa pokazuje podstrony z ostrzeżeniami, a przy problemie całej strony tylko kilka przykładów.`;
+}
 function renderDash(v){
   const legend=TIERS.map((t,k)=>`<span class="sev-key"><i class="sev ${t}"></i>${["Pilne","Ważne","Mniej ważne"][k]}</span>`).join("");
   v.innerHTML=splitHtml(
@@ -85,6 +92,7 @@ function renderDash(v){
     <section class="sec">${planHtml()}</section>
     ${current.pages.list.length?`<section class="sec">
       <div class="sec-head"><h2>Mapa strony</h2><span class="sev-keys">${legend}<span class="sev-key"><i class="sev rest"></i>Bez problemów</span></span></div>
+      <p class="sec-lead">${mapNote()}</p>
       ${pageMapHtml()}
     </section>`:""}
     ${profileHtml(current.profile)}`,

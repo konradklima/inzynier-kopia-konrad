@@ -31,7 +31,7 @@ _MAX_FINDINGS = 5000
 _DNS_NAME = re.compile(rf"{DNS_URI}[a-z0-9.-]+")
 _MAX_STEPS = 10
 _MODES = ("baseline", "focused", "full")
-_NUMBERS = ("spider_minutes", "max_scan_minutes", "depth", "outages", "out_of_time", "refused_pct")
+_NUMBERS = ("spider_minutes", "max_scan_minutes", "depth", "outages", "out_of_time", "refused_pct", "addresses", "crawl_cut")
 
 
 class InvalidScanPdf(ValueError):

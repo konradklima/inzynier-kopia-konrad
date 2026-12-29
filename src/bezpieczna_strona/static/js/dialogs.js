@@ -79,7 +79,12 @@ function refusedBanner(){
   if(!pct)return "";
   return `<div class="older-scan">${ICONS.shield}<span>Zapora strony blokowała skaner przez około ${pct}% czasu. Dobrze, że działa, ale skan mógł przez to nie zauważyć części problemów. Administrator strony może na czas skanu dodać Twój adres IP do wyjątków.</span></div>`;
 }
-const scanBanners=()=>olderScanBanner()+untestedBanner()+outagesBanner()+refusedBanner()+outOfTimeBanner();
+/* Bez podstron wynik wygląda dobrze tylko dlatego, że skaner prawie niczego nie obejrzał. */
+function noPagesBanner(){
+  if(!current||!current.options||current.options.addresses!==0)return "";
+  return `<div class="older-scan">${ICONS.alert}<span>Skaner nie znalazł podstron. Sprawdził tylko stronę główną i kilka typowych adresów, więc na reszcie strony mogą być inne problemy.</span></div>`;
+}
+const scanBanners=()=>olderScanBanner()+noPagesBanner()+untestedBanner()+outagesBanner()+refusedBanner()+outOfTimeBanner();
 
 let onModalClosed=null;
 /* `onClick` dostaje kliknięcia w oknie. Zamykanie (tło, Esc, [data-close]) jest wspólne dla wszystkich okien. */
