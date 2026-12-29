@@ -1,0 +1,155 @@
+:root{
+  --shell:#eef0ef;
+  --sidebar:#e4e8e6;
+  --card:#f8f9f8;
+  --soft:#e6eae8;
+  --hover:#dce2df;
+  --input:#f8f9f8;
+  --btn:#f5f7f6;
+  --knob:#f8f9f8;
+  --btn-hover:#e8ecea;
+  --line:#d0d7d3;
+  --line-strong:#b1bcb6;
+  --fg:#1c2220;
+  --muted:#57635e;
+  --muted-strong:#3d4743;
+  --neutral:#57635e;
+  --accent:#19703a;
+  --accent-fill:#1f7f3e;
+  --accent-fill-hover:#1a6d35;
+  --accent-soft:#d8eadd;
+  --accent-line:#a3cfb0;
+  --red:#cf2f36;
+  --red-text:#a9222a;
+  --red-bg:#f6e2e1;
+  --red-line:#e2b1af;
+  --orange:#c46f10;
+  --orange-text:#85480a;
+  --orange-bg:#f5e8d5;
+  --orange-line:#dcbb88;
+  --green:#23894a;
+  --green-text:#176834;
+  --green-bg:#dbece0;
+  --green-line:#a6d0b2;
+  --sev-high:#cb3037;
+  --sev-medium:#cc7414;
+  --sev-low:#76827d;
+  --bar:#c2cbc6;
+  --tint:rgba(75,95,86,.13);
+  --added:rgba(35,137,74,.12);
+  --code:#e9edeb;
+  --pop-shadow:0 8px 28px rgba(20,32,26,.16);
+  --overlay:rgba(20,30,25,.42);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --shell:#0d0f0e;
+  --sidebar:#070808;
+  --card:#131615;
+  --soft:#171b19;
+  --hover:#1f2422;
+  --input:#090a0a;
+  --btn:#1b1f1d;
+  --knob:#7c8782;
+  --btn-hover:#262b29;
+  --line:#262b29;
+  --line-strong:#3b423f;
+  --fg:#e8edea;
+  --muted:#8b9691;
+  --muted-strong:#b9c3be;
+  --neutral:#5f6b66;
+  --accent:#4cc268;
+  --accent-fill:#23803a;
+  --accent-fill-hover:#26873e;
+  --accent-soft:#11241a;
+  --accent-line:#24502f;
+  --red:#e5534b;
+  --red-text:#ff8a80;
+  --red-bg:#2a1616;
+  --red-line:#5b2927;
+  --orange:#d9822b;
+  --orange-text:#eeb066;
+  --orange-bg:#281d10;
+  --orange-line:#574019;
+  --green:#34a853;
+  --green-text:#6fd48a;
+  --green-bg:#112419;
+  --green-line:#24502f;
+  --sev-high:#e0484a;
+  --sev-medium:#d9822b;
+  --sev-low:#7a8580;
+  --bar:#39403d;
+  --tint:rgba(125,145,136,.2);
+  --added:rgba(46,160,67,.13);
+  --code:#090a0a;
+  --pop-shadow:0 8px 28px rgba(0,0,0,.65);
+  --overlay:rgba(0,0,0,.66);
+}
+
+*{box-sizing:border-box}
+button,input,select,textarea{font-family:inherit;font-size:inherit;line-height:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html,body{height:100%}
+body{
+  margin:0;overflow:hidden;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color:var(--fg);background:var(--shell);
+  -webkit-font-smoothing:antialiased;
+}
+code,.mono{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+
+/* Przyciski */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:32px;padding:4px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.14);
+  background:var(--accent-fill);color:#fff;font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap;text-decoration:none;
+  transition:background .12s,border-color .12s;
+}
+.btn svg{width:16px;height:16px;flex:none}
+.btn:hover:not(:disabled){background:var(--accent-fill-hover)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.danger{background:#b62d31}
+.btn.danger:hover{background:#9c2428}
+.btn.ghost{background:var(--btn);color:var(--fg);border-color:var(--line-strong)}
+.btn.ghost svg{color:var(--muted)}
+.btn.ghost:hover:not(:disabled){background:var(--btn-hover)}
+.btn.sm{min-height:28px;padding:2px 9px;font-size:12px}
+.btn.sm svg{width:14px;height:14px}
+.caret{width:0;height:0;margin-left:1px;border:4px solid transparent;border-top-color:currentColor;border-bottom-width:0;opacity:.75}
+.btn.quiet{border-color:transparent;background:none;color:var(--muted-strong)}
+.btn.quiet:hover{background:var(--hover);color:var(--fg)}
+.btn.del{background:var(--btn);color:var(--red-text);border-color:var(--line-strong)}
+.btn.del:hover{background:#b62d31;border-color:#b62d31;color:#fff}
+.icon-btn{
+  width:28px;height:28px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);
+  font-size:18px;line-height:1;cursor:pointer;transition:background .12s,color .12s;
+}
+.icon-btn:hover:not(:disabled),.icon-btn[aria-expanded="true"]{background:var(--hover);color:var(--fg)}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.icon-btn svg{width:16px;height:16px}
+.link-btn{border:0;background:none;padding:0;color:var(--accent);font-weight:550;cursor:pointer;text-align:left;text-decoration:none}
+.link-btn:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* Komunikat w rogu ekranu: kolorowe pole z ikoną mówi, czy się udało */
+.msg{
+  position:fixed;right:16px;bottom:44px;z-index:9999;display:flex;width:max-content;max-width:min(400px,calc(100vw - 32px));border-radius:6px;overflow:hidden;
+  background:var(--card);color:var(--fg);border:1px solid var(--line-strong);box-shadow:var(--pop-shadow);font-size:13px;line-height:1.45;
+  opacity:0;transform:translateY(12px);pointer-events:none;visibility:hidden;transition:opacity .18s,transform .22s ease-out,visibility .18s;
+}
+.msg.show{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.msg-ico{flex:none;width:38px;display:grid;place-items:center;background:var(--neutral);color:#fff}
+.msg-ico svg{display:block;width:17px;height:17px}
+.msg.ok .msg-ico{background:var(--accent-fill)}
+.msg.err .msg-ico{background:#b62d31}
+.msg-body{flex:1;min-width:0;padding:10px 4px 10px 13px;overflow-wrap:break-word}
+.msg.loading .msg-body{display:flex;align-items:center;gap:10px}
+.msg-title{display:block;font-weight:600}
+.msg-title + span{display:block;color:var(--muted-strong)}
+.msg-title ~ .link-btn{margin-top:4px}
+.msg-close{align-self:flex-start;flex:none;width:26px;height:26px;margin:7px 7px 0 0;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);font-size:16px;line-height:1;cursor:pointer}
+.msg-close:hover{background:var(--hover);color:var(--fg)}
+.spin{
+  display:inline-block;width:16px;height:16px;flex:none;border-radius:50%;
+  border:2px solid var(--accent-line);border-top-color:var(--accent);animation:spin .85s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}

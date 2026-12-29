@@ -1,0 +1,86 @@
+/* Pola wyboru, przełączniki, zakładki i rozwijane listy */
+.set-select{
+  appearance:none;min-height:32px;max-width:100%;padding:4px 30px 4px 12px;border:1px solid var(--line-strong);border-radius:6px;
+  background:var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%237d8984'%3E%3Cpath d='M6.500 9.500h11L12 15z'/%3E%3C/svg%3E") no-repeat right 8px center/16px;
+  font-size:14px;font-weight:500;color:var(--fg);cursor:pointer;transition:background-color .12s;
+}
+.set-select:hover{background-color:var(--btn-hover)}
+.set-select.plain{field-sizing:content;min-height:28px;padding:2px 24px 2px 8px;border-color:transparent;background-color:transparent;background-position:right 4px center;color:var(--muted);font-weight:400}
+.set-select.plain:hover,.set-select.plain[aria-expanded="true"]{background-color:var(--hover);color:var(--fg)}
+.menu{
+  position:fixed;z-index:10050;max-height:min(420px,calc(100vh - 24px));overflow-y:auto;padding:6px;border-radius:10px;
+  background:var(--card);border:1px solid var(--line-strong);box-shadow:var(--pop-shadow);animation:menuIn .12s ease-out;
+}
+@keyframes menuIn{from{opacity:0;transform:translateY(-4px)}}
+.menu button{
+  display:flex;gap:9px;width:100%;padding:6px 14px 6px 8px;border:0;border-radius:6px;background:none;color:var(--fg);
+  font-size:14px;line-height:20px;text-align:left;cursor:pointer;outline:none;
+}
+.menu button:focus{background:var(--hover)}
+.menu [aria-selected="true"]{font-weight:600}
+.menu small{display:block;font-size:12px;line-height:18px;font-weight:400;color:var(--muted)}
+.menu-ico{width:16px;flex:none;color:var(--muted)}
+.menu-ico svg{display:block;width:15px;height:15px;margin-top:2px}
+[role="listbox"] .menu-ico{color:var(--accent)}
+.menu .danger,.menu .danger .menu-ico{color:var(--red-text)}
+.menu .danger:focus{background:var(--red-bg)}
+
+.check-line{display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:13.5px}
+.check-line > span{min-width:0;overflow-wrap:break-word}
+.check-detail{display:block;font-size:12.5px;color:var(--muted)}
+.check-line input,.scope-item input{
+  appearance:none;display:grid;place-items:center;width:16px;height:16px;margin:2px 0 0;flex:none;border:1px solid var(--line-strong);border-radius:4px;
+  background:var(--input);cursor:pointer;transition:background .12s,border-color .12s;
+}
+.check-line:hover input,.scope-item:hover input{border-color:var(--muted)}
+.check-line input::before,.scope-item input::before{
+  content:"";width:10px;height:10px;background:#fff;clip-path:polygon(15% 46%,3% 60%,40% 94%,98% 22%,84% 9%,39% 67%);transform:scale(0);transition:transform .14s ease-out;
+}
+.check-line input:checked,.scope-item input:checked{background:var(--accent-fill)!important;border-color:var(--accent-fill)!important}
+.check-line input:checked::before,.scope-item input:checked::before{transform:none}
+
+.switch{position:relative;display:inline-block;width:42px;height:22px;flex:none;cursor:pointer}
+label.switch{margin-left:34px}
+label.switch::before{content:"Wył.";position:absolute;right:calc(100% + 9px);line-height:22px;font-size:12.5px;color:var(--muted)}
+label.switch:has(input:checked)::before{content:"Wł.";color:var(--fg)}
+.switch input,.lab-protect input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;border-radius:6px;border:1px solid var(--line-strong);background:var(--hover);transition:background .16s,border-color .16s}
+.switch span::after{
+  content:"";box-sizing:border-box;position:absolute;top:-1px;left:-1px;width:22px;height:22px;border-radius:6px;background:var(--knob);border:1px solid var(--line-strong);transition:transform .16s ease-out,border-color .16s;
+}
+.switch input:checked + span{background:var(--accent-fill);border-color:var(--accent-fill)}
+.switch input:checked + span::after{transform:translateX(20px);background:#fff;border-color:var(--accent-fill)}
+.switch input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+
+.seg{display:inline-flex;max-width:100%;border-radius:6px;background:var(--hover)}
+.seg button{
+  position:relative;isolation:isolate;min-height:30px;padding:3px 13px;border:1px solid transparent;border-radius:6px;background:none;color:var(--muted-strong);
+  font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:color .12s;
+}
+.seg button:hover{color:var(--fg)}
+.seg button.on{color:var(--fg);font-weight:600}
+.seg button.on::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:6px;background:var(--card);border:1px solid var(--line-strong)}
+
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs button{position:relative;padding:5px 8px;margin-bottom:8px;border:0;border-radius:6px;background:none;color:var(--fg);white-space:nowrap;cursor:pointer;transition:background .12s}
+.tabs button:hover{background:var(--hover)}
+.tabs button.on{font-weight:600}
+.tabs button.on::before{content:"";position:absolute;left:0;right:0;bottom:-8px;height:2px;background:var(--accent)}
+.counter{display:inline-block;min-width:20px;padding:0 6px;border-radius:20px;background:var(--tint);color:var(--fg);font-size:12px;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+.badge{
+  display:inline-block;padding:0 7px;border-radius:20px;border:1px solid var(--line-strong);font-size:12px;font-weight:600;line-height:18px;white-space:nowrap;flex:none;color:var(--muted);
+}
+.badge.high{border-color:var(--red-line);background:var(--red-bg);color:var(--red-text)}
+.badge.medium{border-color:var(--orange-line);background:var(--orange-bg);color:var(--orange-text)}
+.badge.ok{border-color:var(--green-line);background:var(--green-bg);color:var(--green-text)}
+.box,.list{border:1px solid var(--line-strong);border-radius:6px;background:var(--card);overflow:clip}
+.box-head{padding:12px 16px;background:var(--soft);border-bottom:1px solid var(--line-strong);color:var(--muted-strong)}
+kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border:1px solid var(--line-strong);border-radius:6px;font:11px/1 var(--mono);color:var(--muted)}
+
+/* Pusta lista: ikona, zdanie i co dalej */
+.blank{display:grid;justify-items:center;gap:4px;padding:34px 24px;text-align:center;color:var(--muted-strong)}
+.blank > svg{width:24px;height:24px;margin-bottom:8px;color:var(--muted)}
+.blank b{font-size:18px;font-weight:600;line-height:1.4;color:var(--fg)}
+.blank p{margin:0;max-width:440px}
+.blank .btn{margin-top:14px}
+.blank .done-mark{margin-bottom:8px}

@@ -5,9 +5,10 @@ The rest of the code works only with this model, never with the scanner format.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass, replace
-from enum import IntEnum
-from urllib.parse import urlsplit
+from enum import IntEnum, StrEnum
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class Finding:
     repeat the first instance, for the summary views.
     `verdict` and `rank` stay None until risk_rules.assess() runs. `rank` is the place
     on the list (1 = fix first) and stays None for filtered findings.
+    `check` is what the verifying agent found out, None when it had nothing to repeat.
     """
 
     rule_id: str
@@ -37,6 +39,7 @@ class Finding:
     instances: tuple[Instance, ...] = ()
     verdict: Verdict | None = None
     rank: int | None = None
+    check: Check | None = None
 
     def with_assessment(self, verdict: Verdict, rank: int | None) -> Finding:
         return replace(self, verdict=verdict, rank=rank)
@@ -71,6 +74,33 @@ class Location:
         if parts.fragment.startswith("/"):
             path = path.rstrip("/") + "/#" + parts.fragment.split("?")[0]
         return f"{path} [{self.param}]" if self.param else path
+
+
+class CheckResult(StrEnum):
+    CONFIRMED = "confirmed"
+    REFUTED = "refuted"
+    UNCERTAIN = "uncertain"
+
+
+@dataclass(frozen=True, slots=True)
+class CheckStep:
+    """One request of the verifying agent. The texts for `kind` and `seen` are in verifying_agent.py."""
+
+    kind: str
+    sent: str
+    status: int
+    seen: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Check:
+    """The verifying agent's result, with the steps from the place that decided."""
+
+    result: CheckResult
+    reason: str
+    steps: tuple[CheckStep, ...] = ()
+    places: int = 1
+    refuted_places: int = 0
 
 
 class Severity(IntEnum):
@@ -122,3 +152,32 @@ class Verdict(IntEnum):
     @property
     def pl(self) -> str:
         return {0: "realne", 1: "szum", 2: "fałszywy alarm"}[int(self)]
+
+
+def attacked_segment(segments: list[str], attack: str) -> int | None:
+    """Which part of the path holds the attack. The attack may be a copy of another part: /security.txt/security.txt"""
+    found = [index for index, segment in enumerate(segments) if segment == attack]
+    if not found:
+        return None
+    # A file name belongs at the end, so the copy is the earlier one.
+    is_file_name = "." in attack.strip(".")
+    return found[0] if is_file_name else found[-1]
+
+
+def location_before_attack(place: Instance | Finding) -> Location:
+    """ZAP reports the address it attacked, like /rest'/admin or /search?q='. This is the page it started from."""
+    location, attack = place.location, place.attack
+    if not attack or not location.param:
+        return location
+    parts = urlsplit(location.uri)
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    if any(name == location.param and attack in value for name, value in query):
+        # The first value is not known, but "1" fits both a number and a text.
+        query = [(name, "1" if name == location.param and attack in value else value) for name, value in query]
+        return replace(location, uri=urlunsplit(parts._replace(query=urlencode(query))))
+    segments = parts.path.split("/")
+    index = attacked_segment([unquote(segment) for segment in segments], attack)
+    if index is not None:
+        segments[index] = quote(location.param)
+        return replace(location, uri=urlunsplit(parts._replace(path="/".join(segments))))
+    return location

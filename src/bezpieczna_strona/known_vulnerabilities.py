@@ -10,7 +10,9 @@ least one injection issue, not all 14 injection challenges.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass
+
 from bezpieczna_strona import catalog
 from bezpieczna_strona.risk_rules import Assessment
 

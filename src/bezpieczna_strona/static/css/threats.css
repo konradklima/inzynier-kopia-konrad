@@ -1,0 +1,99 @@
+/* Do naprawy */
+.search-field{position:relative;display:block;margin-bottom:12px}
+.search-field svg{position:absolute;left:11px;top:9px;width:16px;height:16px;color:var(--muted);pointer-events:none}
+.search-field input{padding-left:34px}
+.search-field input,.scope-search{width:100%;min-height:34px;padding-top:5px;padding-bottom:5px;border:1px solid var(--line-strong);border-radius:6px;background:var(--input);color:var(--fg);font-size:13.5px;outline:none}
+.scope-search{width:190px;min-height:28px;padding-left:10px}
+.search-field input:focus,.scope-search:focus,.url-row input[type=text]:focus,.lab-input:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);outline:none}
+.list-head{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;min-height:48px;padding:7px 8px 7px 16px}
+.list-head:has(+ .prog-track){border-bottom:0}
+.list-count{margin-right:auto;font-weight:600;color:var(--fg)}
+.state-tabs{display:flex;gap:16px;margin-right:auto}
+.state-tabs button{display:flex;align-items:center;gap:8px;padding:4px 0;border:0;background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
+.state-tabs button:hover{color:var(--fg)}
+.state-tabs button.on{color:var(--fg);font-weight:600}
+/* Kółko z kropką to problem do zrobienia, w kolorze jego wagi */
+.ring{width:16px;height:16px;flex:none;display:grid;place-items:center;border:2px solid var(--tone,var(--muted));border-radius:50%}
+.ring::after,.fix-check::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--tone)}
+.ring.high,.fix-check.high{--tone:var(--sev-high)}
+.ring.medium,.fix-check.medium{--tone:var(--sev-medium)}
+.ring.low,.fix-check.low{--tone:var(--sev-low)}
+.dot.tier.low{background:var(--sev-low)}
+.prog-track{height:2px;background:var(--line)}
+.prog-fill{height:100%;background:var(--green);transition:width .5s cubic-bezier(.3,.8,.3,1)}
+
+/* Grupa: jedna zmiana, waga albo podstrona */
+.group + .group{border-top:1px solid var(--line)}
+.group-row{display:flex;align-items:center;gap:4px;padding-right:12px;transition:background .12s}
+.group-row:hover{background:var(--soft)}
+.group-toggle{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:12px 8px 12px 14px;border:0;background:none;color:var(--fg);text-align:left;cursor:pointer}
+.group-toggle svg{width:15px;height:15px;flex:none;color:var(--muted);transition:transform .16s}
+.open .group-toggle svg{transform:rotate(90deg)}
+.group-toggle b{font-weight:600}
+.group-toggle .counter{margin-left:4px}
+.group-toggle small{margin-left:10px;font-size:12px;color:var(--muted)}
+.group-row .icon-btn{opacity:.75}
+.group-sev{width:56px;margin:0 6px 0 8px}
+.group-list{border-top:1px solid var(--line);background:var(--shell)}
+.group-list .row{padding-left:38px}
+
+.row{
+  display:flex;gap:10px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);
+  cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 41px;transition:background .12s;
+}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--soft)}
+@media(min-width:1101px){.row.on,.row.on:hover{background:var(--soft);box-shadow:inset 3px 0 var(--accent)}}
+.row.static{cursor:default}
+.row.static:hover{background:none}
+/* Kliknięte kółko zamienia się w ptaszek i problem przechodzi do naprawionych. */
+.fix-check{
+  position:relative;align-self:flex-start;width:18px;height:18px;margin-top:2px;flex:none;display:grid;place-items:center;padding:0;border-radius:50%;border:2px solid var(--tone);
+  background:none;color:transparent;cursor:pointer;transition:background .12s,border-color .12s,color .12s;
+}
+.fix-check > *,.fix-check::before{grid-area:1/1}
+.fix-check:hover{border-color:var(--green);color:var(--green)}
+.fix-check:is(:hover,.on)::before{display:none}
+.fix-check.on{background:var(--green);border-color:var(--green);color:#fff}
+.fix-check svg{width:11px;height:11px;stroke-width:3.2}
+.group-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.row + .group-head{border-top:0}
+.row .t{transition:opacity .2s}
+.row.fixed .t,.row.fixed .row-ico{opacity:.55}
+.row.fixed .t b{text-decoration:line-through}
+.row.just{animation:rowDone .7s ease-out}
+@keyframes rowDone{0%{background:var(--green-bg)}}
+.row-ico{flex:none;color:var(--muted-strong)}
+.row-ico svg{display:block;width:18px;height:18px}
+.row-ico.high{color:var(--sev-high)}
+.row-ico.medium{color:var(--sev-medium)}
+.row-ico.low{color:var(--sev-low)}
+.row-ico.ok{color:var(--green)}
+.row-sub b{font-weight:600}
+.hist-sev{width:150px;flex:none}
+.hist-when{display:grid;gap:3px;width:142px;flex:none;font-size:12px;color:var(--muted)}
+.hist-when span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.hist-when svg{width:15px;height:15px;flex:none}
+.row.checked{align-items:flex-start}
+.proven{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:12.5px;font-weight:550;color:var(--muted-strong)}
+.proven svg{width:14px;height:14px;color:var(--accent)}
+.hist-diff{font-weight:600}
+.hist-diff.up{color:var(--red-text)}
+.hist-diff.down{color:var(--green-text)}
+.row .t{flex:1;min-width:0}
+.row .t > b{margin-right:3px;font-size:15px;font-weight:600;line-height:1.45;overflow-wrap:break-word}
+.row .t > .badge{position:relative;top:-1px}
+.row-sub{display:block;margin-top:2px;font-size:12px;line-height:1.5;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub code{color:var(--muted-strong)}
+.older-scan{
+  display:flex;align-items:center;gap:11px;flex-wrap:wrap;padding:8px 12px;margin-bottom:14px;
+  border-radius:6px;background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text);font-size:13px;
+}
+.older-scan svg{width:17px;height:17px;flex:none}
+.older-scan .btn{margin-left:auto}
+.lead{margin:0 0 14px;max-width:720px;color:var(--muted-strong)}
+.empty{padding:36px 24px;text-align:center;color:var(--muted-strong)}
+.empty h2{margin:0 0 6px;font-size:18px;font-weight:700;color:var(--fg)}
+.empty p{margin:0 auto 18px;max-width:460px}
+.empty .scan-art{width:min(300px,100%);margin:0 auto 22px}
+.empty-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}

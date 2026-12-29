@@ -7,7 +7,9 @@ scanner-independent, so the mapping keeps working if the scanner changes.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass
+
 from bezpieczna_strona.domain import Finding
 
 
@@ -19,9 +21,19 @@ def categorize(finding: Finding) -> Category:
     return OTHER
 
 
+def problem_title(finding: Finding) -> str:
+    """The title of the category is too general where one category has many different problems."""
+    return _TITLE_BY_RULE.get(finding.rule_id) or categorize(finding).title
+
+
 def focused_scan_rules() -> list[str]:
     """All active-scan rules from the catalog, sorted numerically."""
     return sorted({rule for category in CATEGORIES for rule in category.active_rules}, key=int)
+
+
+def needs_attack(finding: Finding) -> bool:
+    """True when only a scan that sends attacks can find this problem again."""
+    return bool(finding.attack) or finding.rule_id in focused_scan_rules()
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,12 +153,33 @@ CATEGORIES: tuple[Category, ...] = (
         key="transport",
         title="Ruch do strony nie jest w pełni szyfrowany",
         owasp="A02:2021 Cryptographic Failures",
-        cwes=frozenset({311, 319, 326, 523}),
-        alert_rules=frozenset({"10035", "10040", "10047", "INZ-013", "INZ-021"}),
+        cwes=frozenset({295, 298, 311, 319, 326, 523}),
+        alert_rules=frozenset({"10035", "10040", "10047", "INZ-013", "INZ-021", "INZ-026"}),
+    ),
+    Category(
+        key="mail",
+        title="Ktoś może wysyłać e-maile w imieniu Twojej firmy",
+        owasp="A05:2021 Security Misconfiguration",
+        cwes=frozenset({290}),
+        alert_rules=frozenset({"INZ-027", "INZ-028", "INZ-029", "INZ-030", "INZ-031"}),
     ),
 )
 
 OTHER = Category(key="other", title="Inny problem z konfiguracją", owasp="-")
+
+_TITLE_BY_RULE = {
+    "10038": "Obcy program może uruchomić się na Twojej stronie",
+    "10055": "Obcy program może uruchomić się na Twojej stronie",
+    "10021": "Fałszywe zdjęcie może uruchomić się jako program",
+    "10063": "Obca reklama może poprosić klienta o kamerę",
+    "90004": "Obca strona może wczytać pliki z Twojej",
+    "10058": "Formularz przyjmuje dane wpisane w adresie strony",
+    "10036": "Strona podaje nazwę i wersję serwera",
+    "10037": "Strona podaje, na jakim programie działa",
+    "10023": "Strona pokazuje techniczne komunikaty o błędach",
+    "90022": "Strona pokazuje techniczne komunikaty o błędach",
+    "10027": "W kodzie strony zostały notatki programisty",
+}
 
 _CATEGORY_BY_RULE = {rule: category for category in CATEGORIES for rule in category.alert_rules}
 _CATEGORY_BY_CWE = {cwe: category for category in CATEGORIES for cwe in category.cwes}

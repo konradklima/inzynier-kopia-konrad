@@ -11,16 +11,23 @@ Wysyła tylko kilka zwykłych zapytań GET, tak jak przeglądarka. Niczego nie a
 
 from __future__ import annotations
 
+import contextlib
 import gzip
+import http.client
+import io
 import re
 import ssl
 import time
 import urllib.error
 import urllib.request
+import zlib
 from collections import Counter
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit
+
+from bezpieczna_strona.addresses import split_url
+from bezpieczna_strona.http_client import from_this_computer, open_url
 
 USER_AGENT = "Mozilla/5.0 (compatible; BezpiecznaStrona-Mapa/1.0)"
 _TIME_BUDGET_SEC = 20.0
@@ -92,11 +99,6 @@ class _LinkParser(HTMLParser):
         self._current = None
 
 
-def _to_local(url: str) -> str:
-    """Panel działa na komputerze, a nie w Dockerze, więc host.docker.internal -> 127.0.0.1."""
-    return re.sub(r"^(https?://)host\.docker\.internal", r"\g<1>127.0.0.1", url, flags=re.IGNORECASE)
-
-
 def _to_docker(url: str, docker_local: bool) -> str:
     if not docker_local:
         return url
@@ -116,41 +118,32 @@ def _fetch(
 ) -> tuple[str, str, bytes] | None:
     """GET z limitem czasu i rozmiaru. Zwraca (adres_po_przekierowaniach, content_type, treść)."""
     remaining = deadline - time.monotonic()
-    if remaining <= 0.5:
+    # Adresy map strony podaje skanowana strona. Bez tego mogłaby wskazać plik na tym komputerze (file://).
+    parts = split_url(url)
+    if remaining <= 0.5 or not parts or parts.scheme not in ("http", "https"):
         return None
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
-    is_local = (urlsplit(url).hostname or "").lower() in ("127.0.0.1", "localhost", "::1")
-    contexts = [None, ssl._create_unverified_context()]  # część stron uczelni ma niepełny łańcuch certyfikatów
-    for context in contexts:
+    for verify in (True, False):  # część stron uczelni ma niepełny łańcuch certyfikatów
         try:
-            if is_local:
-                opener = urllib.request.build_opener(
-                    urllib.request.ProxyHandler({}),
-                    urllib.request.HTTPSHandler(context=context),
-                )
-                ctx_mgr = opener.open(request, timeout=min(_REQUEST_TIMEOUT_SEC, remaining))
-            else:
-                ctx_mgr = urllib.request.urlopen(request, timeout=min(_REQUEST_TIMEOUT_SEC, remaining), context=context)
-            with ctx_mgr as resp:
-                if resp.status >= 400:
-                    if error_status is not None:
-                        error_status.append(resp.status)
-                    return None
-                body = resp.read(max_bytes + 1)[:max_bytes]
-                return resp.geturl(), (resp.headers.get("Content-Type") or "").lower(), body
+            with open_url(request, min(_REQUEST_TIMEOUT_SEC, remaining), verify=verify) as response:
+                content_type = (response.headers.get("Content-Type") or "").lower()
+                return response.geturl(), content_type, response.read(max_bytes)
         except urllib.error.HTTPError as error:
             if error_status is not None:
                 error_status.append(error.code)
             return None
-        except ssl.SSLError:
-            continue
         except urllib.error.URLError as error:
-            if isinstance(getattr(error, "reason", None), ssl.SSLError):
-                continue
-            return None
-        except Exception:
+            if not isinstance(error.reason, ssl.SSLError):
+                return None
+        except (OSError, ValueError, http.client.HTTPException):
             return None
     return None
+
+
+def _unpack(body: bytes) -> bytes:
+    """Rozpakowuje najwyżej tyle, ile wolno pobrać. Mały plik gzip może mieć w środku gigabajty."""
+    with gzip.GzipFile(fileobj=io.BytesIO(body)) as packed:
+        return packed.read(_MAX_SITEMAP_BYTES)
 
 
 def _decode(body: bytes, content_type: str) -> str:
@@ -167,9 +160,8 @@ def _clean_url(raw: str, base: str, host: str) -> str | None:
     raw = (raw or "").strip()
     if not raw or raw.startswith(("#", "mailto:", "tel:", "javascript:", "data:")):
         return None
-    absolute = urljoin(base, raw)
-    parts = urlsplit(absolute)
-    if parts.scheme not in ("http", "https") or _bare_host(parts.hostname or "") != host:
+    parts = split_url(raw) and split_url(urljoin(base, raw))
+    if not parts or parts.scheme not in ("http", "https") or _bare_host(parts.hostname or "") != host:
         return None
     path = parts.path or "/"
     if _STATIC_EXT.search(path):
@@ -191,7 +183,7 @@ def _read_sitemaps(origin_local: str, robots_text: str, deadline: float) -> list
     candidates += [origin_local + p for p in ("/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml")]
     seen_maps: set[str] = set()
     found: list[str] = []
-    queue = [_to_local(c) for c in candidates]
+    queue = [from_this_computer(c) for c in candidates]
     children_fetched = 0
     while queue and time.monotonic() < deadline and len(found) < _MAX_URLS:
         sitemap_url = queue.pop(0)
@@ -204,15 +196,15 @@ def _read_sitemaps(origin_local: str, robots_text: str, deadline: float) -> list
         _, content_type, body = fetched
         if sitemap_url.endswith(".gz") or body[:2] == b"\x1f\x8b":
             try:
-                body = gzip.decompress(body)
-            except OSError:
+                body = _unpack(body)
+            except (OSError, EOFError, zlib.error):
                 continue
         text = _decode(body, content_type)
         locs = _sitemap_locs(text)
         if "<sitemapindex" in text.lower():
             for loc in locs:
                 if children_fetched < _MAX_CHILD_SITEMAPS:
-                    queue.append(_to_local(loc))
+                    queue.append(from_this_computer(loc))
                     children_fetched += 1
             continue
         found.extend(locs)
@@ -263,105 +255,120 @@ def _pretty_slug(path: str) -> str:
 
 
 def discover_sections(target: str, *, time_budget_sec: float = _TIME_BUDGET_SEC) -> dict:
-    """Zwraca działy strony do wyboru.
+    """The parts of the site to choose from, found in its links and sitemap.
 
-    Wynik: {"base": "https://www.uczelnia.pl", "total": 1234, "from_sitemap": True,
-            "sections": [{"url", "path", "label", "count", "in_menu", "examples"}, ...]}
-    Adresy w wyniku są gotowe dla skanera (lokalne strony jako host.docker.internal).
+    Result: {"base": "https://www.uczelnia.pl", "total": 1234, "from_sitemap": True,
+             "sections": [{"url", "path", "label", "count", "in_menu", "examples"}, ...], "more": 0}
+    The addresses are ready for the scanner (local sites as host.docker.internal).
     """
     deadline = time.monotonic() + time_budget_sec
-    docker_local = bool(re.match(r"^https?://host\.docker\.internal", target, flags=re.IGNORECASE))
-    error_status: list[int] = []
-    home = _fetch(_to_local(target), deadline, error_status=error_status)
-    if not home:
-        if any(code in (401, 403, 429) for code in error_status):
-            raise DiscoveryError(
-                "Ta strona blokuje automatyczne podglądanie listy działów. "
-                "Możesz bez problemu przeskanować ją w całości."
-            )
-        raise DiscoveryError(
-            "Nie udało się teraz pobrać listy działów tej strony. "
-            "Sprawdź adres albo przeskanuj całą stronę."
-        )
-    final_url, content_type, body = home
+    final_url, content_type, body = _home_page(target, deadline)
     final = urlsplit(final_url)
     origin = f"{final.scheme}://{final.netloc}"
     host = _bare_host(final.hostname or "")
 
-    parser = _LinkParser()
-    try:
-        parser.feed(_decode(body, content_type))
-    except Exception:
-        pass
-    links: list[_Link] = []
-    for href, text, in_menu in parser.links:
-        cleaned = _clean_url(href, final_url, host)
-        if cleaned:
-            links.append(_Link(cleaned, text, in_menu))
+    def on_this_site(address: str) -> str | None:
+        """The same page may be linked with and without www. The version of the home page is kept."""
+        cleaned = _clean_url(address, final_url, host)
+        return f"{origin}{urlsplit(cleaned).path or '/'}" if cleaned else None
 
+    links = [
+        _Link(url, text, in_menu)
+        for href, text, in_menu in _read_links(_decode(body, content_type))
+        if (url := on_this_site(href))
+    ]
     robots = _fetch(origin + "/robots.txt", deadline)
     robots_text = _decode(robots[2], robots[1]) if robots else ""
-    sitemap_urls = []
-    for loc in _read_sitemaps(origin, robots_text, deadline):
-        cleaned = _clean_url(_to_local(loc), final_url, host)
-        if cleaned:
-            sitemap_urls.append(cleaned)
+    from_sitemap = [
+        url for loc in _read_sitemaps(origin, robots_text, deadline)
+        if (url := on_this_site(from_this_computer(loc)))
+    ]
+    home = f"{origin}{final.path or '/'}"
+    pages = list(dict.fromkeys([home, *(link.url for link in links), *from_sitemap]))
+    groups = _build_groups(pages)
+    names = _names_from_links(links)
+    menu_order = _menu_order(links, groups)
 
-    # Jeden adres może występować z www i bez; scalamy do wersji, pod którą działa strona główna.
-    def canon(url: str) -> str:
-        p = urlsplit(url)
-        return f"{origin}{p.path or '/'}"
-
-    all_urls = list(dict.fromkeys([canon(final_url)] + [canon(l.url) for l in links] + [canon(u) for u in sitemap_urls]))
-    groups = _build_groups(all_urls)
-
-    # Nazwy działów: tekst linku z menu prowadzącego dokładnie do działu, inaczej ładnie zapisany adres.
-    menu_order: dict[str, int] = {}
-    label_votes: dict[str, Counter] = {}
-    group_paths = sorted((p for p in groups if p), key=len, reverse=True)  # najdłuższe dopasowanie wygrywa
-    for index, link in enumerate(links):
-        path = urlsplit(canon(link.url)).path.rstrip("/")
-        if link.text and 1 < len(link.text) <= 60:
-            label_votes.setdefault(path, Counter())[link.text] += 3 if link.in_menu else 1
-        if link.in_menu:
-            owner = next((g for g in group_paths if path == g or path.startswith(g + "/")), None)
-            if owner:
-                menu_order.setdefault(owner, index)
-
-    sections = []
-    for group in groups.values():
-        observed = {urlsplit(u).path for u in group.urls}
+    def order(group: _Group) -> tuple:
+        """The home page, then the menu in its own order, then the biggest groups."""
         if not group.path:
-            url, label = origin + "/", "Strona główna"
-        else:
-            exact = next((p for p in (group.path + "/", group.path) if p in observed), group.path + "/")
-            url = origin + exact
-            votes = label_votes.get(group.path)
-            label = votes.most_common(1)[0][0] if votes else _pretty_slug(group.path)
-            if label.isupper() and len(label) > 3:
-                label = label.capitalize()
-        examples = sorted(observed - {group.path, group.path + "/"})[:3]
-        sections.append({
-            "url": _to_docker(url, docker_local),
-            "path": group.path or "/",
-            "label": label,
-            "count": len(group.urls),
-            "in_menu": group.path in menu_order,
-            "examples": examples,
-        })
+            return 0, 0, ""
+        if group.path in menu_order:
+            return 1, menu_order[group.path], ""
+        return 2, -len(group.urls), group.path
 
-    def sort_key(section: dict) -> tuple:
-        if section["path"] == "/":
-            return (0, 0, 0)
-        if section["in_menu"]:
-            return (1, menu_order[section["path"]], 0)
-        return (2, -section["count"], section["path"])
-
-    sections.sort(key=sort_key)
+    docker_local = (urlsplit(target).hostname or "") == _DOCKER_HOST
+    sections = [
+        _section(group, origin, names, in_menu=group.path in menu_order, docker_local=docker_local)
+        for group in sorted(groups.values(), key=order)
+    ]
     return {
         "base": _to_docker(origin, docker_local),
-        "total": len(all_urls),
-        "from_sitemap": bool(sitemap_urls),
+        "total": len(pages),
+        "from_sitemap": bool(from_sitemap),
         "sections": sections[:_MAX_SECTIONS],
         "more": max(0, len(sections) - _MAX_SECTIONS),
+    }
+
+
+def _home_page(target: str, deadline: float) -> tuple[str, str, bytes]:
+    error_status: list[int] = []
+    home = _fetch(from_this_computer(target), deadline, error_status=error_status)
+    if home:
+        return home
+    if any(code in (401, 403, 429) for code in error_status):
+        raise DiscoveryError(
+            "Ta strona blokuje automatyczne podglądanie listy działów. "
+            "Możesz bez problemu przeskanować ją w całości."
+        )
+    raise DiscoveryError(
+        "Nie udało się teraz pobrać listy działów tej strony. "
+        "Sprawdź adres albo przeskanuj całą stronę."
+    )
+
+
+def _read_links(html: str) -> list[tuple[str, str, bool]]:
+    parser = _LinkParser()
+    # Broken HTML must not stop the search. The links read so far are kept.
+    with contextlib.suppress(Exception):
+        parser.feed(html)
+    return parser.links
+
+
+def _names_from_links(links: list[_Link]) -> dict[str, str]:
+    """Path -> the text most often used to link to it. A link in the menu counts three times."""
+    votes: dict[str, Counter] = {}
+    for link in links:
+        if 1 < len(link.text) <= 60:
+            path = urlsplit(link.url).path.rstrip("/")
+            votes.setdefault(path, Counter())[link.text] += 3 if link.in_menu else 1
+    return {path: texts.most_common(1)[0][0] for path, texts in votes.items()}
+
+
+def _menu_order(links: list[_Link], groups: dict[str, _Group]) -> dict[str, int]:
+    """Group -> its place in the menu of the site."""
+    longest_first = sorted(filter(None, groups), key=len, reverse=True)
+    order: dict[str, int] = {}
+    for index, link in enumerate(links):
+        path = urlsplit(link.url).path.rstrip("/")
+        owner = next((group for group in longest_first if f"{path}/".startswith(f"{group}/")), None)
+        if link.in_menu and owner:
+            order.setdefault(owner, index)
+    return order
+
+
+def _section(group: _Group, origin: str, names: dict[str, str], *, in_menu: bool, docker_local: bool) -> dict:
+    paths = {urlsplit(url).path for url in group.urls}
+    with_slash = group.path + "/"
+    path = group.path if group.path in paths and with_slash not in paths else with_slash
+    label = (names.get(group.path) or _pretty_slug(group.path)) if group.path else "Strona główna"
+    if label.isupper() and len(label) > 3:
+        label = label.capitalize()
+    return {
+        "url": _to_docker(origin + path, docker_local),
+        "path": group.path or "/",
+        "label": label,
+        "count": len(group.urls),
+        "in_menu": in_menu,
+        "examples": sorted(paths - {group.path, with_slash})[:3],
     }

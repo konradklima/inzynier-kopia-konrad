@@ -13,11 +13,13 @@ Polecenia ML wymagają scikit-learn.
 """
 
 from __future__ import annotations
+
 import argparse
 import sys
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
+
 from bezpieczna_strona.domain import Verdict
 from bezpieczna_strona.ml import dataset
 

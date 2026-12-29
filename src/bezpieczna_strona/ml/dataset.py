@@ -13,6 +13,7 @@ so a label survives rescans: the same hole on the same page keeps its label.
 """
 
 from __future__ import annotations
+
 import csv
 import hashlib
 import re
@@ -20,6 +21,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
+
 from bezpieczna_strona import catalog
 from bezpieczna_strona.domain import Finding, Instance, Verdict
 from bezpieczna_strona.zap_parser import guess_target, load_report, parse_report

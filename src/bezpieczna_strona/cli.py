@@ -4,12 +4,13 @@
 
 Examples:
     bezpieczna-strona --report reports/zap-full-juiceshop.json --show-filtered
-    bezpieczna-strona --scan http://host.docker.internal:3000 --html reports/live.html
+    bezpieczna-strona --scan localhost:3000 --html reports/live.html
     bezpieczna-strona --history
     bezpieczna-strona --load 3
 """
 
 from __future__ import annotations
+
 import argparse
 import os
 import re
@@ -17,14 +18,17 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+
 from bezpieczna_strona import catalog
-from bezpieczna_strona.domain import Finding, Severity, Verdict
+from bezpieczna_strona.addresses import InvalidAddress, normalize_address
+from bezpieczna_strona.domain import CheckResult, Finding, Severity, Verdict
 from bezpieczna_strona.known_vulnerabilities import KNOWN_APPS, Coverage
-from bezpieczna_strona.passive_audit import audit_target, merge_findings
+from bezpieczna_strona.passive_audit import audit_site, merge_findings, visit
 from bezpieczna_strona.report_html import write_html_report
 from bezpieczna_strona.risk_rules import Assessment, assess
-from bezpieczna_strona.scanner import ScanError, ScanMode, run_zap_scan
+from bezpieczna_strona.scanner import ScanError, prepare_target, run_zap_scan
 from bezpieczna_strona.storage import Storage
+from bezpieczna_strona.verifying_agent import reason_text, verify
 from bezpieczna_strona.zap_parser import (
     ZapReportError,
     foreign_sites,
@@ -32,6 +36,7 @@ from bezpieczna_strona.zap_parser import (
     load_report,
     parse_report,
 )
+from bezpieczna_strona.zap_plan import ScanMode, ScanRequest
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -124,18 +129,30 @@ class Console:
         return self.color(text, "2")
 
 
+def _web_address(text: str) -> str:
+    try:
+        return normalize_address(text)
+    except InvalidAddress as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+
+
 def _analyze(args: argparse.Namespace, console: Console) -> int:
     duration_sec: int | None = None
     scan_options: dict | None = None
     if args.scan:
         report_path = Path(args.save_report or _default_report_path(args.mode))
         console.line(console.dim(f"Uruchamiam OWASP ZAP ({args.mode}) dla {args.scan} ..."))
-        t0 = time.monotonic()
-        run_zap_scan(
-            args.scan, report_path, ScanMode(args.mode),
-            ajax=args.ajax, spider_minutes=args.spider_minutes, max_scan_minutes=args.max_minutes,
+        started_at = time.monotonic()
+        prepare_target(args.scan)
+        site = visit(args.scan)
+        if site.home is None:
+            raise ScanError(f"Strona {args.scan} nie odpowiada.")
+        request = ScanRequest(
+            args.scan, ScanMode(args.mode), ajax=args.ajax, spider_minutes=args.spider_minutes,
+            attack_minutes=args.max_minutes, known_paths=site.live_paths(),
         )
-        duration_sec = max(1, int(time.monotonic() - t0))
+        run_zap_scan(request, report_path)
+        duration_sec = max(1, int(time.monotonic() - started_at))
         scan_options = {
             "ajax": bool(args.ajax),
             "spider_minutes": args.spider_minutes,
@@ -151,7 +168,8 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
     classifier = _classifier(args, console)
     raw_findings = parse_report(report, target)
     if args.scan:
-        raw_findings = merge_findings(raw_findings, audit_target(target))
+        raw_findings = verify(raw_findings, site.fetch, on_status=lambda text: console.line(console.dim(text)))
+        raw_findings = merge_findings(raw_findings, audit_site(site))
     assessment = assess(raw_findings, classifier)
     mode = _scan_mode(args, report_path)
 
@@ -239,7 +257,7 @@ def _show_saved_scan(args: argparse.Namespace, console: Console) -> int:
 def _print_finding(console: Console, finding: Finding) -> None:
     indent = " " * 19
     badge = console.color(f"{finding.severity.pl.upper():<11}", _SEVERITY_COLOR[finding.severity])
-    console.line(f"  {finding.rank:>2}  {badge}  {console.bold(catalog.categorize(finding).title)}")
+    console.line(f"  {finding.rank:>2}  {badge}  {console.bold(catalog.problem_title(finding))}")
     details = [finding.name, finding.location.short_path()]
     if finding.cwe_id:
         details.append(f"CWE-{finding.cwe_id}")
@@ -250,6 +268,8 @@ def _print_finding(console: Console, finding: Finding) -> None:
         if finding.evidence:
             proof += f" -> odpowiedź: {finding.evidence}"
         console.line(indent + console.dim(_shorten(proof, 110)))
+    if finding.check and finding.check.result is CheckResult.CONFIRMED:
+        console.line(indent + console.dim(f"agent: {reason_text(finding.check)}"))
 
 
 def _scope_note(foreign: dict[str, int]) -> str:
@@ -298,7 +318,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--report", metavar="FILE", help="analizuje gotowy raport JSON z ZAP-a (bez Dockera)")
-    source.add_argument("--scan", metavar="URL", help="skanuje działającą stronę skanerem OWASP ZAP w Dockerze")
+    source.add_argument("--scan", type=_web_address, metavar="URL", help="skanuje działającą stronę skanerem OWASP ZAP w Dockerze")
     source.add_argument("--history", action="store_true", help="wypisuje zapisane skany")
     source.add_argument("--load", metavar="ID", type=int, help="pokazuje zapisany skan")
 

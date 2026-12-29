@@ -1,0 +1,14 @@
+/* Domena */
+.addresses{margin:12px 0 0;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0;list-style:none}
+.addresses li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:4px 18px;min-height:40px;padding:7px 14px;border-top:1px solid var(--line)}
+.addresses li:first-child{border-top:0}
+.address{font:500 14px/1.4 var(--mono);overflow-wrap:anywhere}
+.address mark{padding:1px 2px;margin:0 1px;border-radius:4px;background:var(--orange-bg);color:var(--orange-text);font-weight:700}
+.address mark.gap{display:inline-block;width:7px;height:1.1em;vertical-align:-.15em;padding:0;border:1px dashed var(--orange-text)}
+.address-how{font-size:13px;color:var(--muted-strong)}
+.address-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.plain-list{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .addresses li{grid-template-columns:minmax(0,1fr) auto}
+  .address-tags{grid-column:1/-1;justify-content:flex-start}
+}

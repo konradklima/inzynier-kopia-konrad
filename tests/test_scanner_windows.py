@@ -1,9 +1,11 @@
 """Testy logiki wykrywania i automatycznego uruchamiania Docker Desktop na Windowsie."""
 
 from __future__ import annotations
+
 from pathlib import PureWindowsPath
 from unittest import mock
-from bezpieczna_strona import scanner
+
+from bezpieczna_strona import docker_env as scanner
 
 
 def test_windows_candidates_derive_exe_from_custom_docker_path(monkeypatch):
@@ -78,7 +80,7 @@ def test_try_start_docker_desktop_windows_cli_fallback(monkeypatch):
 
 def test_start_docker_in_background_triggers_when_stopped(monkeypatch):
     monkeypatch.setattr(scanner, "find_docker", lambda: "/usr/bin/docker")
-    monkeypatch.setattr(scanner, "_docker_env", lambda _p: {})
+    monkeypatch.setattr(scanner, "docker_environment", lambda _p: {})
     monkeypatch.setattr(scanner, "_probe_docker_info", lambda *_a, **_kw: mock.Mock(returncode=1))
 
     called = []
@@ -94,7 +96,7 @@ def test_start_docker_in_background_triggers_when_stopped(monkeypatch):
 
 def test_start_docker_in_background_skips_when_already_running(monkeypatch):
     monkeypatch.setattr(scanner, "find_docker", lambda: "/usr/bin/docker")
-    monkeypatch.setattr(scanner, "_docker_env", lambda _p: {})
+    monkeypatch.setattr(scanner, "docker_environment", lambda _p: {})
     monkeypatch.setattr(scanner, "_probe_docker_info", lambda *_a, **_kw: mock.Mock(returncode=0))
 
     called = []

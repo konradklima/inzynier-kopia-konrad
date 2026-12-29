@@ -1,0 +1,65 @@
+/* Laboratorium SQL injection */
+.lab{padding-top:16px;border-top:1px solid var(--line)}
+.lab summary{cursor:pointer;font-weight:600}
+.lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin-top:14px}
+.lab-browser{border:1px solid var(--line-strong);border-radius:8px;background:var(--input);overflow:hidden;min-width:0}
+.lab-bar{display:flex;align-items:center;padding:8px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
+.lab-url{
+  flex:1;min-width:0;font:12px var(--mono);color:var(--muted);background:var(--input);border:1px solid var(--line);
+  border-radius:5px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lab-url b{color:var(--fg);font-weight:600}
+.lab-url b.bad{color:var(--red-text)}
+.lab-search{display:flex;gap:8px;padding:14px 14px 10px}
+.lab-input{
+  flex:1;min-width:0;padding:9px 13px;border:1px solid var(--line-strong);border-radius:6px;
+  font:13.5px var(--mono);background:var(--input);color:var(--fg);
+}
+.lab-presets{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px;align-items:center;font-size:12.5px;color:var(--muted)}
+.lab-preset{
+  border:1px solid var(--line);background:var(--soft);border-radius:5px;padding:3px 9px;font:12px var(--mono);cursor:pointer;
+  color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.lab-preset:hover{border-color:var(--accent);color:var(--accent)}
+.lab-results{padding:0 14px 14px;min-height:118px}
+.lab-wait{
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:104px;padding:12px;text-align:center;
+  border:1px dashed var(--line-strong);border-radius:6px;color:var(--muted);font-size:13px;
+}
+.lab-product{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;margin-top:6px;
+  border:1px solid var(--line);border-radius:6px;font-size:13px;
+}
+.lab-product:first-child{margin-top:0}
+.lab-product b{font-weight:600}
+.lab-product span{color:var(--muted-strong);font-variant-numeric:tabular-nums}
+.lab-product.hidden-item{border-color:var(--orange-line);background:var(--orange-bg);color:var(--orange-text)}
+.lab-product.hidden-item span{color:inherit}
+.lab-backend{display:grid;gap:12px;min-width:0}
+.lab-sql{border-radius:8px;background:#0c0e0d;border:1px solid #2b312e;padding:12px 15px 13px;color:#d3dbd7}
+.lab-sql-top{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-bottom:7px;font-size:12px;color:#8f9b95}
+.lab-legend{display:flex;gap:10px;flex-wrap:wrap}
+.lab-legend span{display:inline-flex;align-items:center;gap:5px}
+.lab-legend span::before{content:"";width:9px;height:9px;border-radius:2px;background:#4cc47c}
+.lab-legend .l-cmd::before{background:#f0696e}
+.lab-code{margin:0;font:13px/1.65 var(--mono);white-space:pre-wrap;word-break:break-word}
+.lab-code .kw{color:#d2a8ff}
+.lab-code .txt{color:#8fe0ad}
+.lab-code .cmd{color:#ffb4b6;background:#43201f;border-radius:3px;padding:1px 3px}
+.lab-code .par{color:#ffd590;font-weight:700}
+.lab-code .cm{color:#7f8b85}
+.lab-protect{
+  position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;
+  border:1px solid var(--line-strong);background:var(--input);cursor:pointer;font-size:13px;
+}
+.lab-protect b{display:block;font-weight:600}
+.lab-protect small{display:block;font-size:12.5px;color:var(--muted-strong)}
+.lab-protect.on{border-color:var(--green-line);background:var(--green-bg)}
+.lab-explain{padding:12px 15px;border-radius:8px;font-size:13.5px;line-height:1.55;background:var(--soft);border:1px solid var(--line)}
+.lab-explain code{background:var(--card);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.lab-explain.ok,.lab-explain.safe{background:var(--green-bg);border-color:var(--green-line)}
+.lab-explain.warn{background:var(--orange-bg);border-color:var(--orange-line)}
+.lab-explain.bad{background:var(--red-bg);border-color:var(--red-line)}
+@container (max-width:700px){
+  .lab-grid{grid-template-columns:1fr}
+}

@@ -4,14 +4,17 @@ Two jobs: decide if a finding is real, noise or a false positive, and rank the r
 ones. The rules only use the scanner's own severity and confidence. They are the
 baseline that the planned ML classifier will be measured against.
 
-Called from cli.py right after parsing: assess(parse_report(report, target)).
+Called after the verifying agent, whose proof is stronger than any guess made here.
 """
 
 from __future__ import annotations
+
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Protocol
-from bezpieczna_strona.domain import Confidence, Finding, Severity, Verdict
+
+from bezpieczna_strona.domain import CheckResult, Confidence, Finding, Severity, Verdict
+from bezpieczna_strona.verifying_agent import agent_verdict
 
 
 class Classifier(Protocol):
@@ -33,10 +36,9 @@ def assess(findings: list[Finding], classifier: Classifier | None = None) -> Ass
 
     `classifier` defaults to these rules; pass an ml.model.MlClassifier to use the model.
     """
-    judge = classifier.classify_with_reason if classifier else classify_with_reason
     by_verdict: dict[Verdict, list[Finding]] = {verdict: [] for verdict in Verdict}
     for finding in findings:
-        by_verdict[judge(finding)[0]].append(finding)
+        by_verdict[judge(finding, classifier)[0]].append(finding)
 
     # Ties: more occurrences first, then the name so the order is stable.
     ranked = sorted(
@@ -56,6 +58,12 @@ def assess(findings: list[Finding], classifier: Classifier | None = None) -> Ass
     )
 
 
+def judge(finding: Finding, classifier: Classifier | None = None) -> tuple[Verdict, str]:
+    """The verdict and why. What the agent has proven needs no guessing."""
+    classify_finding = classifier.classify_with_reason if classifier else classify_with_reason
+    return agent_verdict(finding) or classify_finding(finding)
+
+
 def classify(finding: Finding) -> Verdict:
     return classify_with_reason(finding)[0]
 
@@ -72,8 +80,32 @@ def classify_with_reason(finding: Finding) -> tuple[Verdict, str]:
 
 
 def priority_score(finding: Finding) -> int:
-    """0-34. Severity decides, confidence breaks ties within the same severity."""
-    return int(finding.severity) * 10 + int(finding.confidence)
+    """0-39. Severity decides. Within the same severity a proven problem goes first, then confidence."""
+    proven = finding.check is not None and finding.check.result is CheckResult.CONFIRMED
+    return int(finding.severity) * 10 + int(finding.confidence) + 5 * proven
+
+
+# The same levels as on the dashboard (protectionFor in protection.js).
+_PROTECTION = {Severity.HIGH: "słaba", Severity.MEDIUM: "średnia", Severity.LOW: "dobra", Severity.INFO: "dobra"}
+
+
+def protection_level(real: list[Finding]) -> str:
+    """How well the site is protected. The most urgent problem decides, like the weakest link of a chain."""
+    return _PROTECTION[max(finding.severity for finding in real)] if real else "bardzo dobra"
+
+
+@dataclass(frozen=True, slots=True)
+class Untested:
+    """Problems found earlier by attacks. A quick scan sends none, so it cannot say if they are gone."""
+
+    scan_id: int
+    problems: list[Finding]
+
+    @property
+    def note(self) -> str:
+        count = len(self.problems)
+        return (f"Ten skan nie wysyłał ataków, więc nie sprawdził {count} {'problemu' if count == 1 else 'problemów'} "
+                f"ze skanu #{self.scan_id}. Nadal mogą być na stronie i obniżają poziom ochrony.")
 
 
 @dataclass(frozen=True, slots=True)

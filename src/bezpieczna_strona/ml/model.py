@@ -16,16 +16,19 @@ once, which is the number we report.
 """
 
 from __future__ import annotations
+
 from collections import Counter
 from collections.abc import Callable
-from itertools import pairwise
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
+
 from bezpieczna_strona import catalog, pl_texts
 from bezpieczna_strona.domain import Confidence, Finding, Instance, Severity, Verdict
 from bezpieczna_strona.ml import features
 from bezpieczna_strona.ml.dataset import LabeledSample, Sample
-from bezpieczna_strona.risk_rules import classify as rule_classify, classify_with_reason as rule_classify_with_reason
+from bezpieczna_strona.risk_rules import classify as rule_classify
+from bezpieczna_strona.risk_rules import classify_with_reason as rule_classify_with_reason
 
 DEFAULT_MODEL_PATH = Path("models/classifier.joblib")
 # Never used to choose the model or the features, never trained on.
@@ -115,7 +118,7 @@ class MlClassifier:
         return conditions
 
     def explain_finding(self, finding: Finding) -> dict:
-        """Zwraca ustrukturyzowane wyjaśnienie XAI decyzji modelu vs reguł eksperckich."""
+        """Wyjaśnia decyzję modelu i porównuje ją z werdyktem reguł."""
         rule_verdict, rule_reason = rule_classify_with_reason(finding)
         verdict_keys = {Verdict.REAL: "real", Verdict.NOISE: "noise", Verdict.FALSE_POSITIVE: "fp"}
         rule_key = verdict_keys[rule_verdict]
@@ -129,7 +132,7 @@ class MlClassifier:
                 "rule_verdict": rule_verdict.pl,
                 "rule_verdict_key": rule_key,
                 "agrees_with_rules": True,
-                "summary_pl": "Ten typ alertu nie występował w zbiorze uczącym — decyzję podjęły reguły eksperckie.",
+                "summary_pl": "Tego typu alertu nie było w danych do nauki, więc ocenę podały reguły.",
                 "reasons_pl": [rule_reason],
                 "raw_path": [],
             }
@@ -138,7 +141,7 @@ class MlClassifier:
         all_probs = self._pipeline.predict_proba([features.extract(s) for s in samples])
         scored = []
         not_fp = finding.confidence != Confidence.FALSE_POSITIVE
-        for sample, probs in zip(samples, all_probs):
+        for sample, probs in zip(samples, all_probs, strict=True):
             best = max(range(len(probs)), key=probs.__getitem__)
             raw_verdict = Verdict(int(self._pipeline.classes_[best]))
             raw_prob = float(probs[best])

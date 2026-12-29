@@ -10,12 +10,14 @@ One alert is one issue type on one site, with sample `instances` and a total `co
 """
 
 from __future__ import annotations
+
 import html
 import json
 import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
+
 from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity
 
 
@@ -34,10 +36,6 @@ def parse_report(report: dict[str, Any], target: str | None = None) -> list[Find
         for alert in site.get("alerts") or []:
             findings.append(_parse_alert(alert, site_name))
     return findings
-
-
-def parse_report_file(path: str | Path, target: str | None = None) -> list[Finding]:
-    return parse_report(load_report(path), target)
 
 
 def load_report(path: str | Path) -> dict[str, Any]:

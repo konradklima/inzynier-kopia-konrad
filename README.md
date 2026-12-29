@@ -1,163 +1,172 @@
 # Bezpieczna Strona
 
-**Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej**
+Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.
 
-Projekt inżynierski, UKEN Kraków, Cyberbezpieczeństwo.  
+Projekt inżynierski, UKEN Kraków, Cyberbezpieczeństwo.
 Autorzy: Rudolf Baranko, Dawid Hamryszczak, Konrad Klima.
 
-Aplikacja uruchamia silnik skanujący (OWASP ZAP w kontenerze Docker) równolegle z wbudowanym audytorem pasywnym HTTP (`INZ-001`–`INZ-025`), automatycznie odfiltrowuje szum i fałszywe alarmy wytrenowanym modelem uczenia maszynowego (z wyjaśnieniami XAI po polsku), szereguje rzeczywiste zagrożenia według priorytetu i prezentuje je prostym językiem w nowoczesnym panelu WWW oraz z linii poleceń.
+Program skanuje stronę internetową, odrzuca fałszywe alarmy i opisuje pozostałe problemy tak, żeby zrozumiała je osoba bez wiedzy technicznej. Ostrzeżenia pochodzą z dwóch źródeł: skanera OWASP ZAP uruchomionego w Dockerze i własnego audytu (31 sprawdzeń, `INZ-001` do `INZ-031`). Ostrzeżenia z ataków powtarza agent sprawdzający. Pozostałe ocenia model uczenia maszynowego, a gdy nie zna danego typu alertu, zwykłe reguły.
 
----
+## Uruchomienie
 
-## Najważniejsze możliwości
+Potrzebny jest Python 3.11 lub nowszy. Docker Desktop jest potrzebny tylko do nowych skanów. Zapisane skany, import PDF i testy działają bez niego.
 
-- **Centrum sterowania w przeglądarce (`http://127.0.0.1:8000`)** w stylistyce *Liquid Glass* (tryb jasny, ciemny i systemowy) oraz Dynamic Island pokazującą postęp skanu na żywo na wszystkich zakładkach:
-  - **Pulpit** — indeks bezpieczeństwa (`0–100 pkt`, ocena `A+`–`D`), 4 filary ochrony strony, wykres trendu historii dla tej samej domeny, porównanie z poprzednim skanem oraz statystyka redukcji szumu przez model ML.
-  - **Zacznij naprawę** — interaktywna lista zadań pogrupowana wg priorytetu (`Pilne`, `Ważne`, `Warto poprawić`) lub podstron, wyszukiwarka, oznaczanie pozycji jako naprawione oraz gotowa wiadomość dla programisty/administratora.
-  - **Szczegóły zagrożenia** — interaktywna wizualizacja podatności (m.in. laboratorium SQL Injection), instrukcja naprawy krok po kroku oraz zintegrowana w prawym panelu **Pewność wykrycia** łącząca wynik procentowy modelu ML ze zgodnością z regułami.
-  - **Nowy skan** — wybór trybu (`Szybki przegląd`, `Dokładny przegląd`, `Pełny przegląd`), opcja **AJAX** dla aplikacji SPA (React/Angular), odkrywanie i zawężanie skanu do wybranych działów strony (`site_map.py`) z regulowaną głębokością oraz automatyczne przywracanie ustawień po kliknięciu **Skanuj ponownie** / **Ponów**.
-  - **Historia i raporty** — baza SQLite (`scans.db`, tryb WAL + indeksy), porównanie zmian między skanami, eksport do **HTML**, **PDF** i **JSON**, import raportów PDF z wykrywaniem duplikatów oraz przycisk **Ponów** dla każdego skanu.
-  - **Ustawienia** — domyślne parametry skanowania, limity czasu, powiadomienia dźwiękowe i systemowe, stan Dockera (z automatycznym budzeniem Docker Desktop), kopia bazy oraz metryki i ponowne trenowanie modelu ML (przełącznik motywu jasny/ciemny znajduje się w prawym górnym rogu paska).
-  - **Wersja mobilna (`<= 900 px`)** — rozsuwany szklany panel nawigacji (*drawer*) z pełną listą zakładek i licznikiem zadań.
-- **Równoległy audytor pasywny (`passive_audit.py`)** — **25 sprawdzeń (`INZ-001`–`INZ-025`)**: metryki `/metrics`, publiczne katalogi z kopiami zapasowymi/kluczami/logami (`/ftp`, `/encryptionkeys`, `/passwords/`, `/documents/`, `/support/logs`), zrzuty SQL i archiwa `.zip`/`.tar.gz`, mapy kodu `.map`, wycieki kluczy API/sekretów, brakujące nagłówki ochronne, ujawnione wersje w nagłówkach, mieszana zawartość HTTPS, Swagger/OpenAPI, pliki `.env`/`.git`/`.htpasswd`/`docker-compose.yml`/`web.config`, rozszerzone endpointy Spring Actuator (`/actuator`, `/env`, `/health`, `/configprops`, `/beans`, `/mappings`, `/metrics`), introspect GraphQL, ścieżki z `robots.txt`, CORS, `TRACE`/`TRACK`, WordPress API/XML-RPC, nieszyfrowany HTTP/HSTS, flagi ciasteczek sesyjnych (również z przekierowań `301/302`), phpMyAdmin/Adminer, publiczne instalatory (`/setup.php`, `/install.php`), wycieki komunikatów błędów debugowania oraz niewspierane (EOL) wersje PHP/Apache.
-- **Płynność i wydajność** — brak ciężkiego pełnoekranowego `backdrop-filter`, płynny wskaźnik oceny w SVG, przyrostowe filtrowanie wyszukiwarki bez przebudowywania DOM, `content-visibility: auto` dla list, kompresja HTTP `gzip`, cache raportów w pamięci oraz bezblokujący cache statusu Dockera (*stale-while-revalidate*).
+- Windows: dwuklik na [`uruchom.bat`](uruchom.bat)
+- macOS: dwuklik na [`uruchom.command`](uruchom.command)
+- terminal: `python run.py`
 
----
+Bez instalacji działa wszystko oprócz modelu ML i sprawdzania poczty, które potrzebują bibliotek `scikit-learn` i `dnspython`.
 
-## Wymagania i instalacja
+Skrypty uruchamiają Dockera, pobierają obraz skanera i otwierają panel w przeglądarce, domyślnie pod adresem `http://127.0.0.1:8000`.
 
-Wymagany jest **Python 3.11+** oraz **Docker Desktop** (do wykonywania skanów na żywo; przeglądanie zapisanych raportów, historia, import PDF i testy działają także bez Dockera).
-
-### Instalacja za pomocą `uv` (zalecane)
+Instalacja do pracy nad kodem:
 
 ```sh
 uv sync --extra dev --extra ml
+uv run bezpieczna-strona-web --port 9000 --db scans.db
 ```
 
-### Instalacja klasycznym `pip`
+Bez `uv`:
 
 ```sh
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
-
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -e ".[dev,ml]"
 ```
 
----
+## Panel
 
-## Szybkie uruchomienie
+Po lewej jest menu (można je zwinąć), u góry ścieżka do otwartego widoku, a na dole pasek stanu, który w trakcie skanu pokazuje postęp. Pole „Szukaj lub przejdź” (klawisz `/` albo Ctrl+K) prowadzi do widoku, strony, problemu, ataku albo działu ustawień. Większość widoków dzieli się na treść i panel szczegółów po prawej. Na wąskim ekranie panel przechodzi pod treść. Motyw jest jasny, ciemny albo taki jak w systemie. Wygląd to własny CSS w `static/css/`, bez zewnętrznych bibliotek, a kolory są zebrane na początku `base.css`.
 
-### Panel WWW (najprościej)
+| Zakładka | Co zawiera |
+| --- | --- |
+| Pulpit | poziom ochrony od słabej do bardzo dobrej z liczbami problemów, które otwierają swoje listy, plan naprawy, mapa podstron, co już działa i inne firmy obecne na stronie, a w panelu bocznym dane skanu, liczba ostrzeżeń, porównanie skanów, automatyczny skan i stan domeny |
+| Do naprawy | lista problemów w zwijanych grupach: według planu naprawy, wagi albo podstron. Kółko przy problemie pokazuje jego wagę, a kliknięte przenosi go do naprawionych. Wybrany problem otwiera się obok listy, a strzałki góra i dół przechodzą między problemami. Przycisk „Udostępnij” ma raport PDF, listę do skopiowania i gotowe wpisy |
+| Szczegóły problemu | historia ataku krok po kroku i próby agenta, a obok trzy zakładki: jak naprawić (kroki, gotowy wpis dla nginx, Apache albo DNS, wiadomość dla informatyka, ponowne sprawdzenie), skutki z pewnością wykrycia i szczegóły techniczne |
+| Domena | podobne adresy zarejestrowane przez innych, lista ostrzeżeń CERT Polska, data ważności domeny |
+| Jak działają ataki | 14 ataków opowiedzianych krok po kroku, najpierw te znalezione na stronie |
+| Nowy skan | adres, wybór działów strony, tabela z porównaniem trzech rodzajów skanu i zgoda właściciela, a obok przebieg skanu i ostatnio skanowane strony. W trakcie skanu etapy, postęp i dziennik |
+| Historia | wszystkie strony z poziomem ochrony i automatycznym skanem, lista skanów z filtrem strony i rodzaju, datą i czasem trwania, raporty HTML i PDF, import z PDF, ponowienie skanu |
+| Ustawienia | motyw, wartości domyślne skanu, powiadomienia, stan skanera, kopia i usuwanie danych, każdy dział osobno |
 
-- **Windows**: kliknij dwukrotnie [`uruchom.bat`](uruchom.bat) (automatycznie sprawdza/uruchamia Docker Desktop, pobiera obraz skanera i opcjonalnie proponuje uruchomienie aplikacji testowych).
-- **macOS**: kliknij dwukrotnie [`uruchom.command`](uruchom.command).
-- **Z terminala** (bez aktywacji `.venv`):
+**Plan naprawy.** Problemy, które usuwa ta sama zmiana, tworzą jeden krok. Krok mówi, kto ma go zrobić i jaka będzie potem ochrona strony, a na liście „Do naprawy” ma gotową wiadomość i wpisy do wklejenia. Kolejność wyznacza najpoważniejszy problem w kroku, a potem ich liczba.
+
+**Domena.** Program układa około 100-150 adresów łatwych do pomylenia z adresem strony (literówki, podobne znaki, inne końcówki, dopisane słowa) i sprawdza w DNS, które ktoś zarejestrował. Sprawdza też, czy domena jest na liście ostrzeżeń CERT Polska i do kiedy jest opłacona. Rejestry `.eu` i `.de` nie podają tej daty. Sprawdzenie uruchamia przycisk na pulpicie, a potem powtarza je każdy automatyczny skan. Nazwa domeny trafia przy tym do serwerów DNS i do rejestru (`whois.dns.pl` albo serwer RDAP wskazany przez IANA), a lista jest pobierana z `hole.cert.pl` w całości. Program nie otwiera podobnych stron. Lokalne adresy i subdomeny firm hostingowych nie mają tego panelu.
+
+**Jak działają ataki.** Każdy atak to krótka historia: zwykły dzień, atak i ten sam atak z ochroną. Występują w niej stałe postacie (klientka Anna, oszust, strona sklepu), a tempo wybiera czytelnik przyciskiem „Dalej”. Na końcu jest porównanie obu zakończeń, a szczegóły techniczne są zwinięte. Historia używa adresu i fragmentu odpowiedzi z wykrytego problemu, ale działa tylko w przeglądarce i niczego nie wysyła do skanowanej strony. Przy SQL Injection można też samemu wpisać tekst w wyszukiwarkę przykładowego sklepu i zobaczyć, co dostaje baza danych.
+
+Adres można wpisać w dowolnej postaci: `mojafirma.pl`, `https://sklep.pl`, `localhost:3000`. Dla skanera w kontenerze `localhost` jest zamieniany na `host.docker.internal`.
+
+**Ponowne sprawdzenie.** Po wdrożeniu poprawki przycisk „Sprawdź, czy naprawione” uruchamia tylko jedną regułę na stronach, na których problem był widoczny. Wynik zapisuje się przy problemie, więc nie trzeba powtarzać całego skanu.
+
+**Automatyczny skan.** Dla każdej skanowanej strony można włączyć szybki przegląd codziennie, co tydzień albo co miesiąc. Działa, gdy panel jest uruchomiony, a zaległy skan zaczyna się po włączeniu panelu. Powiadomienie pojawia się tylko wtedy, gdy przybył pilny albo ważny problem, a przy sprawdzonej domenie także wtedy, gdy ktoś zarejestrował podobny adres, domena trafiła na listę ostrzeżeń albo niedługo wygasa. Szybki przegląd nie wysyła ataków, więc problemy znalezione wcześniej atakami nadal obniżają poziom ochrony, dopóki nie sprawdzi ich dokładniejszy skan albo ponowne sprawdzenie.
+
+**Inne firmy na stronie.** Program czyta stronę główną i do ośmiu podstron z menu i wypisuje firmy, których skrypty, czcionki, mapy albo filmy są na nich wczytywane. Nie uruchamia skryptów, więc nie zobaczy firm, które dopiero te skrypty dołączają.
+
+**Gotowe wpisy.** Dla nagłówków, ciasteczek, wersji w nagłówkach, listowania katalogów i plików, które nie powinny być publiczne, panel podaje gotowe wpisy dla nginx i Apache, a dla poczty rekordy DNS. Wpisy dla wszystkich problemów naraz są w zakładce „Do naprawy”.
+
+**Poczta firmowa.** Program czyta z DNS rekordy SPF i DMARC domeny i sprawdza, czy ktoś obcy może wysyłać e-maile w imieniu firmy. Dla strony `sklep.firma.pl` ocenia domenę, która odbiera pocztę. Pomija adresy lokalne i subdomeny firm hostingowych. Podpisu DKIM nie da się sprawdzić z zewnątrz, bo nazwę jego rekordu zna tylko nadawca.
+
+## Rodzaje skanu
+
+| Tryb | Nazwa w panelu | Co robi |
+| --- | --- | --- |
+| `baseline` | Szybki przegląd | Otwiera podstrony i sprawdza odpowiedzi serwera. Nie wysyła ataków. Trwa około minuty. |
+| `focused` | Dokładny przegląd | Dodatkowo wysyła testowe ataki z 39 wybranych reguł ZAP-a do znalezionych formularzy i adresów. |
+| `full` | Pełny przegląd | Używa wszystkich aktywnych reguł ZAP-a. Tylko dla własnych stron i środowisk testowych. |
+
+Na Juice Shopie szybki przegląd trwa około 50 sekund, a dokładny około 20 minut. Pierwszy skan jest dłuższy, bo przygotowuje obraz ZAP-a z aktualnymi regułami.
+
+Każdy skan wymaga zgody właściciela strony.
+
+## Agent sprawdzający
+
+Skaner zgłasza atak, gdy odpowiedź strony wygląda podejrzanie, i często się myli. Agent (`verifying_agent.py`) powtarza każdy taki atak i sprawdza, czy to on wywołał odpowiedź:
+
+1. wysyła ten sam atak jeszcze raz,
+2. wysyła w to samo miejsce nieszkodliwy tekst,
+3. zależnie od wyniku dobiera następną próbę, np. podwojony apostrof, fałszywy warunek SQL, stronę bez ataku albo zmyśloną nazwę pliku.
+
+Jeśli ślad ataku pojawia się tylko po ataku, problem jest potwierdzony. Jeśli strona odpowiada tak samo na nieszkodliwy tekst, to fałszywy alarm. Gdy próby nie dają odpowiedzi, ostrzeżenie trafia do modelu. Wszystkie próby widać przy problemie i na liście odrzuconych ostrzeżeń.
+
+Agent nie używa modelu językowego. Wysyła tylko żądania GET do adresów, które skaner już zaatakował, więc nie sprawdza formularzy POST ani skryptów zapisanych na stronie. W szybkim przeglądzie nie ma czego powtarzać, bo ten tryb nie wysyła ataków.
+
+## Model ML
+
+Reguły z `risk_rules.py` patrzą tylko na wagę i pewność podane przez skaner. Model (drzewo decyzyjne o głębokości 4) bierze też pod uwagę adres, typ zasobu, wysłany atak i dowód z odpowiedzi serwera.
+
+| Ocena | Ostrzeżenia | Model | Same reguły |
+| --- | --- | --- | --- |
+| Walidacja krzyżowa: DVWA, Juice Shop, WebGoat | 191 | 83% (macro F1 0,57) | 70% (macro F1 0,48) |
+| Test na bWAPP, którego model nie widział | 137 | 91% (macro F1 0,73) | 85% (macro F1 0,56) |
+
+W teście na bWAPP model rozpoznał 91 z 92 prawdziwych problemów. Las losowy i regresja logistyczna miały w walidacji po 81%.
+
+Panel używa modelu wytrenowanego na wszystkich 328 oznaczonych ostrzeżeniach (38 reguł skanera). Model nie może uznać za szum ostrzeżenia o wysokiej wadze ani średniego lub wyższego, które pochodzi z testowego ataku.
 
 ```sh
-python run.py
-```
-
-Po zainstalowaniu pakietu działa też polecenie:
-
-```sh
-bezpieczna-strona-web            # otwiera panel pod http://127.0.0.1:8000
-bezpieczna-strona-web --port 9000 --db scans.db
-```
-
-W polu adresu w panelu można wpisać dowolny adres (`mojafirma.pl`, `https://sklep.pl`, `localhost:3000`). Lokalne adresy (`localhost`, `127.0.0.1`) są automatycznie mapowane na `host.docker.internal` dla kontenera skanera, a każdy skan wymaga zaznaczenia zgody właściciela strony.
-
----
-
-## Tryby skanowania
-
-- `baseline` (**Szybki przegląd**) — skan pasywny, nie wysyła ataków (~2 min), bezpieczny dla każdej strony.
-- `focused` (**Dokładny przegląd**) — głęboki pająk formularzy + pająk AJAX (włączany domyślnie) + auto-import OpenAPI/GraphQL + **39 zweryfikowanych aktywnych reguł (`ascanrules` + `ascanrulesBeta`)** oraz pełny zestaw reguł pasywnych (`pscanrules` + `pscanrulesBeta`) z zbalansowanym limitem czasu na regułę i wykluczeniem szumu (`/socket.io/`, `.css`, tłumaczenia `i18n`).
-- `full` (**Pełny przegląd**) — pełny skan aktywny ze wszystkimi regułami release + beta silnika ZAP (zalecany wyłącznie dla własnych środowisk lub po uzyskaniu zgody właściciela).
-
----
-
-## Model uczenia maszynowego (ML) i wyjaśnialność (XAI)
-
-Klasyczne reguły w `risk_rules.py` oceniają alert wyłącznie na podstawie `severity` oraz `confidence` ze skanera. Wytrenowany klasyfikator ML (`models/classifier.joblib` — przycinane drzewo decyzyjne `DecisionTreeClassifier`, głębokość 4, `ccp_alpha=0.01` w `scikit-learn`) analizuje kontekst każdej instancji: ścieżkę URL, typ zasobu (`is_file`, `is_static_asset`, `is_transport_path`, `is_header_on_non_page`, `is_api_path`, `is_spa_route`), obecność aktywnego ataku i strukturę dowodu odpowiedzi.
-
-- **Ochrona wykrywania (Safety Guard)**: żadne zagrożenie o wysokim poziomie ryzyka (`Severity.HIGH`, poza `FALSE_POSITIVE`) ani potwierdzone znalezisko z aktywnego ataku (`Severity >= MEDIUM`) nie zostaje wyciszone jako szum.
-- **Nieznane reguły**: typy alertów niewystępujące w zbiorze treningowym są bezpiecznie przekazywane do reguł eksperckich.
-- **Metodyka oceny i model produkcyjny**:
-  - Walidacja krzyżowa *Leave-One-App-Out* na aplikacjach rozwojowych (`dvwa`, `juiceshop`, `webgoat`, 191 próbek): **83% trafności** (Macro F1: `0,57`, `real` F1: `0,86`, `noise` F1: `0,85`) wobec **70%** (`0,48`) dla samych reguł (przewyższa także Random Forest `81%` i regresję logistyczną `81%`).
-  - Zbiór testowy całkowicie wyłączony z wyboru modelu (`bwapp`, 137 próbek): **91% trafności** (Macro F1: `0,73`, `91/92` wykrytych realnych zagrożeń — czułość `99%`) wobec **85%** (`0,56`) dla reguł.
-  - Model produkcyjny używany przez panel WWW (`models/classifier.joblib`, `--all-apps`) jest trenowany na wszystkich **328 oznaczonych instancjach (38 reguł)** z `bwapp`, `dvwa`, `juiceshop` i `webgoat`.
-
-### Narzędzia wiersza poleceń dla ML (`bezpieczna-strona-ml`)
-
-```sh
-bezpieczna-strona-ml sheet --calibration 40 --out calibration.csv
-bezpieczna-strona-ml sheet              # eksport nieoznaczonych próbek do data/labels/todo.csv
-bezpieczna-strona-ml stats              # statystyki próbek i etykiet zespołu
-bezpieczna-strona-ml agreement          # zgodność etykiet między recenzentami
-bezpieczna-strona-ml compare            # porównanie kandydatów (drzewa, regresja logistyczna, las losowy)
-bezpieczna-strona-ml evaluate           # walidacja leave-one-app-out + test końcowy na bWAPP
-bezpieczna-strona-ml train              # zapis models/classifier.joblib i wydruk drzewa
+bezpieczna-strona-ml sheet              # arkusz nieoznaczonych ostrzeżeń: data/labels/todo.csv
+bezpieczna-strona-ml stats              # liczba próbek i etykiet
+bezpieczna-strona-ml agreement          # zgodność etykiet między osobami
+bezpieczna-strona-ml compare            # porównanie modeli
+bezpieczna-strona-ml evaluate           # walidacja krzyżowa i test na bWAPP
+bezpieczna-strona-ml train --all-apps   # zapis models/classifier.joblib
 bezpieczna-strona-ml diff --report reports/zap-full-bwapp.json
 ```
 
----
+## Aplikacje testowe i linia poleceń
 
-## Środowiska testowe i linia poleceń (`cli.py`)
+`docker compose up -d` uruchamia cztery celowo dziurawe aplikacje:
 
-Plik `docker-compose.yml` podnosi cztery podatne aplikacje testowe używane do testów i ewaluacji:
-
-- **OWASP Juice Shop**: `http://localhost:3000` (`bezpieczna-strona-juice-shop`)
-- **DVWA**: `http://localhost:4280` (`bezpieczna-strona-dvwa`, przy pierwszym starcie `/setup.php` → *Create / Reset Database*)
-- **WebGoat**: `http://localhost:8080/WebGoat` (`bezpieczna-strona-webgoat`)
-- **bWAPP**: `http://localhost:8081` (`bezpieczna-strona-bwapp`, tylko do końcowej oceny ML)
+| Aplikacja | Adres |
+| --- | --- |
+| Juice Shop | `http://localhost:3000` |
+| DVWA | `http://localhost:4280` (przy pierwszym uruchomieniu wejdź na `/setup.php` i wybierz Create / Reset Database) |
+| WebGoat | `http://localhost:8080/WebGoat` |
+| bWAPP | `http://localhost:8081` (tylko do końcowej oceny modelu) |
 
 ```sh
-docker compose up -d
 bezpieczna-strona --scan http://localhost:3000 --mode focused --ajax
 bezpieczna-strona --report reports/zap-full-juiceshop.json --target http://host.docker.internal:3000 --classifier ml
 bezpieczna-strona --history
 bezpieczna-strona --load 1 --html raport.html
 ```
 
----
-
 ## Testy
 
 ```sh
-.\.venv\Scripts\python.exe -m pytest -v
-# lub po aktywacji środowiska:
-pytest -v
+uv run pytest
+uvx ruff check .
 ```
 
-Wszystkie testy jednostkowe i integracyjne (108 testów) działają lokalnie i nie wymagają uruchomionego Dockera.
+Testy nie potrzebują Dockera ani wytrenowanego modelu.
 
----
+## Kod
 
-## Struktura projektu
+Wszystko jest w `src/bezpieczna_strona/`:
 
-Kod źródłowy znajduje się w `src/bezpieczna_strona/`:
-
-- `__init__.py` — metadane pakietu
-- `cli.py` — interfejs wiersza poleceń (`bezpieczna-strona`)
-- `domain.py` — modele danych (`Finding`, `Instance`, `Location`, `Severity`, `Confidence`, `Verdict`)
-- `scanner.py` — integracja z OWASP ZAP w Dockerze, plany Automation Framework (`baseline`, `focused`, `full`) z paczkami `ascanrulesBeta`/`pscanrulesBeta` oraz odkrywanie OpenAPI/GraphQL
-- `passive_audit.py` — równoległy audytor pasywny HTTP (`INZ-001`–`INZ-025`)
-- `site_map.py` — mapowanie działów strony z menu HTML i `sitemap.xml`
-- `zap_parser.py` — parser raportów JSON z ZAP-a
-- `catalog.py` — mapowanie reguł i CWE na zrozumiałe kategorie zagrożeń
-- `pl_texts.py` — polskie nazwy alertów, opisy kategorii, zalecenia i mapowania OWASP
-- `risk_rules.py` — klasyfikator regułowy (`baseline`) i priorytetyzacja
-- `known_vulnerabilities.py` — weryfikacja pokrycia znanych kategorii podatności OWASP Juice Shop
-- `storage.py` — baza SQLite (`scans.db`, WAL, indeksy, deduplikacja importu)
-- `report_html.py` — generator raportów HTML
-- `report_pdf.py` — generator i parser raportów PDF (eksport/import z osadzonymi metadanymi)
-- `web.py` — wielowątkowy serwer HTTP (`ThreadingHTTPServer`), API REST, kompresja `gzip`, kolejka skanów (`ScanJob`) i integracja ML/XAI
-- `web_page.py` — interfejs WWW (*Liquid Glass*, panel desktop i rozsuwane menu mobilne)
-- `web_icons.py` — zasoby ikon aplikacji (PNG/ICO/SVG)
-- `ml/dataset.py` — wczytywanie próbek z raportów referencyjnych i etykiet CSV
-- `ml/features.py` — ekstrakcja cech kontekstowych alertów
-- `ml/model.py` — trening, ewaluacja, polskie wyjaśnienia XAI i *High-Severity Safety Guard*
-- `ml/cli.py` — narzędzie `bezpieczna-strona-ml`
+| Plik | Zadanie |
+| --- | --- |
+| **Skan** | |
+| `scan_job.py` | przebieg skanu i ponownego sprawdzenia w tle, postęp i dziennik |
+| `site_watch.py` | automatyczne skany wybranych stron |
+| `scanner.py`, `zap_plan.py` | uruchamianie ZAP-a w kontenerze i plan skanu |
+| `site_guard.py` | wstrzymuje skan, gdy strona przestaje odpowiadać |
+| `docker_env.py`, `docker_status.py` | szukanie i uruchamianie Dockera, obraz skanera |
+| `passive_audit.py`, `audit_checks.py`, `audit_rules.py` | własny audyt HTTP: przebieg, sprawdzenia i teksty |
+| `mail_checks.py` | rekordy SPF i DMARC w DNS |
+| `domain_check.py`, `dns_names.py` | podobne adresy, lista ostrzeżeń i ważność domeny, wspólne pytania do DNS |
+| `site_profile.py` | co już działa i jakie inne firmy są na stronie |
+| `site_map.py`, `http_client.py` | działy strony z menu i `sitemap.xml`, wspólny klient HTTP |
+| **Ocena i dane** | |
+| `zap_parser.py`, `domain.py`, `storage.py` | raporty ZAP-a, modele danych i historia skanów w SQLite |
+| `catalog.py`, `pl_texts.py`, `server_config.py` | kategorie problemów, polskie opisy, wpisy dla serwerów i DNS |
+| `fix_plan.py` | problemy pogrupowane według zmiany, która je usuwa |
+| `verifying_agent.py` | powtarza ataki skanera i odrzuca fałszywe alarmy |
+| `risk_rules.py`, `ml_service.py`, `ml/` | ocena ostrzeżeń: reguły i model |
+| `known_vulnerabilities.py` | porównanie wyniku ze znanymi podatnościami Juice Shop |
+| **Panel i raporty** | |
+| `web.py`, `scan_view.py`, `problem_map.py`, `addresses.py`, `notifications.py` | serwer, dane dla przeglądarki, sprawdzanie adresów, powiadomienia |
+| `static/`, `web_page.py`, `web_icons.py` | HTML, CSS i JS panelu, składane w jeden dokument |
+| `report_html.py`, `report_pdf.py`, `pdf_document.py`, `pdf_font.py`, `scan_pdf_data.py` | raporty HTML i PDF oraz import z PDF |
+| `cli.py`, `ml/cli.py` | polecenia `bezpieczna-strona` i `bezpieczna-strona-ml` |
