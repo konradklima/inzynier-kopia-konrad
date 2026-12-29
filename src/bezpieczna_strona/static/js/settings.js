@@ -8,7 +8,7 @@ function statusRowsHtml(st){
       !st?wait:st.docker_found?stateHtml("ok","Zainstalowany"):stateHtml("bad","Nie znaleziono"))
     +settingRow("Silnik Dockera","Włącza się sam, gdy zaczynasz skan",
       !st?wait:st.docker_running?stateHtml("ok","Działa"):stateHtml("warn","Wyłączony"))
-    +settingRow("Obraz skanera","Pobiera się sam przy pierwszym skanie",
+    +settingRow("Obraz skanera","Pobiera się sam przy pierwszym skanie, a potem co dwa tygodnie szuka nowszej wersji",
       !st?wait:st.zap_image_ready?stateHtml("ok","Pobrany"):stateHtml("warn","Niepobrany"))
     +(st&&st.docker_found&&!ready?settingRow("Przygotuj skaner teraz","Uruchamia Dockera i pobiera obraz, żeby pierwszy skan zaczął się szybciej",
       '<button type="button" class="btn ghost sm" id="btn-start-docker" onclick="startDockerNow()">Uruchom</button>'):"");
