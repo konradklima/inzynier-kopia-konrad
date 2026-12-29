@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from urllib.parse import SplitResult, urlsplit
 
-from bezpieczna_strona.http_client import LOCAL_HOSTS
+from bezpieczna_strona.dns_names import registered_domain
+from bezpieczna_strona.http_client import LOCAL_HOSTS, plain_address
 from bezpieczna_strona.zap_plan import MAX_SECTIONS
 
 
@@ -41,7 +42,14 @@ def normalize_address(raw: str) -> str:
     if parts.hostname in LOCAL_HOSTS:
         netloc = "host.docker.internal" + (f":{parts.port}" if parts.port else "")
         text = parts._replace(netloc=netloc).geturl()
-    return text
+    return plain_address(text)
+
+
+def same_site(first: str, second: str) -> bool:
+    """Do both addresses belong to one site, like firma.pl and www.firma.pl?"""
+    hosts = [(urlsplit(url).hostname or "").lower() for url in (first, second)]
+    domains = [registered_domain(host) for host in hosts]
+    return _bare_host(hosts[0]) == _bare_host(hosts[1]) or domains[0] == domains[1] != ""
 
 
 def _bare_host(host: str | None) -> str:

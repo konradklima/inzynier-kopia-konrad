@@ -10,7 +10,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 USER_AGENT = "BezpiecznaStrona-Security-Audit/1.2"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0", "host.docker.internal"})
@@ -47,6 +47,18 @@ def is_local(url: str) -> bool:
 def from_this_computer(url: str) -> str:
     """The scanner in Docker reaches this computer as host.docker.internal, the panel as 127.0.0.1."""
     return re.sub(r"^(https?://)host\.docker\.internal", r"\g<1>127.0.0.1", url, flags=re.IGNORECASE)
+
+
+def plain_address(url: str) -> str:
+    """https://www.Firma.pl:443/a -> https://www.firma.pl/a
+
+    Some servers write the default port in a redirect. ZAP drops it from links, so with the port in the address of
+    the scan every link looks like one to another site.
+    """
+    parts = urlsplit(url)
+    login, at, host = parts.netloc.rpartition("@")
+    host = host.lower().removesuffix({"http": ":80", "https": ":443"}.get(parts.scheme, ""))
+    return urlunsplit(parts._replace(netloc=f"{login}{at}{host}"))
 
 
 def open_url(
@@ -91,7 +103,7 @@ def fetch(
             cookies = [*(redirects.cookies if follow else ()), *(response.headers.get_all("Set-Cookie") or ())]
             return HttpResponse(
                 url=url,
-                final_url=response.geturl() or url,
+                final_url=plain_address(response.geturl() or url),
                 status=response.status,
                 content_type=(response.headers.get("Content-Type") or "").lower(),
                 body=raw.decode("utf-8", errors="replace"),

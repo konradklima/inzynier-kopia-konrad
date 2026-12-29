@@ -19,6 +19,7 @@ from bezpieczna_strona.domain import (
     Severity,
     Verdict,
     location_before_attack,
+    path_and_query,
 )
 from bezpieczna_strona.fix_plan import fix_plan
 from bezpieczna_strona.problem_map import problem_map
@@ -68,7 +69,7 @@ def place_to_json(instance: Instance) -> dict:
 
 def _finding_key(finding: Finding) -> tuple[str, str, str]:
     """An attack has another address in every scan, so the page before the attack is compared."""
-    return finding.rule_id, location_before_attack(finding).uri, finding.location.param
+    return finding.rule_id, path_and_query(location_before_attack(finding).uri), finding.location.param
 
 
 _cache_lock = threading.Lock()

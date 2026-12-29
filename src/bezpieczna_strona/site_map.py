@@ -27,7 +27,7 @@ from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit
 
 from bezpieczna_strona.addresses import split_url
-from bezpieczna_strona.http_client import from_this_computer, open_url
+from bezpieczna_strona.http_client import from_this_computer, open_url, plain_address
 
 USER_AGENT = "Mozilla/5.0 (compatible; BezpiecznaStrona-Mapa/1.0)"
 _TIME_BUDGET_SEC = 20.0
@@ -127,7 +127,7 @@ def _fetch(
         try:
             with open_url(request, min(_REQUEST_TIMEOUT_SEC, remaining), verify=verify) as response:
                 content_type = (response.headers.get("Content-Type") or "").lower()
-                return response.geturl(), content_type, response.read(max_bytes)
+                return plain_address(response.geturl()), content_type, response.read(max_bytes)
         except urllib.error.HTTPError as error:
             if error_status is not None:
                 error_status.append(error.code)

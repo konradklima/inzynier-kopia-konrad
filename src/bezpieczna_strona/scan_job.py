@@ -16,8 +16,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from bezpieczna_strona import catalog
+from bezpieczna_strona.addresses import same_site
 from bezpieczna_strona.audit_checks import Site
-from bezpieczna_strona.domain import CheckResult, Finding, location_before_attack
+from bezpieczna_strona.domain import CheckResult, Finding, location_before_attack, path_and_query
 from bezpieczna_strona.http_client import is_local
 from bezpieczna_strona.mail_checks import DNS_URI
 from bezpieczna_strona.ml_service import get_classifier
@@ -228,6 +229,9 @@ class ScanJob:
         self._stop_if_cancelled()
         if site.home is None:
             raise ScanError(_no_answer(request.target))
+        if not is_local(site.url) and not same_site(site.url, site.home.final_url):
+            raise ScanError(_moved(site))
+        request = replace(request, target=site.url)
         audit_findings = audit_site(site)
         if only and only.location.uri.startswith(DNS_URI) and site.mail is None:
             raise ScanError("Serwer DNS nie odpowiedział, więc nie wiadomo, czy wpis się zmienił. Spróbuj jeszcze raz.")
@@ -290,9 +294,8 @@ class ScanJob:
 
 def recheck_request(target: str, mode: str | None, finding: Finding, *, ajax: bool = False) -> ScanRequest:
     """The smallest scan that can answer if `finding` is still there: its rule on its pages."""
-    base = target.rstrip("/")
     places = finding.instances or (finding,)
-    pages = dict.fromkeys(location_before_attack(place).uri for place in places)
+    pages = dict.fromkeys(path_and_query(location_before_attack(place).uri) for place in places)
     scan_mode = ScanMode(mode) if mode else ScanMode.BASELINE
     if scan_mode is ScanMode.BASELINE and catalog.needs_attack(finding):
         # An imported report may not say how it was made, and only an attack can find this problem again.
@@ -303,7 +306,7 @@ def recheck_request(target: str, mode: str | None, finding: Finding, *, ajax: bo
         target=target,
         mode=scan_mode,
         ajax=ajax and crawl,
-        known_paths=[page.removeprefix(base) for page in pages if page.startswith(base + "/")],
+        known_paths=[page for page in pages if page.startswith("/") and page != "/"],
         only_rules=[finding.rule_id],
         crawl=crawl,
         spider_minutes=1,
@@ -328,6 +331,11 @@ def still_present(before: Finding, now: list[Finding]) -> int:
     ]
     found = set().union(*(places(finding) for finding in same))
     return len(places(before) & found)
+
+
+def _moved(site: Site) -> str:
+    here, there = (urlsplit(url).netloc for url in (site.url, site.home.final_url))
+    return f"Adres {here} przenosi na inną stronę: {there}. Jeśli to też Twoja strona, wpisz tamten adres."
 
 
 def _no_answer(target: str) -> str:

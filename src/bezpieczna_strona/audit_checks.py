@@ -11,10 +11,10 @@ import re
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field, replace
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from bezpieczna_strona import audit_rules as rules
-from bezpieczna_strona.addresses import split_url
+from bezpieczna_strona.addresses import same_site, split_url
 from bezpieczna_strona.audit_rules import HIGH, LOW, MEDIUM, Rule
 from bezpieczna_strona.domain import Finding, Instance, Location, Severity
 from bezpieczna_strona.http_client import Certificate, HttpResponse, from_this_computer, is_local
@@ -81,6 +81,7 @@ def download_site(target: str, fetch: Fetch, certificate: Certificate | None = N
     site.download(["/"])
     if site.home is None:
         return site
+    site.url = _after_redirect(site.url, site.home.final_url)
     home = from_this_computer(site.url) + "/"
     query = json.dumps({"query": "{__schema{types{name}}}"}).encode()
     extra = _in_parallel({
@@ -94,6 +95,15 @@ def download_site(target: str, fetch: Fetch, certificate: Certificate | None = N
     site.download([_MISSING_PATH, *_PATHS])
     site.download([*_robots_paths(site), *_source_map_paths(site)])
     return site
+
+
+def _after_redirect(typed: str, opened: str) -> str:
+    """firma.pl usually moves everybody to https://www.firma.pl. For the scanner that is another site, so it would
+    stay at the redirects and never open a single page."""
+    if is_local(typed) or not same_site(typed, opened):
+        return typed
+    final = urlsplit(opened)
+    return urlunsplit(urlsplit(typed)._replace(scheme=final.scheme, netloc=final.netloc))
 
 
 def _in_parallel(jobs: dict[str, Callable[[], HttpResponse | None]]) -> dict[str, HttpResponse | None]:

@@ -93,6 +93,10 @@ Jeśli ślad ataku pojawia się tylko po ataku, problem jest potwierdzony. Jeśl
 
 Agent nie używa modelu językowego. Wysyła tylko żądania GET do adresów, które skaner już zaatakował, więc nie sprawdza formularzy POST ani skryptów zapisanych na stronie. W szybkim przeglądzie nie ma czego powtarzać, bo ten tryb nie wysyła ataków.
 
+## Adres strony
+
+Adres `firma.pl` zwykle przenosi na `https://www.firma.pl`, a dla ZAP-a to już inna strona. Dlatego program najpierw otwiera wpisany adres i skanuje ten, na którym strona naprawdę działa. Historia zostaje pod adresem wpisanym. Gdy adres przenosi do innej domeny, np. `firma.com`, skan się nie zaczyna i panel podaje właściwy adres.
+
 ## Model ML
 
 Reguły z `risk_rules.py` patrzą tylko na wagę i pewność podane przez skaner. Model (drzewo decyzyjne o głębokości 4) bierze też pod uwagę adres, typ zasobu, wysłany atak i dowód z odpowiedzi serwera.

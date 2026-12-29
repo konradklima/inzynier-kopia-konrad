@@ -148,7 +148,7 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
         if site.home is None:
             raise ScanError(f"Strona {args.scan} nie odpowiada.")
         request = ScanRequest(
-            args.scan, ScanMode(args.mode), ajax=args.ajax, spider_minutes=args.spider_minutes,
+            site.url, ScanMode(args.mode), ajax=args.ajax, spider_minutes=args.spider_minutes,
             attack_minutes=args.max_minutes, known_paths=site.live_paths(),
         )
         run = run_zap_scan(request, report_path)
@@ -167,9 +167,10 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
 
     report = load_report(report_path)
     target = args.scan or args.target or guess_target(report)
-    scope_note = _scope_note(foreign_sites(report, target))
+    scanned = site.url if args.scan else target
+    scope_note = _scope_note(foreign_sites(report, scanned))
     classifier = _classifier(args, console)
-    raw_findings = parse_report(report, target)
+    raw_findings = parse_report(report, scanned)
     if args.scan:
         raw_findings = verify(raw_findings, site.fetch, on_status=lambda text: console.line(console.dim(text)))
         raw_findings = merge_findings(raw_findings, audit_site(site))
