@@ -7,13 +7,11 @@ from urllib.parse import unquote, urlsplit
 
 from bezpieczna_strona.domain import CheckResult, Finding, Instance, Verdict, location_before_attack
 from bezpieczna_strona.mail_checks import DNS_URI
-from bezpieczna_strona.verifying_agent import CHECKED_RULES, FILE_RULES
+from bezpieczna_strona.verifying_agent import CHECKED_RULES, FILE_RULES, is_guessed_by_spider
 
 # A problem of the whole site, like a missing header, is not a problem of any single page.
 _WHOLE_SITE_SHARE = 0.4
 _WHOLE_SITE_PAGES = 4
-# ZAP asks every site for these files, so a missing header "found" there does not mean that they exist.
-_GUESSED_BY_ZAP = frozenset({"/robots.txt", "/sitemap.xml", "/.DS_Store", "/.git/index", "/.svn/entries", "/.svn/wc.db"})
 
 
 def page_path(place: Instance | Finding) -> str:
@@ -40,9 +38,10 @@ def pages_with_warnings(findings: list[Finding]) -> dict[str, set[int]]:
         if _about_domain(finding) or _made_up(finding):
             continue
         places = finding.instances or (finding,)
-        for place in [place for place in places if page_path(place) not in _GUESSED_BY_ZAP] or places:
+        real = finding.verdict == Verdict.REAL
+        for place in [place for place in places if not is_guessed_by_spider(page_path(place))] or (places if real else ()):
             ranks = pages.setdefault(page_path(place), set())
-            if finding.verdict == Verdict.REAL and finding.rank is not None:
+            if real and finding.rank is not None:
                 ranks.add(finding.rank)
     return pages
 

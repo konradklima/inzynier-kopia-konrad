@@ -60,6 +60,8 @@ _INJECTIONS = _SQL | {
 }
 CHECKED_RULES = FILE_RULES | _INJECTIONS
 
+# The spider asks for these in every folder, although nothing links to them.
+_GUESSED_BY_SPIDER = re.compile(r"/(?:robots\.txt|sitemap\.xml|\.DS_Store|\.git/index|\.svn/(?:entries|wc\.db))$")
 _STATUS_LINE = re.compile(r"HTTP/\S+ (\d{3})")
 _DELAY = re.compile(r"sleep\s*\(?\s*(\d+)|DELAY\s+'0:0:(\d+)|timeout\s+/T\s+(\d+)", re.IGNORECASE)
 _TRUE_CONDITION = re.compile(r"""(\d+)(=)\1(?!\d)|(['"])(\w+)\3(=)\3\4""")
@@ -74,6 +76,10 @@ class _Request:
     text: str
     uri: str
     headers: dict[str, str] = field(default_factory=dict)
+
+
+def is_guessed_by_spider(path: str) -> bool:
+    return bool(_GUESSED_BY_SPIDER.search(path))
 
 
 def verify(
