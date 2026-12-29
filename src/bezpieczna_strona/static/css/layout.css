@@ -65,11 +65,19 @@ h1{margin:0;font-size:14.5px;font-weight:650;line-height:1.35;white-space:nowrap
 .sec-head .link-btn{font-size:13px}
 #view{flex:1;min-width:0;min-height:0;padding:20px 24px 40px;overflow:hidden auto}
 
+/* Cienki suwak, widoczny tylko w części pod kursorem. Miejsce na niego jest zarezerwowane, więc treść nie skacze.
+   Na ekranie dotykowym nie ma kursora, więc suwak zostaje widoczny. */
+#app-sidebar,#view,.pane,.menu,.scope-list,.diff-list{scrollbar-width:thin;scrollbar-color:var(--bar) transparent}
+#view,.pane{scrollbar-gutter:stable}
+@media(hover:hover){
+  :is(#app-sidebar,#view,.pane,.menu,.scope-list,.diff-list):not(:hover,:focus-visible){scrollbar-color:transparent transparent}
+}
+
 /* Treść po lewej, szczegóły po prawej. Każda część przewija się osobno. */
-#view:has(> .split){padding:0;overflow:hidden}
+#view:has(> .split){padding:0;overflow:hidden;scrollbar-gutter:auto}
 .split{display:grid;grid-template-columns:minmax(0,1fr) clamp(346px,29vw,420px);height:100%}
 .pane{min-width:0;padding:20px 24px 40px;overflow:hidden auto;overscroll-behavior:contain}
-.side-pane{padding:0 0 32px;border-left:1px solid var(--line)}
+.side-pane{padding:0 0 32px;border-left:1px solid var(--line);scrollbar-gutter:auto}
 .pane-sec{padding:16px 20px 18px}
 .pane-sec + .pane-sec,.pane-sec + div > .pane-sec{border-top:1px solid var(--line)}
 .pane-sec p{margin:0;color:var(--muted-strong)}
@@ -136,9 +144,9 @@ h1{margin:0;font-size:14.5px;font-weight:650;line-height:1.35;white-space:nowrap
   .folded .side-foot{justify-content:center;padding:9px 0}
 }
 @media(max-width:1100px){
-  #view:has(> .split){overflow:hidden auto}
+  #view:has(> .split){overflow:hidden auto;scrollbar-gutter:stable}
   .split{grid-template-columns:minmax(0,1fr);height:auto}
-  .pane{overflow:visible}
+  .pane{overflow:visible;scrollbar-gutter:auto}
   .side-pane{padding:0 4px 32px;border-left:0;border-top:1px solid var(--line)}
   .split:has(#threat-list-wrap) .side-pane{display:none}
 }
