@@ -57,13 +57,6 @@
   .level-title{font-size:18px}
   .hist-sev{display:none}
   .hist-when{order:3;flex-basis:100%;display:flex;gap:16px;padding-left:34px}
-  .page-map,.companies.page-map{grid-template-columns:minmax(0,1fr)}
-  .map-links,.companies .map-root{display:none}
-  .map-root{width:100%}
-  .page-map li{grid-template-columns:minmax(0,1fr) auto;height:auto;padding:11px 2px}
-  .page-map.companies li{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
-  .companies .company-for{grid-row:2;grid-column:1}
-  .map-dots{grid-row:2;grid-column:1/-1;max-height:none}
   .agent-steps li{grid-template-columns:minmax(0,1fr)}
   .state-tabs{flex:1 1 100%}
   .list-head{padding:7px 10px 7px 14px}
