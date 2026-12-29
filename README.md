@@ -15,7 +15,7 @@ Potrzebny jest Python 3.11 lub nowszy. Docker Desktop jest potrzebny tylko do no
 - macOS: dwuklik na [`uruchom.command`](uruchom.command)
 - terminal: `python run.py`
 
-Bez instalacji działa wszystko oprócz modelu ML i sprawdzania poczty, które potrzebują bibliotek `scikit-learn` i `dnspython`.
+Przy pierwszym uruchomieniu program sam instaluje brakujące biblioteki (`dnspython` do sprawdzania domeny i poczty, `scikit-learn` do modelu ML) w folderze `.venv` projektu. Bez internetu panel też się włączy, tylko bez tych dwóch funkcji.
 
 Skrypty uruchamiają Dockera, pobierają obraz skanera i otwierają panel w przeglądarce, domyślnie pod adresem `http://127.0.0.1:8000`.
 
@@ -36,20 +36,20 @@ pip install -e ".[dev,ml]"
 
 ## Panel
 
-Po lewej jest menu (można je zwinąć), u góry ścieżka do otwartego widoku, a na dole pasek stanu, który w trakcie skanu pokazuje postęp. Pole „Szukaj lub przejdź” (klawisz `/` albo Ctrl+K) prowadzi do widoku, strony, problemu, ataku albo działu ustawień. Większość widoków dzieli się na treść i panel szczegółów po prawej. Na wąskim ekranie panel przechodzi pod treść. Motyw jest jasny, ciemny albo taki jak w systemie. Wygląd to własny CSS w `static/css/`, bez zewnętrznych bibliotek, a kolory są zebrane na początku `base.css`.
+Po lewej jest menu (można je zwinąć), u góry ścieżka do otwartego widoku, a na dole pasek stanu, który w trakcie skanu pokazuje postęp. Większość widoków dzieli się na treść i panel szczegółów po prawej. Na wąskim ekranie panel przechodzi pod treść. Motyw jest jasny, ciemny albo taki jak w systemie. Wygląd to własny CSS w `static/css/`, bez zewnętrznych bibliotek, a kolory są zebrane na początku `base.css`.
 
 | Zakładka | Co zawiera |
 | --- | --- |
 | Pulpit | poziom ochrony od słabej do bardzo dobrej z liczbami problemów, które otwierają swoje listy, plan naprawy, mapa podstron, co już działa i inne firmy obecne na stronie, a w panelu bocznym dane skanu, liczba ostrzeżeń, porównanie skanów, automatyczny skan i stan domeny |
-| Do naprawy | lista problemów w zwijanych grupach: według planu naprawy, wagi albo podstron. Kółko przy problemie pokazuje jego wagę, a kliknięte przenosi go do naprawionych. Wybrany problem otwiera się obok listy, a strzałki góra i dół przechodzą między problemami. Przycisk „Udostępnij” ma raport PDF, listę do skopiowania i gotowe wpisy |
-| Szczegóły problemu | historia ataku krok po kroku i próby agenta, a obok trzy zakładki: jak naprawić (kroki, gotowy wpis dla nginx, Apache albo DNS, wiadomość dla informatyka, ponowne sprawdzenie), skutki z pewnością wykrycia i szczegóły techniczne |
+| Do naprawy | lista problemów w zwijanych grupach: od pilnych do mniej ważnych, a na życzenie według planu naprawy albo podstron. Kółko przy problemie pokazuje jego wagę, a kliknięte przenosi go do naprawionych. Wybrany problem otwiera się obok listy, a strzałki góra i dół przechodzą między problemami. Przycisk „Udostępnij” ma raport PDF, listę do skopiowania i gotowe wpisy |
+| Szczegóły problemu | historia ataku krok po kroku i próby agenta, a obok trzy zakładki: jak naprawić (kroki, gotowy wpis dla nginx, Apache albo DNS, ponowne sprawdzenie), skutki z pewnością wykrycia i szczegóły techniczne |
 | Domena | podobne adresy zarejestrowane przez innych, lista ostrzeżeń CERT Polska, data ważności domeny |
 | Jak działają ataki | 14 ataków opowiedzianych krok po kroku, najpierw te znalezione na stronie |
 | Nowy skan | adres, wybór działów strony, tabela z porównaniem trzech rodzajów skanu i zgoda właściciela, a obok przebieg skanu i ostatnio skanowane strony. W trakcie skanu etapy, postęp i dziennik |
 | Historia | wszystkie strony z poziomem ochrony i automatycznym skanem, lista skanów z filtrem strony i rodzaju, datą i czasem trwania, raporty HTML i PDF, import z PDF, ponowienie skanu |
 | Ustawienia | motyw, wartości domyślne skanu, powiadomienia, stan skanera, kopia i usuwanie danych, każdy dział osobno |
 
-**Plan naprawy.** Problemy, które usuwa ta sama zmiana, tworzą jeden krok. Krok mówi, kto ma go zrobić i jaka będzie potem ochrona strony, a na liście „Do naprawy” ma gotową wiadomość i wpisy do wklejenia. Kolejność wyznacza najpoważniejszy problem w kroku, a potem ich liczba.
+**Plan naprawy.** Problemy, które usuwa ta sama zmiana, tworzą jeden krok. Krok mówi, jaka będzie potem ochrona strony, a na liście „Do naprawy” ma gotowe wpisy do wklejenia. Kolejność wyznacza najpoważniejszy problem w kroku, a potem ich liczba.
 
 **Domena.** Program układa około 100-150 adresów łatwych do pomylenia z adresem strony (literówki, podobne znaki, inne końcówki, dopisane słowa) i sprawdza w DNS, które ktoś zarejestrował. Sprawdza też, czy domena jest na liście ostrzeżeń CERT Polska i do kiedy jest opłacona. Rejestry `.eu` i `.de` nie podają tej daty. Sprawdzenie uruchamia przycisk na pulpicie, a potem powtarza je każdy automatyczny skan. Nazwa domeny trafia przy tym do serwerów DNS i do rejestru (`whois.dns.pl` albo serwer RDAP wskazany przez IANA), a lista jest pobierana z `hole.cert.pl` w całości. Program nie otwiera podobnych stron. Lokalne adresy i subdomeny firm hostingowych nie mają tego panelu.
 
@@ -75,7 +75,9 @@ Adres można wpisać w dowolnej postaci: `mojafirma.pl`, `https://sklep.pl`, `lo
 | `focused` | Dokładny przegląd | Dodatkowo wysyła testowe ataki z 39 wybranych reguł ZAP-a do znalezionych formularzy i adresów. |
 | `full` | Pełny przegląd | Używa wszystkich aktywnych reguł ZAP-a. Tylko dla własnych stron i środowisk testowych. |
 
-Na Juice Shopie szybki przegląd trwa około 50 sekund, a dokładny około 20 minut. Pierwszy skan jest dłuższy, bo przygotowuje obraz ZAP-a z aktualnymi regułami.
+Na Juice Shopie szybki przegląd trwa około 50 sekund, a dokładny około 20 minut. Próby ataków mają domyślny limit 60 minut w dokładnym i 120 minut w pełnym przeglądzie. Można go zmienić przed skanem, najwyżej na 4 godziny. Skan kończy się wcześniej, gdy sprawdzi wszystko, a gdy zabraknie mu czasu, wynik mówi o tym wprost. W trakcie skanu komputer się nie usypia.
+
+Pierwszy skan jest dłuższy, bo pobiera najnowszego ZAP-a i jego reguły. Potem program robi to sam co dwa tygodnie.
 
 Każdy skan wymaga zgody właściciela strony.
 
@@ -150,9 +152,10 @@ Wszystko jest w `src/bezpieczna_strona/`:
 | **Skan** | |
 | `scan_job.py` | przebieg skanu i ponownego sprawdzenia w tle, postęp i dziennik |
 | `site_watch.py` | automatyczne skany wybranych stron |
-| `scanner.py`, `zap_plan.py` | uruchamianie ZAP-a w kontenerze i plan skanu |
+| `scanner.py`, `zap_plan.py`, `stay_awake.py` | uruchamianie ZAP-a w kontenerze, plan skanu, blokada usypiania komputera |
 | `site_guard.py` | wstrzymuje skan, gdy strona przestaje odpowiadać |
-| `docker_env.py`, `docker_status.py` | szukanie i uruchamianie Dockera, obraz skanera |
+| `docker_env.py`, `docker_status.py` | szukanie i uruchamianie Dockera, obraz z najnowszym skanerem |
+| `libraries.py` | instaluje brakujące biblioteki przy starcie |
 | `passive_audit.py`, `audit_checks.py`, `audit_rules.py` | własny audyt HTTP: przebieg, sprawdzenia i teksty |
 | `mail_checks.py` | rekordy SPF i DMARC w DNS |
 | `domain_check.py`, `dns_names.py` | podobne adresy, lista ostrzeżeń i ważność domeny, wspólne pytania do DNS |
