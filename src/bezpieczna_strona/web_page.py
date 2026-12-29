@@ -14,7 +14,7 @@ _SCRIPTS = (
     "story_cast", "attack_stories", "story_player", "attack_catalog", "sql_lab",
     "dialogs", "categories", "menu", "panes", "navigation", "live_scan", "shell",
     "server_config", "protection", "page_map", "sites", "site_profile", "plan", "domain", "dashboard", "threats", "new_scan", "detail",
-    "history", "settings", "search",
+    "history", "settings",
 )
 
 
