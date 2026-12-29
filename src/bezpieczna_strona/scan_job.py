@@ -25,6 +25,7 @@ from bezpieczna_strona.passive_audit import audit_site, fetch_for, merge_finding
 from bezpieczna_strona.risk_rules import assess
 from bezpieczna_strona.scanner import ScanCancelled, ScanError, ScanRun, prepare_target, run_zap_scan
 from bezpieczna_strona.site_profile import add_linked_pages, site_profile
+from bezpieczna_strona.stay_awake import stay_awake
 from bezpieczna_strona.storage import Storage
 from bezpieczna_strona.verifying_agent import check_place, verify
 from bezpieczna_strona.zap_parser import load_report, parse_report
@@ -154,7 +155,8 @@ class ScanJob:
 
     def _run(self, work: Callable[[], dict], on_finish: Callable[[dict], None] | None = None) -> None:
         try:
-            result = {"state": "done", **work()}
+            with stay_awake():
+                result = {"state": "done", **work()}
         except Exception as error:  # wątek w tle nie może zginąć po cichu
             if self._cancel_event.is_set():
                 result = {"state": "cancelled"}
