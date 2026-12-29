@@ -2,6 +2,7 @@
 
 import csv
 from pathlib import Path
+
 from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity, Verdict
 from bezpieczna_strona.ml import dataset, features
 from bezpieczna_strona.ml.cli import main

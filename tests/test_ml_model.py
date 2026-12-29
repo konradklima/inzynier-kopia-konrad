@@ -1,17 +1,20 @@
 """Training and evaluation on labels made up from the saved reports. Skipped without scikit-learn."""
 
 from pathlib import Path
+
 import pytest
+from test_ml_dataset import fill_labels
+
 from bezpieczna_strona.cli import main as scanner_main
 from bezpieczna_strona.domain import Verdict
 from bezpieczna_strona.ml import dataset
 from bezpieczna_strona.ml.cli import main as ml_main
 from bezpieczna_strona.ml.features import STATIC_EXTENSIONS
 from bezpieczna_strona.risk_rules import classify
-from test_ml_dataset import fill_labels
 
 pytest.importorskip("sklearn")
 REPORTS = Path(__file__).parent.parent / "reports"
+TEAM_LABELS = Path(__file__).parent.parent / "data/labels"
 
 
 @pytest.fixture
@@ -135,11 +138,12 @@ def test_explain_finding_returns_polish_xai_and_rules_fallback(labels_dir):
     assert fallback["agrees_with_rules"] is True
 
 
-def test_high_severity_safety_guard_never_suppresses_to_noise(labels_dir):
+def test_high_severity_safety_guard_never_suppresses_to_noise():
     from bezpieczna_strona.domain import Confidence, Finding, Location, Severity
     from bezpieczna_strona.ml import model
 
-    classifier = model.MlClassifier.load("models/classifier.joblib")
+    labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(TEAM_LABELS))
+    classifier = model.train_production(labeled)
     high_on_txt = Finding(
         "20020",
         "PHP Version with Known Vulnerabilities",
@@ -188,7 +192,7 @@ def test_high_severity_safety_guard_never_suppresses_to_noise(labels_dir):
 def test_train_production_covers_all_four_apps_and_38_rules():
     from bezpieczna_strona.ml import model
 
-    labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(Path(__file__).parent.parent / "data/labels"))
+    labeled = dataset.labeled_samples(dataset.load_samples(REPORTS), dataset.read_labels(TEAM_LABELS))
     clf = model.train_production(labeled)
     assert len(labeled) >= 328
     assert len(clf.known_rules) >= 38
