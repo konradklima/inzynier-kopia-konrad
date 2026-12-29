@@ -152,6 +152,14 @@ _SESSION_COOKIE = re.compile(
     re.IGNORECASE,
 )
 
+# Left by a firewall or a load balancer in front of the site, for example FortiWeb, Cloudflare, Imperva, F5, Akamai
+# and AWS. They recognise a browser. Stealing one does not log anybody in, and the site cannot change its flags.
+INFRASTRUCTURE_COOKIE = re.compile(
+    r"cookiesession1|__cf_bm|cf_clearance|__cflb|visid_incap_\d+|incap_ses_[\d_]+|nlbi_[\d_]+|ak_bmsc|bm_s[vz]"
+    r"|AWSALB\w*|TS[0-9a-f]{8,}",
+    re.IGNORECASE,
+)
+
 _DIRECTORIES = (
     "/ftp", "/encryptionkeys", "/passwords/", "/documents/", "/images/", "/backup", "/backups", "/logs",
     "/support/logs", "/files", "/uploads", "/wp-content/uploads/",
@@ -431,6 +439,8 @@ def _session_cookies(site: Site) -> Iterator[Finding]:
     weak: dict[str, Instance] = {}
     for cookie in site.home.set_cookies if site.home else ():
         name = cookie.split("=", 1)[0].strip()
+        if INFRASTRUCTURE_COOKIE.fullmatch(name):
+            continue
         flags = cookie.lower()
         required = ["HttpOnly", "SameSite", *(["Secure"] if site.uses_https else [])]
         missing = [flag for flag in required if flag.lower() not in flags]

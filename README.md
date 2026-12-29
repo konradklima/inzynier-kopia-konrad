@@ -172,6 +172,7 @@ Wszystko jest w `src/bezpieczna_strona/`:
 | `catalog.py`, `pl_texts.py`, `server_config.py` | kategorie problemów, polskie opisy, wpisy dla serwerów i DNS |
 | `fix_plan.py` | problemy pogrupowane według zmiany, która je usuwa |
 | `verifying_agent.py` | powtarza ataki skanera i odrzuca fałszywe alarmy |
+| `cross_check.py` | porównuje ostrzeżenia ZAP-a z audytem: usuwa powtórzenia i to, co audyt już wyjaśnił |
 | `risk_rules.py`, `ml_service.py`, `ml/` | ocena ostrzeżeń: reguły i model |
 | `known_vulnerabilities.py` | porównanie wyniku ze znanymi podatnościami Juice Shop |
 | **Panel i raporty** | |

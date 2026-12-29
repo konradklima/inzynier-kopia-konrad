@@ -18,12 +18,13 @@ from urllib.parse import urlsplit
 from bezpieczna_strona import catalog
 from bezpieczna_strona.addresses import same_site
 from bezpieczna_strona.audit_checks import Site
-from bezpieczna_strona.domain import CheckResult, Finding, location_before_attack, path_and_query
+from bezpieczna_strona.cross_check import ISOLATION_HEADERS, refute_known, without_repeats
+from bezpieczna_strona.domain import CheckResult, Finding, Verdict, location_before_attack, path_and_query
 from bezpieczna_strona.http_client import is_local
 from bezpieczna_strona.mail_checks import DNS_URI
 from bezpieczna_strona.ml_service import get_classifier
 from bezpieczna_strona.passive_audit import audit_site, fetch_for, merge_findings, visit
-from bezpieczna_strona.risk_rules import assess
+from bezpieczna_strona.risk_rules import assess, judge
 from bezpieczna_strona.scanner import ScanCancelled, ScanError, ScanRun, prepare_target, run_zap_scan
 from bezpieczna_strona.site_profile import add_linked_pages, site_profile
 from bezpieczna_strona.stay_awake import stay_awake
@@ -180,6 +181,7 @@ class ScanJob:
         site, findings, run = self._find_problems(request)
         self._set_status("Klasyfikacja zagrożeń i odfiltrowywanie szumu…")
         classifier = get_classifier()
+        findings = without_repeats(findings, lambda finding: judge(finding, classifier)[0] is Verdict.REAL)
         assessment = assess(findings, classifier=classifier)
         self._stop_if_cancelled()
         self._set_status("Zapisywanie wyników skanu…")
@@ -263,7 +265,7 @@ class ScanJob:
                 report_path.unlink(missing_ok=True)
         home = site.url if _is_open(site) else ""
         zap_findings = verify(zap_findings, site.fetch, self._set_status, self._stop_if_cancelled, home)
-        return site, merge_findings(zap_findings, audit_findings), run
+        return site, merge_findings(refute_known(zap_findings, site), audit_findings), run
 
     def _stop_if_cancelled(self) -> None:
         if self._cancel_event.is_set():
@@ -334,10 +336,11 @@ def still_present(before: Finding, now: list[Finding]) -> int:
         }
 
     # Variants of a passive rule are separate problems ("CSP not set", "CSP too weak"). The name of an
-    # attack only says which trick worked this time.
+    # attack only says which trick worked this time. The isolation headers are saved as one problem.
+    any_name = before.attack or before.rule_id == ISOLATION_HEADERS
     same = [
         finding for finding in now
-        if finding.rule_id == before.rule_id and (before.attack or finding.name == before.name)
+        if finding.rule_id == before.rule_id and (any_name or finding.name == before.name)
         and not (finding.check and finding.check.result is CheckResult.REFUTED)
     ]
     found = set().union(*(places(finding) for finding in same))

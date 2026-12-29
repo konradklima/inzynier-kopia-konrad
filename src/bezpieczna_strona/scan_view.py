@@ -9,6 +9,7 @@ from dataclasses import asdict
 from urllib.parse import urlsplit
 
 from bezpieczna_strona import catalog, ml_service, pl_texts, report_html, report_pdf
+from bezpieczna_strona.cross_check import without_repeats
 from bezpieczna_strona.dns_names import registered_domain
 from bezpieczna_strona.domain import (
     Check,
@@ -243,6 +244,8 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         finding for finding in (_by_rank(db.load_findings(previous.id)) if previous else [])
         if not (quick and catalog.needs_attack(finding))
     ]
+    # Older scans were saved with repeats. One that is gone now does not mean that something was fixed.
+    previous_real = without_repeats(previous_real, lambda finding: True)
     known = {_finding_key(finding) for finding in previous_real}
     current = {_finding_key(finding) for finding in real}
 

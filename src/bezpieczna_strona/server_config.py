@@ -18,7 +18,7 @@ _HEADERS = {
     "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
     "Strict-Transport-Security": "max-age=31536000",
 }
-_HEADER_OF_RULE = {
+HEADER_OF_RULE = {
     "10038": "Content-Security-Policy",
     "10020": "X-Frame-Options",
     "10021": "X-Content-Type-Options",
@@ -73,7 +73,7 @@ class ServerConfig:
 def server_config(finding: Finding) -> ServerConfig | None:
     """None when the problem has to be fixed in the code of the application."""
     config = ServerConfig()
-    for name in _missing_headers(finding):
+    for name in missing_headers(finding):
         value = _HEADERS[name]
         note = {"Content-Security-Policy": _CSP_NOTE, "Strict-Transport-Security": _HSTS_NOTE}.get(name, "")
         config.add(f'add_header {name} "{value}" always;', f'Header always set {name} "{value}"', note)
@@ -94,14 +94,14 @@ def server_config(finding: Finding) -> ServerConfig | None:
     return config if config.nginx or config.dns else None
 
 
-def _missing_headers(finding: Finding) -> list[str]:
+def missing_headers(finding: Finding) -> list[str]:
     if finding.rule_id == audit_rules.MISSING_HEADERS.id:
         return [name for name in _HEADERS if name.lower() in finding.evidence.lower()]
     if finding.name == audit_rules.NO_HSTS.name:
         return ["Strict-Transport-Security"]
     # The same ZAP rules also report headers that are present but wrong. Those need a look, not a second header.
     is_missing = re.search(r"not set|missing", finding.name, re.IGNORECASE)
-    header = _HEADER_OF_RULE.get(finding.rule_id)
+    header = HEADER_OF_RULE.get(finding.rule_id)
     return [header] if header and is_missing else []
 
 

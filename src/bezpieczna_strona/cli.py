@@ -21,11 +21,12 @@ from pathlib import Path
 
 from bezpieczna_strona import catalog
 from bezpieczna_strona.addresses import InvalidAddress, normalize_address
+from bezpieczna_strona.cross_check import refute_known, without_repeats
 from bezpieczna_strona.domain import CheckResult, Finding, Severity, Verdict
 from bezpieczna_strona.known_vulnerabilities import KNOWN_APPS, Coverage
 from bezpieczna_strona.passive_audit import audit_site, merge_findings, visit
 from bezpieczna_strona.report_html import write_html_report
-from bezpieczna_strona.risk_rules import Assessment, assess
+from bezpieczna_strona.risk_rules import Assessment, assess, judge
 from bezpieczna_strona.scanner import ScanError, prepare_target, run_zap_scan
 from bezpieczna_strona.storage import Storage
 from bezpieczna_strona.verifying_agent import reason_text, verify
@@ -173,7 +174,8 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
     raw_findings = parse_report(report, scanned)
     if args.scan:
         raw_findings = verify(raw_findings, site.fetch, on_status=lambda text: console.line(console.dim(text)))
-        raw_findings = merge_findings(raw_findings, audit_site(site))
+        raw_findings = merge_findings(refute_known(raw_findings, site), audit_site(site))
+        raw_findings = without_repeats(raw_findings, lambda finding: judge(finding, classifier)[0] is Verdict.REAL)
     assessment = assess(raw_findings, classifier)
     mode = _scan_mode(args, report_path)
 

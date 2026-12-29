@@ -464,6 +464,14 @@ _REASONS = {
     # The scanner takes any refusal for a file, so without a check its word is not enough.
     "locked_out": "Strona przestała wpuszczać skaner, zanim agent to sprawdził. Nie wiadomo, czy ten plik istnieje, "
     "więc nie pokazujemy go jako problemu.",
+    "has_https": "Strona działa przez szyfrowane połączenie. Sprawdził to nasz audyt.",
+    "firewall_cookie": "To ciasteczko zostawia zapora albo serwer pośredni, a nie strona. Nie loguje na niczyje konto.",
+    "timestamp": "To zwykła data zapisana jako liczba, na przykład dzień publikacji. Nie pomaga w ataku.",
+    "header_set": "Strony, które otwiera odwiedzający, mają ten nagłówek. Brakuje go tylko pod adresami, których skaner "
+    "szukał na próbę.",
+    "patched_library": "Twórcy Joomli sami dodali poprawki do tej wersji biblioteki i dopisali do numeru „-joomla”. "
+    "Skaner patrzy tylko na numer.",
+    "search_form": "To wyszukiwarka. Niczego nie zmienia na stronie, więc nie potrzebuje tej ochrony.",
     "no_answer": "Strona nie odpowiedziała na jedną z prób.",
     "blocked": "Strona blokuje kolejne próby, więc nie da się ich porównać.",
     "not_repeated": "Tym razem atak nie zostawił śladu, który widział skaner.",

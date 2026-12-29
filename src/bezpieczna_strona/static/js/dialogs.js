@@ -11,7 +11,7 @@ function showFix(){
 }
 
 /* Odrzucone ostrzeżenia razem z powodem */
-const REJECTED_BY=[["agent","Odrzucił agent: atak nie działa"],["ml","Odrzucił model ML"],["rules","Odrzuciły reguły"]];
+const REJECTED_BY=[["agent","Odrzucił agent"],["ml","Odrzucił model ML"],["rules","Odrzuciły reguły"]];
 function rejectedBy(f){
   if(f.check&&f.check.result==="refuted")return "agent";
   return current.options&&current.options.classifier==="ml"&&f.ml_explanation&&f.ml_explanation.used_model?"ml":"rules";
