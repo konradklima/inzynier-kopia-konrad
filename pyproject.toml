@@ -13,7 +13,9 @@ authors = [
     { name = "Dawid Hamryszczak" },
     { name = "Konrad Klima" },
 ]
-dependencies = []
+dependencies = [
+    "dnspython>=2.9.2",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
@@ -27,7 +29,18 @@ bezpieczna-strona-web = "bezpieczna_strona.web:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+bezpieczna_strona = ["static/*.html", "static/css/*.css", "static/js/*.js", "fonts/*"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "SIM", "UP"]
+# E501: tables of texts read better in one line. SIM112: Windows names its variables like "ProgramFiles".
+ignore = ["E501", "SIM112"]
