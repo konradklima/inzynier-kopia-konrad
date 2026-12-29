@@ -73,7 +73,13 @@ function outOfTimeBanner(){
   return `<div class="older-scan">${ICONS.clock}<span>Skan doszedł do limitu (${fmtMinutes(limit)}), więc nie zdążył zrobić wszystkich prób ataków. Na stronie mogą być jeszcze inne problemy.</span>${longer?`<button type="button" class="btn ghost sm" onclick="scanLonger(${longer})">Skanuj z limitem ${fmtMinutes(longer)}</button>`:""}</div>`;
 }
 const scanLonger=minutes=>openNewScan(current.target,{...current,options:{...current.options,max_scan_minutes:minutes}});
-const scanBanners=()=>olderScanBanner()+untestedBanner()+outagesBanner()+outOfTimeBanner();
+/* Zapora odpowiada wtedy odmową na wszystko, więc brak problemów nie znaczy, że strona jest bezpieczna. */
+function refusedBanner(){
+  const pct=Number(current&&current.options&&current.options.refused_pct);
+  if(!pct)return "";
+  return `<div class="older-scan">${ICONS.shield}<span>Zapora strony blokowała skaner przez około ${pct}% czasu. Dobrze, że działa, ale skan mógł przez to nie zauważyć części problemów. Administrator strony może na czas skanu dodać Twój adres IP do wyjątków.</span></div>`;
+}
+const scanBanners=()=>olderScanBanner()+untestedBanner()+outagesBanner()+refusedBanner()+outOfTimeBanner();
 
 let onModalClosed=null;
 /* `onClick` dostaje kliknięcia w oknie. Zamykanie (tło, Esc, [data-close]) jest wspólne dla wszystkich okien. */

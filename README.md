@@ -91,7 +91,7 @@ Skaner zgłasza atak, gdy odpowiedź strony wygląda podejrzanie, i często się
 
 Jeśli ślad ataku pojawia się tylko po ataku, problem jest potwierdzony. Jeśli strona odpowiada tak samo na nieszkodliwy tekst, to fałszywy alarm. Gdy próby nie dają odpowiedzi, ostrzeżenie trafia do modelu. Wszystkie próby widać przy problemie i na liście odrzuconych ostrzeżeń.
 
-Zapora strony potrafi po kilku atakach zablokować skaner i na każdy adres odpowiadać odmową, a ZAP bierze taką odpowiedź za znaleziony plik. Dlatego agent pyta najpierw o stronę główną i czeka (do 11 minut), aż znów się otworzy. Plik, do którego serwer nie wpuszcza nikogo, nie trafia na listę problemów.
+Zapora strony potrafi po kilku atakach zablokować skaner i na każdy adres odpowiadać odmową, a ZAP bierze taką odpowiedź za znaleziony plik. Dlatego agent pyta najpierw o stronę główną i czeka (do 11 minut), aż znów się otworzy. Plik, do którego serwer nie wpuszcza nikogo, nie trafia na listę problemów. Jeśli zapora blokowała skaner przez co najmniej 5% czasu, panel mówi, że wynik może być niepełny.
 
 Agent nie używa modelu językowego. Wysyła tylko żądania GET do adresów, które skaner już zaatakował, więc nie sprawdza formularzy POST ani skryptów zapisanych na stronie. W szybkim przeglądzie nie ma czego powtarzać, bo ten tryb nie wysyła ataków.
 

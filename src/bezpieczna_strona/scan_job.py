@@ -35,6 +35,7 @@ from bezpieczna_strona.zap_plan import ScanMode, ScanRequest
 _LOG_LENGTH = 40
 _RECHECK_MINUTES = 4
 _MAX_REPEATED = 20
+_WORTH_SAYING_PCT = 5
 _AUDIT_RULE_PREFIX = "INZ-"
 # How much of the bar each stage takes: connecting, crawling, reading headers, (attacks), report.
 _QUICK_STAGES = ((4, 38), (38, 85), (85, 90), (90, 99))
@@ -195,6 +196,8 @@ class ScanJob:
             options["outages"] = run.outages
         if run.out_of_time:
             options["out_of_time"] = request.attack_limit
+        if run.refused_pct >= _WORTH_SAYING_PCT and _is_open(site):
+            options["refused_pct"] = run.refused_pct
         with Storage(self.db_path) as db:
             scan_id = db.save_scan(
                 request.target,
@@ -220,6 +223,8 @@ class ScanJob:
             left = still_present(recheck.finding, findings)
             if run.outages and not left:
                 raise ScanError("Strona przestała na chwilę odpowiadać, więc wynik byłby niepewny. Spróbuj jeszcze raz.")
+            if run.refused_pct >= _WORTH_SAYING_PCT and not left:
+                raise ScanError("Zapora strony zablokowała skaner, więc wynik byłby niepewny. Spróbuj później.")
         with Storage(self.db_path) as db:
             db.save_recheck(recheck.scan_id, recheck.finding.rank, places_left=left)
         self._on_saved()

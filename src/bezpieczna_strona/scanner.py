@@ -83,10 +83,12 @@ _OPENAPI_PATHS = (
 
 @dataclass(frozen=True, slots=True)
 class ScanRun:
-    """How the scan went. `outages`: how many times the site stopped answering."""
+    """How the scan went. `outages`: how many times the site stopped answering,
+    `refused_pct`: see SiteGuard."""
 
     outages: int = 0
     out_of_time: bool = False
+    refused_pct: int = 0
 
 
 def run_zap_scan(
@@ -147,7 +149,7 @@ def run_zap_scan(
             )
         Path(report_path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(produced, report_path)
-    return ScanRun(guard.outages, progress.out_of_time)
+    return ScanRun(guard.outages, progress.out_of_time, guard.refused_pct)
 
 
 def build_docker_command(workdir: str | Path, container: str, image: str | None, inputs: int = 0) -> list[str]:
