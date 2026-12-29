@@ -1,9 +1,17 @@
 import io
 import json
+from dataclasses import replace
+
 import pytest
+
+from bezpieczna_strona.addresses import InvalidAddress, normalize_address
 from bezpieczna_strona.domain import Confidence, Finding, Instance, Location, Severity, Verdict
+from bezpieczna_strona.http_client import HttpResponse
+from bezpieczna_strona.scan_job import ScanJob
+from bezpieczna_strona.scan_view import scan_to_json
 from bezpieczna_strona.storage import Storage
-from bezpieczna_strona.web import InvalidAddress, ScanJob, make_handler, normalize_address, scan_to_json
+from bezpieczna_strona.web import make_handler
+from bezpieczna_strona.zap_plan import ScanMode, ScanRequest
 
 
 def _request(handler_cls, method: str, path: str, headers: dict | None = None,
@@ -73,7 +81,7 @@ PANEL = "127.0.0.1:8000"
 def _job_that_records(tmp_path) -> tuple[ScanJob, list]:
     job = ScanJob(str(tmp_path / "test.db"), tmp_path)
     started = []
-    job.start = lambda target, mode, ajax, **limits: started.append(target) or True
+    job.start = lambda request: started.append(request.target) or True
     return job, started
 
 
@@ -127,7 +135,7 @@ def test_scan_json_compares_with_the_previous_scan_of_the_same_site(tmp_path):
         oldest = scan_to_json(db, first)
 
     assert data["total_alerts"] == 3
-    assert data["unique_paths_count"] == 3
+    assert [page["path"] for page in data["pages"]["list"]] == ["/", "/komentarz", "/szukaj"]
     assert [(f["rule_id"], f["is_new"]) for f in data["real"]] == [("40018", False), ("40012", True)]
     assert data["real"][0]["places"][0]["evidence"] == "SQL syntax error"
     assert data["filtered"][0]["reason"] == "informacyjne, samo w sobie nie jest zagrożeniem"
@@ -165,13 +173,14 @@ def test_another_site_cannot_cancel_a_scan(tmp_path):
 def test_running_scan_can_be_cancelled_via_api(tmp_path, monkeypatch):
     import threading
     import time
-    from bezpieczna_strona import web as web_mod
-    from bezpieczna_strona.scanner import ScanCancelled, ScanMode
+
+    from bezpieczna_strona import scan_job
+    from bezpieczna_strona.scanner import ScanCancelled
 
     started = threading.Event()
     cancelled_seen = threading.Event()
 
-    def fake_run_zap_scan(target, report_path, mode, **kwargs):
+    def fake_run_zap_scan(request, report_path, **kwargs):
         started.set()
         cancel_event = kwargs.get("cancel_event")
         assert cancel_event is not None
@@ -179,10 +188,11 @@ def test_running_scan_can_be_cancelled_via_api(tmp_path, monkeypatch):
         cancelled_seen.set()
         raise ScanCancelled("Przerwano")
 
-    monkeypatch.setattr(web_mod, "run_zap_scan", fake_run_zap_scan)
+    monkeypatch.setattr(scan_job, "run_zap_scan", fake_run_zap_scan)
+    monkeypatch.setattr(scan_job, "visit", _site_that_answers)
     db_path = tmp_path / "test.db"
     job = ScanJob(str(db_path), tmp_path)
-    assert job.start("http://example.com", ScanMode.BASELINE, False)
+    assert job.start(ScanRequest("http://example.com"))
     assert started.wait(timeout=2.0)
 
     handler_cls = make_handler(str(db_path), job)
@@ -220,31 +230,54 @@ def test_favicon_endpoints_serve_shield_icon(tmp_path, path, prefix):
     assert handler.wfile.getvalue().startswith(prefix)
 
 
+_RULE_LOG = "2026-12-28 18:22:01,204 [ZAP-Scanner-0] INFO  HostProcess - start host http://a.test | {}ScanRule strength HIGH threshold LOW"
+
+
 @pytest.mark.parametrize("line, expected", [
-    ("2026-12-03 23:34:00,000 Starting ZAP", "Uruchamianie silnika skanowania…"),
-    ("2026-12-03 23:34:12,000 ZAP Version 2.17.0", "Połączono ze skanerem — łączenie ze stroną…"),
-    ("Using the Automation Framework", "Połączono ze skanerem — łączenie ze stroną…"),
-    ("Job spider started", "Szukanie podstron i linków…"),
-    ("Spider http://host.docker.internal:3000", "Szukanie podstron i linków…"),
-    ("Spider progress %: 42", "Szukanie podstron (42%)…"),
-    ("Job spider found 18 URLs", "Znaleziono 18 podstron — analiza nagłówków…"),
-    ("Client Spider progress %: 55", "Sprawdzanie dynamicznych zakładek (55%)…"),
-    ("Ajax Spider running, found urls: 28", "Sprawdzanie zakładek AJAX (28 stron)…"),
-    ("Job spiderAjax started", "Sprawdzanie dynamicznych zakładek (AJAX)…"),
-    ("Job passiveScan-wait started", "Analiza nagłówków, ciasteczek i konfiguracji…"),
-    ("Records to passive scan : 7", "Analiza odpowiedzi serwera (pozostało 7)…"),
-    ("Job activeScan started", "Testowanie formularzy i podatności…"),
-    ("Active Scan progress %: 65", "Testowanie podatności (65%)…"),
-    ("Running rule: SQL Injection", "Testowanie ochrony bazy danych (SQL)…"),
-    ("Running rule: Cross Site Scripting (Reflected)", "Testowanie ochrony przed skryptami (XSS)…"),
-    ("Reading 100 alerts from 0", "Zbieranie wykrytych ostrzeżeń…"),
-    ("Job report started", "Generowanie raportu ze skanu…"),
-    ("PASS: Cookie No HttpOnly Flag [10010]", "Generowanie raportu ze skanu…"),
+    ("Job spider started", "Szukanie podstron i linków"),
+    ("Job spider found 18 URLs", "Szukanie podstron, znaleziono 18"),
+    ("Job spiderAjax started", "Sprawdzanie dynamicznych zakładek"),
+    ("Job passiveScan-wait started", "Analiza nagłówków, ciasteczek i konfiguracji"),
+    ("Job activeScan started", "Testowanie formularzy i podatności"),
+    ("Job report started", "Generowanie raportu ze skanu"),
+    ("Job report set template = traditional-json", None),  # only the settings, printed before the scan
+    ("Job activeScan set rule 40018 strength to HIGH", None),
+    (_RULE_LOG.format("SqlInjectionMySqlTiming"), "Testowanie ochrony bazy danych"),
+    (_RULE_LOG.format("DomXss"), "Testowanie ochrony przed skryptami (XSS)"),
+    (_RULE_LOG.format("EnvFile"), "Testowanie dostępu do plików serwera"),
+    (_RULE_LOG.format("Log4Shell"), "Testowanie, czy serwer wykona cudze polecenia"),
+    (_RULE_LOG.format("BrandNew"), "Testowanie podatności"),
     ("just some unrelated log line", None),
 ])
-def test_parse_zap_progress_maps_live_stages(line, expected):
+def test_parse_zap_progress_reads_real_zap_output(line, expected):
     from bezpieczna_strona.scanner import parse_zap_progress
     assert parse_zap_progress(line) == expected
+
+
+def test_progress_follows_the_rules_that_zap_has_finished(tmp_path, monkeypatch):
+    from bezpieczna_strona import scan_job, scanner
+
+    seen = []
+    job = ScanJob(str(tmp_path / "test.db"), tmp_path)
+
+    def fake_run_zap(request, output, *, on_status, **kwargs):
+        on_line = scanner._progress_reporter(on_status, rule_count=4)
+        for line in (
+            "Job activeScan set context = target", "Job report set template = traditional-json", "Job requestor started",
+            "Job spider started", "Job activeScan started", *map(_RULE_LOG.format, ("SqlInjection", "DomXss", "Ssrf")),
+            "Job report started",
+        ):
+            on_line(line)
+            state = job.snapshot()
+            seen.append((state["step"], state["progress"]))
+        output.write_text('{"site": []}')
+        return 0
+
+    monkeypatch.setattr(scan_job, "visit", _site_that_answers)
+    monkeypatch.setattr(scan_job, "run_zap_scan", fake_run_zap)
+    job.start(ScanRequest("http://example.test", ScanMode.FOCUSED))
+    assert _wait_for(job)["state"] == "done"
+    assert seen == [(1, 2), (1, 2), (1, 2), (2, 5), (4, 15), (4, 15), (4, 35), (4, 55), (5, 96)]
 
 
 def test_pdf_export_and_import_round_trip(tmp_path):
@@ -402,28 +435,54 @@ def test_confidence_block_has_no_scanner_certainty_caption():
     assert "liveScanMetrics" in web_page.PAGE
 
 
-def test_scan_job_tracks_step_progress_and_elapsed_time(tmp_path):
-    from bezpieczna_strona.scanner import ScanMode
-
+def _running_job(tmp_path, mode: ScanMode) -> ScanJob:
     job = ScanJob(str(tmp_path / "test.db"), tmp_path)
-    with job._lock:
-        job._run_id = 1
-        job._mode = ScanMode.FULL
-        job._started_ts = 1000.0
-        job._stage_ts = 1000.0
-        job._active_budget_sec = 600.0
-        job._state = {"state": "running", "target": "http://example.test", "mode": "full", "step": 1, "total_steps": 5, "cancelling": False}
-    job._set_status(1, "Testowanie formularzy i podatności…")
+    job._mode = mode
+    job._state = {"total_steps": 5, "state": "running", "step": 1, "cancelling": False}
+    return job
+
+
+def test_scan_job_tracks_step_progress_and_elapsed_time(tmp_path):
+    job = _running_job(tmp_path, ScanMode.FULL)
+    job._set_status("Testowanie formularzy i podatności…")
     snap = job.snapshot()
     assert snap["step"] == 4
-    assert snap["total_steps"] == 5
-    assert 42 <= snap["progress"] <= 99
+    assert 15 <= snap["progress"] <= 96
     assert snap["elapsed_sec"] >= 0
 
 
+def test_scan_log_keeps_one_entry_per_stage(tmp_path):
+    job = _running_job(tmp_path, ScanMode.BASELINE)
+    for text in ("Szukanie podstron (10%)…", "Szukanie podstron (85%)…", "Zakończono szukanie podstron…"):
+        job._set_status(text)
+    assert [entry["text"] for entry in job.snapshot()["log"]] == [
+        "Szukanie podstron (85%)…", "Zakończono szukanie podstron…",
+    ]
+
+
+def test_history_counts_real_problems_by_urgency(tmp_path):
+    db_path = str(tmp_path / "test.db")
+    uri = "http://example.com/"
+    findings = [
+        _finding("40018", Severity.HIGH, Verdict.REAL, 1, uri),
+        _finding("10038", Severity.MEDIUM, Verdict.REAL, 2, uri),
+        _finding("10036", Severity.LOW, Verdict.REAL, 3, uri),
+        _finding("10027", Severity.INFO, Verdict.REAL, 4, uri),
+        _finding("10096", Severity.MEDIUM, Verdict.NOISE, None, uri),
+    ]
+    with Storage(db_path) as db:
+        scan_id = db.save_scan("http://example.com", findings, duration_sec=61)
+        data = scan_to_json(db, scan_id)
+    _, scans = _request(make_handler(db_path, ScanJob(db_path, tmp_path)), "GET", "/api/scans")
+    expected = {"high": 1, "medium": 1, "low": 2}
+    assert scans[0]["tiers"] == expected and scans[0]["real"] == 4
+    assert scans[0]["duration_sec"] == 61
+    assert data["history"][0]["tiers"] == expected
+
+
 def test_reports_include_scan_duration_and_user_options_and_preserve_on_pdf_import(tmp_path):
-    from bezpieczna_strona import report_pdf
-    from bezpieczna_strona.web import _scan_report_html, _scan_report_pdf
+    from bezpieczna_strona.scan_pdf_data import parse_scan_pdf
+    from bezpieczna_strona.scan_view import scan_report_html, scan_report_pdf
 
     f1 = _finding("40018", Severity.HIGH, Verdict.REAL, 1, "http://example.test/search")
     opts = {"ajax": True, "spider_minutes": 3, "max_scan_minutes": 20}
@@ -435,15 +494,15 @@ def test_reports_include_scan_duration_and_user_options_and_preserve_on_pdf_impo
             duration_sec=255,
             options=opts,
         )
-        html = _scan_report_html(db, scan_id)
-        pdf_bytes, _ = _scan_report_pdf(db, scan_id)
+        html = scan_report_html(db, scan_id)
+        pdf_bytes, _ = scan_report_pdf(db, scan_id)
 
     assert "4 min 15 s" in html
     assert "Dynamiczne zakładki (AJAX): Tak" in html
     assert "Limit szukania podstron: 3 min" in html
     assert "Limit czasu skanu: 20 min" in html
 
-    imported = report_pdf.parse_scan_pdf(pdf_bytes)
+    imported = parse_scan_pdf(pdf_bytes)
     assert imported.duration_sec == 255
     assert imported.options == opts
 
@@ -452,7 +511,7 @@ def test_notify_endpoint_sends_system_notification_and_blocks_csrf(tmp_path, mon
     from bezpieczna_strona import web as web_mod
 
     sent_calls = []
-    monkeypatch.setattr(web_mod, "_send_os_notification", lambda t, m: (sent_calls.append((t, m)) or True))
+    monkeypatch.setattr(web_mod, "send_notification", lambda t, m: (sent_calls.append((t, m)) or True))
 
     handler_cls = make_handler(str(tmp_path / "test.db"), ScanJob(str(tmp_path / "test.db"), tmp_path))
     status, body = _request(
@@ -482,20 +541,20 @@ def test_dashboard_responsive_and_toast_css():
 
     assert ".msg.info .msg-body{display:flex" not in web_page.PAGE
     assert ".msg.loading .msg-body{display:flex;align-items:center;gap:10px}" in web_page.PAGE
-    assert ".agents-grid{\n  display:grid;\n  grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));" in web_page.PAGE
-    assert ".dash-split{\n  display:grid;\n  grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));" in web_page.PAGE
+    assert ".split{display:grid;grid-template-columns:minmax(0,1fr) clamp(346px,29vw,420px)" in web_page.PAGE
+    assert 'id="status-bar"' in web_page.PAGE
     assert "openNewScan(current.target, current)" in web_page.PAGE
     assert "rescanHistoryItem(" in web_page.PAGE
     assert "Dlaczego model ML tak ocenił to zagrożenie" not in web_page.PAGE
     assert 'id="xai-card"' not in web_page.PAGE
-    assert "conf-ml-meta" in web_page.PAGE
+    assert "według modelu ML" in web_page.PAGE
     assert ".rescan-pill svg{width:16px;height:16px;flex:none" in web_page.PAGE
     assert "Klasyfikator regułowy" not in web_page.PAGE
     assert "selectScanClassifier" not in web_page.PAGE
     assert 'id="mobile-menu-btn"' in web_page.PAGE
     assert 'id="nav-backdrop"' in web_page.PAGE
     assert "toggleMobileNav()" in web_page.PAGE
-    assert "body::before{" in web_page.PAGE
+    assert "gradient(" not in web_page.PAGE
     assert "Dostawca API animacji" not in web_page.PAGE
     assert "Klucz API użytkownika" not in web_page.PAGE
     assert "anim-api-key" not in web_page.PAGE
@@ -505,12 +564,25 @@ def test_dashboard_responsive_and_toast_css():
     assert "Ciemne szkło" not in web_page.PAGE
     assert "backdrop-filter:blur" not in web_page.PAGE
     assert "--inner-card-border" not in web_page.PAGE
-    assert "class=\"score-svg\"" in web_page.PAGE
+    assert "levelMeterHtml(protection)" in web_page.PAGE
     assert "id=\"threat-list-wrap\"" in web_page.PAGE
     assert "_favCache" in web_page.PAGE
 
     from bezpieczna_strona.report_html import format_options_pl
-    assert "Klasyfikator: Model ML (XAI)" in format_options_pl({"classifier": "ml"})
+    assert "Klasyfikator: model ML" in format_options_pl({"classifier": "ml"})
+
+
+@pytest.mark.parametrize("rule_id, original, expected", [
+    ("20020", "Apache HTTP Server Version with Known Vulnerabilities", "Wersja serwera Apache ze znanymi lukami"),
+    ("20020", "PHP Version with Known Vulnerabilities", "Wersja PHP ze znanymi lukami"),
+    ("10054", "Cookie without SameSite Attribute", "Ciasteczko bez atrybutu SameSite"),
+    ("10054", "Cookie with SameSite Attribute None", "Ciasteczko z atrybutem SameSite=None"),
+    ("99999", "Unknown Alert", "Unknown Alert"),
+])
+def test_alert_name_distinguishes_variants_of_one_rule(rule_id, original, expected):
+    from bezpieczna_strona import pl_texts
+
+    assert pl_texts.alert_name(rule_id, original) == expected
 
 
 def test_ml_new_domain_features_detect_transport_and_header_on_non_page():
@@ -534,22 +606,18 @@ def test_ml_new_domain_features_detect_transport_and_header_on_non_page():
 
 def test_status_ttl_cache_and_gzip_compression(tmp_path, monkeypatch):
     import gzip as gzip_mod
-    import subprocess as sp
-    from bezpieczna_strona import web as web_mod
 
-    web_mod._invalidate_docker_status_cache()
+    from bezpieczna_strona import docker_env, docker_status
+
+    docker_status.forget_docker_status()
     calls = []
-    monkeypatch.setattr(web_mod, "find_docker", lambda: "C:/fake/docker.exe")
-
-    def fake_run(cmd, **kwargs):
-        calls.append(cmd)
-        return sp.CompletedProcess(cmd, 0, b"", b"")
-
-    monkeypatch.setattr(web_mod.subprocess, "run", fake_run)
+    monkeypatch.setattr(docker_status, "find_docker", lambda: "C:/fake/docker.exe")
+    monkeypatch.setattr(docker_env.Docker, "answers", lambda self, *args, **kw: calls.append(args) or "")
     handler_cls = make_handler(str(tmp_path / "test.db"), ScanJob(str(tmp_path / "test.db"), tmp_path))
 
     s1, b1 = _request(handler_cls, "GET", "/api/status", {"Host": PANEL})
     s2, b2 = _request(handler_cls, "GET", "/api/status", {"Host": PANEL})
+    docker_status.forget_docker_status()
     assert s1 == 200 and s2 == 200
     assert b1 == b2
     assert len(calls) == 2  # info + inspect tylko przy pierwszym żądaniu
@@ -570,39 +638,159 @@ def test_status_ttl_cache_and_gzip_compression(tmp_path, monkeypatch):
     assert "Bezpieczna Strona" in decompressed
 
 
-def test_scan_job_runs_parallel_audit_and_cleans_temp_report(tmp_path, monkeypatch):
-    import threading
-    from bezpieczna_strona import web as web_mod
-    from bezpieczna_strona.scanner import ScanMode
+def _wait_for(job: ScanJob) -> dict:
+    import time
 
-    events = []
-    audit_started = threading.Event()
+    for _ in range(100):
+        state = job.snapshot()
+        if state["state"] != "running":
+            return state
+        time.sleep(0.02)
+    raise AssertionError("the job did not finish")
 
-    def fake_audit(target):
-        audit_started.set()
-        events.append("audit")
-        return [_finding("INZ-001", Severity.MEDIUM, Verdict.REAL, 1, target + "/")]
 
-    def fake_run_zap(target, report_path, mode, **kwargs):
-        assert audit_started.wait(timeout=2)
+def _site_that_answers(target):
+    from bezpieczna_strona.audit_checks import Site
+
+    page = HttpResponse(target + "/", target + "/", 200, "text/html", "<h1>ok</h1>", {})
+    return Site(target, fetch=lambda url, **kw: None, pages={"/": page, "/admin": page})
+
+
+def test_scan_gives_zap_the_pages_found_by_the_audit(tmp_path, monkeypatch):
+    from bezpieczna_strona import scan_job
+
+    requests = []
+
+    def fake_run_zap(request, report_path, **kwargs):
+        requests.append(request)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text('{"site":[{"@name":"http://example.test","alerts":[]}]}', encoding="utf-8")
-        events.append("zap")
-        return report_path
+        return 2
 
-    monkeypatch.setattr(web_mod, "audit_target", fake_audit)
-    monkeypatch.setattr(web_mod, "run_zap_scan", fake_run_zap)
-
+    monkeypatch.setattr(scan_job, "visit", _site_that_answers)
+    monkeypatch.setattr(scan_job, "run_zap_scan", fake_run_zap)
     job = ScanJob(str(tmp_path / "test.db"), tmp_path / "reports")
-    job._run_id = 1
-    cancel_ev = threading.Event()
-    job._run(1, cancel_ev, "http://example.test", ScanMode.BASELINE, False)
+    assert job.start(ScanRequest("http://example.test"))
+    state = _wait_for(job)
 
-    assert job.snapshot()["state"] == "done"
-    assert set(events) == {"audit", "zap"}
+    assert state["state"] == "done"
+    assert requests[0].known_paths == ["/admin"]
     assert list((tmp_path / "reports").glob("zap-*.json")) == []
+    with Storage(tmp_path / "test.db") as db:
+        [saved] = db.list_scans()
+        assert saved.options["outages"] == 2
+        assert {finding.rule_id for finding in db.load_findings(state["scan_id"])} >= {"INZ-013", "INZ-019"}
 
 
-def test_ml_info_endpoint_and_storage_wal_indexes(tmp_path):
+def test_scan_of_a_dead_site_ends_before_docker_starts(tmp_path, monkeypatch):
+    from bezpieczna_strona import scan_job
+    from bezpieczna_strona.audit_checks import Site
+
+    monkeypatch.setattr(scan_job, "visit", lambda target: Site(target, fetch=lambda url, **kw: None))
+    monkeypatch.setattr(scan_job, "run_zap_scan", lambda *a, **kw: pytest.fail("ZAP should not start"))
+    job = ScanJob(str(tmp_path / "test.db"), tmp_path)
+    job.start(ScanRequest("http://nie-ma-takiej.pl"))
+    state = _wait_for(job)
+
+    assert state["state"] == "error"
+    assert "nie odpowiada" in state["error"]
+
+
+@pytest.mark.parametrize("still_visible, places_left", [(True, 1), (False, 0)])
+def test_recheck_says_if_the_problem_is_gone(tmp_path, monkeypatch, still_visible, places_left):
+    from bezpieczna_strona import scan_job
+
+    db_path = str(tmp_path / "test.db")
+    problem = _finding("INZ-019", Severity.LOW, Verdict.REAL, 1, "http://example.test/")
+    with Storage(db_path) as db:
+        scan_id = db.save_scan("http://example.test", [problem], "baseline")
+    monkeypatch.setattr(scan_job, "visit", _site_that_answers)
+    monkeypatch.setattr(scan_job, "audit_site", lambda site: [problem] if still_visible else [])
+    job = ScanJob(db_path, tmp_path)
+    handler_cls = make_handler(db_path, job)
+
+    same_origin = {"Host": PANEL, "Origin": f"http://{PANEL}", "Content-Type": "application/json"}
+    status, _ = _request(handler_cls, "POST", f"/api/scans/{scan_id}/findings/1/recheck", same_origin, b"{}")
+    state = _wait_for(job)
+
+    assert status == 202
+    assert (state["state"], state["recheck"], state["places_left"]) == ("done", {"scan_id": scan_id, "rank": 1}, places_left)
+    with Storage(db_path) as db:
+        assert scan_to_json(db, scan_id)["real"][0]["recheck"]["places_left"] == places_left
+        assert db.delete_scan(scan_id)
+        assert db.load_rechecks(scan_id) == {}
+
+
+def test_repeated_attack_is_not_taken_for_the_last_stage():
+    from bezpieczna_strona import scan_job
+
+    assert scan_job._stage("Agent powtarza atak, który wcześniej się udał…", scan_job.ScanMode.FOCUSED)[0] == 1
+    assert scan_job._stage("Agent sprawdza ostrzeżenia (2 z 7)", scan_job.ScanMode.FOCUSED)[0] == 5
+
+
+def test_recheck_during_an_outage_gives_no_answer(tmp_path, monkeypatch):
+    """Nothing found on a site that stopped answering does not mean the problem is fixed."""
+    from bezpieczna_strona import scan_job
+
+    db_path = str(tmp_path / "test.db")
+    problem = _finding("10038", Severity.MEDIUM, Verdict.REAL, 1, "http://example.test/")
+    with Storage(db_path) as db:
+        scan_id = db.save_scan("http://example.test", [problem], "baseline")
+    job = ScanJob(db_path, tmp_path)
+    monkeypatch.setattr(job, "_find_problems", lambda request, only: (None, [], 1))
+    job.start_recheck(scan_job.recheck_request("http://example.test", "baseline", problem), scan_job.Recheck(scan_id, problem))
+    state = _wait_for(job)
+
+    assert (state["state"], "niepewny" in state["error"]) == ("error", True)
+    with Storage(db_path) as db:
+        assert db.load_rechecks(scan_id) == {}
+
+
+def test_same_attack_with_another_payload_is_not_a_new_problem(tmp_path):
+    def found(uri, attack):
+        problem = _finding("40018", Severity.HIGH, Verdict.REAL, 1, f"http://example.test{uri}")
+        return replace(problem, attack=attack, location=replace(problem.location, param="rest"))
+
+    with Storage(tmp_path / "test.db") as db:
+        db.save_scan("http://example.test", [found("/rest%27/admin", "rest'")], "focused")
+        latest = db.save_scan("http://example.test", [found("/rest%22/admin", 'rest"')], "focused")
+        scan = scan_to_json(db, latest)
+    assert scan["real"][0]["is_new"] is False
+    assert scan["real"][0]["path"] == "/rest/admin [rest]"
+    assert scan["resolved"] == []
+
+
+def test_recheck_of_an_unknown_problem_is_rejected(tmp_path):
+    handler_cls = make_handler(str(tmp_path / "test.db"), ScanJob(str(tmp_path / "test.db"), tmp_path))
+    status, _ = _request(handler_cls, "POST", "/api/scans/1/findings/1/recheck",
+                         {"Host": PANEL, "Content-Type": "application/json"}, b"{}")
+    assert status == 404
+
+
+def test_panel_passes_its_own_header_check(tmp_path):
+    from bezpieczna_strona.audit_checks import _SECURITY_HEADERS
+
+    handler_cls = make_handler(str(tmp_path / "test.db"), ScanJob(str(tmp_path / "test.db"), tmp_path))
+    handler = handler_cls.__new__(handler_cls)
+    handler.path, handler.headers, handler.wfile = "/", {"Host": PANEL}, io.BytesIO()
+    sent = {}
+    handler.send_response = lambda *args: None
+    handler.send_header = lambda name, value: sent.__setitem__(name.lower(), value)
+    handler.end_headers = lambda: None
+    handler.do_GET()
+
+    assert set(_SECURITY_HEADERS) <= set(sent)
+    assert "frame-ancestors 'none'" in sent["content-security-policy"]
+
+
+def test_oversized_request_is_rejected(tmp_path):
+    handler_cls = make_handler(str(tmp_path / "test.db"), ScanJob(str(tmp_path / "test.db"), tmp_path))
+    headers = {"Host": PANEL, "Content-Type": "application/json", "Content-Length": str(10**9)}
+    status, _ = _request(handler_cls, "POST", "/api/scan", headers)
+    assert status == 413
+
+
+def test_storage_indexes_and_model_summary(tmp_path):
     db_path = tmp_path / "wal.db"
     with Storage(db_path) as db:
         mode = db._connection.execute("PRAGMA journal_mode").fetchone()[0]
@@ -622,15 +810,11 @@ def test_ml_info_endpoint_and_storage_wal_indexes(tmp_path):
     assert "ml_summary" in data
     assert data["ml_summary"]["classifier_used"] == "ml"
 
-    handler_cls = make_handler(str(db_path), ScanJob(str(db_path), tmp_path))
-    status, info = _request(handler_cls, "GET", "/api/ml/info", {"Host": PANEL})
-    assert status == 200
-    assert "model_ready" in info and "algorithm" in info
-
 
 def test_scan_json_cache_and_swr_status(tmp_path, monkeypatch):
     import time as time_mod
-    from bezpieczna_strona import web as web_mod
+
+    from bezpieczna_strona import docker_status, scan_view
 
     db_path = tmp_path / "cached.db"
     with Storage(db_path) as db:
@@ -640,7 +824,7 @@ def test_scan_json_cache_and_swr_status(tmp_path, monkeypatch):
             "baseline",
             options={"ajax": False, "classifier": "ml"},
         )
-    web_mod._invalidate_scan_cache()
+    scan_view.forget_scans()
     handler_cls = make_handler(str(db_path), ScanJob(str(db_path), tmp_path))
     s1, b1 = _request(handler_cls, "GET", f"/api/scans/{sid}", {"Host": PANEL})
     s2, b2 = _request(handler_cls, "GET", f"/api/scans/{sid}", {"Host": PANEL})
@@ -655,7 +839,7 @@ def test_scan_json_cache_and_swr_status(tmp_path, monkeypatch):
         "zap_image_ready": True,
         "zap_image": "ghcr.io/zaproxy/zaproxy:stable",
     }
-    web_mod._docker_status_cache = (time_mod.monotonic() - 120.0, stale)
-    monkeypatch.setattr(web_mod, "_refresh_docker_status_bg", lambda: web_mod._invalidate_docker_status_cache())
-    probe = web_mod._probe_docker_status(force=False)
-    assert probe == stale
+    monkeypatch.setattr(docker_status, "_cache", (time_mod.monotonic() - 120.0, stale))
+    monkeypatch.setattr(docker_status, "_refresh", lambda: None)
+    monkeypatch.setattr(docker_status, "_refreshing", False)
+    assert docker_status.docker_status() == stale

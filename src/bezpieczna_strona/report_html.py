@@ -4,13 +4,14 @@ Temporary: the dashboard will replace this module.
 """
 
 from __future__ import annotations
+
 from datetime import datetime
 from html import escape
 from pathlib import Path
-from bezpieczna_strona import catalog
-from bezpieczna_strona.domain import Finding
-from bezpieczna_strona.risk_rules import Assessment, Classifier, classify_with_reason
 
+from bezpieczna_strona import catalog, pl_texts
+from bezpieczna_strona.domain import Finding
+from bezpieczna_strona.risk_rules import Assessment, Classifier, Untested, judge, protection_level
 
 _MODE_LABELS = {
     "baseline": "Szybki przegląd",
@@ -41,9 +42,9 @@ def format_options_pl(options: dict | None, *, mode: str | None = None) -> list[
             parts.append(f"Dynamiczne zakładki (AJAX): {'Tak' if options.get('ajax') else 'Nie'}")
         clf = options.get("classifier")
         if clf == "ml":
-            parts.append("Klasyfikator: Model ML (XAI)")
+            parts.append("Klasyfikator: model ML")
         elif clf == "rules":
-            parts.append("Klasyfikator: Reguły")
+            parts.append("Klasyfikator: reguły")
         spider_min = options.get("spider_minutes")
         if spider_min:
             parts.append(f"Limit szukania podstron: {spider_min} min")
@@ -105,8 +106,10 @@ def render_html(
     mode: str | None = None,
     duration_sec: int | None = None,
     options: dict | None = None,
+    untested: Untested | None = None,
 ) -> str:
     generated_at = generated_at or datetime.now()
+    target = target.replace("host.docker.internal", "localhost")
     meta = [f"Cel: {escape(target)}", f"Wygenerowano: {generated_at:%Y-%m-%d %H:%M}"]
     if source:
         meta.insert(1, f"Źródło: {escape(source)}")
@@ -123,29 +126,31 @@ def render_html(
         title=escape(target),
         meta=" &middot; ".join(meta),
         options=options_html,
-        summary=_summary(assessment),
-        scope=f'<p class="note">{escape(scope_note)}</p>' if scope_note else "",
+        summary=_summary(assessment, untested),
+        scope="".join(
+            f'<p class="note">{escape(note)}</p>' for note in (scope_note, untested.note if untested else "") if note
+        ),
         findings=_findings_table(assessment.real),
-        filtered=_filtered_table([*assessment.noise, *assessment.false_positives],
-                                 classifier.classify_with_reason if classifier else classify_with_reason),
+        filtered=_filtered_table([*assessment.noise, *assessment.false_positives], classifier),
     )
 
 
-def _summary(assessment: Assessment) -> str:
+def _summary(assessment: Assessment, untested: Untested | None) -> str:
+    level = protection_level([*assessment.real, *(untested.problems if untested else [])])
     counts = [
         f"{count} {severity.pl}"
         for severity, count in assessment.count_by_severity().items() if count
     ]
-    issues = f"<strong>{len(assessment.real)}</strong> do naprawienia"
+    issues = f"<strong>{len(assessment.real)}</strong> do naprawy"
     if counts:
         issues += f" ({', '.join(counts)})"
-    return (f"{issues}. Odrzucono {assessment.filtered_out} z {assessment.total} alertów skanera "
+    return (f"Ochrona strony: <strong>{level}</strong>. {issues}. Odrzucono {assessment.filtered_out} z {assessment.total} alertów skanera "
             f"({assessment.filtered_out_pct:.0f}%).")
 
 
 def _findings_table(findings: list[Finding]) -> str:
     if not findings:
-        return '<p class="note">Nie ma nic do naprawienia.</p>'
+        return '<p class="note">Skaner nie znalazł nic do naprawy.</p>'
     rows = "".join(_finding_row(finding) for finding in findings)
     return (
         '<div class="wrap"><table><thead><tr>'
@@ -156,18 +161,20 @@ def _findings_table(findings: list[Finding]) -> str:
 
 def _finding_row(finding: Finding) -> str:
     category = catalog.categorize(finding)
-    technical_details = [finding.name]
+    name = pl_texts.alert_name(finding.rule_id, finding.name)
+    title = name if category.key == "other" else catalog.problem_title(finding)
+    technical_details = [] if title == name else [name]
     if finding.cwe_id:
         technical_details.append(f"CWE-{finding.cwe_id}")
     if category.owasp != "-":
-        technical_details.append(category.owasp)
+        technical_details.append(pl_texts.owasp(category.owasp))
     severity = finding.severity.label
     severity_pl = finding.severity.pl
     return (
         '<tr class="finding">'
         f'<td class="num">{finding.rank}</td>'
         f'<td><span class="risk risk-{severity}">{severity_pl}</span></td>'
-        f"<td><strong>{escape(category.title)}</strong>"
+        f"<td><strong>{escape(title)}</strong>"
         f'<div class="tech">{escape(" | ".join(technical_details))}</div></td>'
         f"<td><code>{escape(finding.location.short_path())}</code></td>"
         f'<td class="num">{finding.occurrences}</td>'
@@ -175,12 +182,12 @@ def _finding_row(finding: Finding) -> str:
     )
 
 
-def _filtered_table(findings: list[Finding], reason) -> str:
+def _filtered_table(findings: list[Finding], classifier: Classifier | None) -> str:
     if not findings:
         return '<p class="note">Nic nie zostało odrzucone.</p>'
     rows = "".join(
-        f"<tr><td>{escape(finding.name)}</td><td>{finding.verdict.pl}</td>"
-        f"<td>{escape(reason(finding)[1])}</td></tr>"
+        f"<tr><td>{escape(pl_texts.alert_name(finding.rule_id, finding.name))}</td><td>{finding.verdict.pl}</td>"
+        f"<td>{escape(judge(finding, classifier)[1])}</td></tr>"
         for finding in findings
     )
     return (
@@ -194,21 +201,21 @@ _PAGE_TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bezpieczna Strona — Raport ze skanu: {title}</title>
+<title>Raport ze skanu: {title}</title>
 <style>{css}</style>
 </head>
 <body>
 <main>
-<p class="note" style="margin:0 0 6px;font-weight:600">Bezpieczna Strona — Projekt i implementacja systemu analizy bezpieczeństwa aplikacji internetowych z wykorzystaniem architektury wieloagentowej.</p>
 <h1>Raport ze skanu</h1>
 <p class="note">{meta}</p>
 {options}
 <p class="summary">{summary}</p>
 {scope}
-<h2>Do naprawienia</h2>
+<h2>Do naprawy</h2>
 {findings}
 <h2>Odrzucone</h2>
 {filtered}
+<p class="note foot">Raport z programu Bezpieczna Strona. Projekt inżynierski, UKEN Kraków.</p>
 </main>
 </body>
 </html>
@@ -216,13 +223,13 @@ _PAGE_TEMPLATE = """<!doctype html>
 
 _CSS = """
 :root {
-  --bg: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea;
-  --high: #c62828; --medium: #a65f00; --low: #1565c0;
+  --bg: #ffffff; --fg: #1c2220; --muted: #57635e; --line: #d0d7d3;
+  --high: #c62828; --medium: #a65f00; --low: #57635e;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e; --fg: #f5f5f7; --muted: #a1a1a6; --line: #3a3a3c;
-    --high: #ff6b6b; --medium: #ffb340; --low: #64b5f6;
+    --bg: #0d0f0e; --fg: #e8edea; --muted: #8b9691; --line: #262b29;
+    --high: #ff6b6b; --medium: #ffb340; --low: #9aa59f;
   }
 }
 body {
@@ -233,11 +240,12 @@ main { max-width: 980px; margin: 0 auto; padding: 32px 16px 48px; }
 h1 { font-size: 26px; margin: 0 0 4px; }
 h2 { font-size: 18px; margin: 32px 0 8px; }
 .note, .tech { color: var(--muted); font-size: 13px; }
+.foot { margin-top: 40px; }
 .summary { font-size: 17px; margin: 16px 0 4px; }
 .wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
-th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 code { font: 13px ui-monospace, SFMono-Regular, Consolas, monospace; word-break: break-all; }
 .risk {
