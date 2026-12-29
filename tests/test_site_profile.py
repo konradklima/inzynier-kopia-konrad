@@ -44,6 +44,30 @@ def test_company_from_two_pages_is_counted_once():
     ]
 
 
+def test_company_added_by_a_script_in_the_page_is_named():
+    """Facebook Pixel was shown as a social network without a program and Google Analytics was missing."""
+    home = page("""
+        <script>!function(f,b,e,v){t=b.createElement(e);t.src=v}(window,document,'script',
+          'https://connect.facebook.net/en_US/fbevents.js');</script>
+        <noscript><img src="https://www.facebook.com/tr?id=1&ev=PageView&noscript=1"></noscript>
+        <script>(function(i,s,o,g){a=s.createElement(o);a.src=g})(window,document,'script','//www.google-analytics.com/analytics.js')</script>
+    """)
+    companies = site_profile(site(home), [])["companies"]
+    assert [(c["name"], c["purpose"], c["runs_code"]) for c in companies] == [
+        ("Facebook Pixel", "reklamy", True),
+        ("Google Analytics", "statystyki", True),
+    ]
+
+
+def test_link_written_in_a_script_is_not_a_company():
+    home = page("""
+        <script type="application/ld+json">{"sameAs": ["https://www.facebook.com/kwiaty"]}</script>
+        <script>var box = document.createElement("div"); var link = "https://www.facebook.com/kwiaty";</script>
+        <script>var info = "https://www.google-analytics.com/analytics.js";</script>
+    """)
+    assert site_profile(site(home), [])["companies"] == []
+
+
 def test_similar_address_is_another_company():
     companies = site_profile(site(page('<img src="https://notstripe.com/a.png">')), [])["companies"]
     assert companies[0]["name"] == "notstripe.com"

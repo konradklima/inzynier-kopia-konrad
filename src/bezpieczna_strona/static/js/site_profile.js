@@ -18,7 +18,7 @@ function companiesHtml(companies){
   const row=c=>`<li title="${esc(`${c.host}: ${c.purpose||"nieznane przeznaczenie"}`)}"><span class="map-name">${esc(c.name)}</span><span class="company-for">${esc(c.purpose||"nieznane przeznaczenie")}</span>${c.runs_code?'<span class="badge">program</span>':""}</li>`;
   return `<section class="sec">
     <div class="sec-head"><h2>Inne firmy na Twojej stronie</h2><button type="button" class="link-btn" onclick="go('learn','third_party')">Czym to grozi</button></div>
-    <p class="sec-lead">Gdy klient otwiera Twoją stronę, jego przeglądarka łączy się też z tymi firmami.${code?` ${code===1?"Jedna z nich uruchamia":`${code} z nich ${plural(code,"uruchamia","uruchamiają","uruchamia")}`} tam swój program, więc sprawdź, czy ${code===1?"jest potrzebna":"wszystkie są potrzebne"}.`:""}</p>
+    <p class="sec-lead">Gdy klient otwiera Twoją stronę, jego przeglądarka łączy się też z tymi firmami.${code?` ${code===1?"Jedna z nich uruchamia":`${code} z nich ${plural(code,"uruchamia","uruchamiają","uruchamia")}`} tam swój program, więc sprawdź, czy ${code===1?"jest potrzebna":"wszystkie są potrzebne"}. Taki program może sam dołączać kolejne firmy, których tu nie widać.`:""}</p>
     <div class="map-box"><div class="page-map companies">
       <div class="map-root">${ICONS.globe}<b>Twoja strona</b></div>
       ${mapLinksHtml(shown.map(c=>c.runs_code?"code":""))}

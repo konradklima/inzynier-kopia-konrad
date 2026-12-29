@@ -32,6 +32,7 @@ _SERVICES: tuple[tuple[str, str, str], ...] = (
     ("googlesyndication.com", "Google Ads", "reklamy"),
     ("googleadservices.com", "Google Ads", "reklamy"),
     ("connect.facebook.net", "Facebook Pixel", "reklamy"),
+    ("facebook.com/tr", "Facebook Pixel", "reklamy"),
     ("facebook.com", "Facebook", "media społecznościowe"),
     ("instagram.com", "Instagram", "media społecznościowe"),
     ("platform.twitter.com", "X (Twitter)", "media społecznościowe"),
@@ -64,9 +65,14 @@ _SERVICES: tuple[tuple[str, str, str], ...] = (
     ("jsdelivr.net", "jsDelivr", "gotowe elementy strony"),
     ("cdnjs.cloudflare.com", "cdnjs", "gotowe elementy strony"),
     ("unpkg.com", "unpkg", "gotowe elementy strony"),
+    ("ajax.googleapis.com", "Biblioteki Google", "gotowe elementy strony"),
     ("code.jquery.com", "jQuery", "gotowe elementy strony"),
     ("bootstrapcdn.com", "Bootstrap", "gotowe elementy strony"),
 )
+
+# Statistics and ads are usually added by a short script that loads the real one.
+_LOADED_BY_SCRIPT = frozenset({"statystyki", "reklamy", "czat", "zgody na cookies"})
+_ADDRESS_IN_SCRIPT = re.compile(r"""["'`]((?:https?:)?//[^"'`\s]+)["'`]""")
 
 _CERTIFICATE_RULES = frozenset({"INZ-026"})
 _TRANSPORT_RULES = frozenset({"INZ-013", "INZ-021", "10035", "10040", "10041", "10047", "10106"})
@@ -140,6 +146,7 @@ class _Page(HTMLParser):
         super().__init__()
         self.links: list[str] = []
         self.loaded: list[tuple[str, str]] = []
+        self._script: list[str] | None = None
 
     @classmethod
     def read(cls, html: str) -> _Page:
@@ -149,12 +156,31 @@ class _Page(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {name: value or "" for name, value in attrs}
+        self._script = [] if tag == "script" else None
         if tag == "a" and values.get("href"):
             self.links.append(values["href"])
         elif tag == "link" and _LOADED_LINKS & set(values.get("rel", "").lower().split()):
             self.loaded.append((tag, values.get("href", "")))
         elif tag in ("script", "iframe", "img", "source", "video", "embed"):
             self.loaded.append((tag, values.get("src", "")))
+
+    def handle_data(self, data: str) -> None:
+        if self._script is not None:
+            self._script.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script" and self._script is not None:
+            self.loaded += [("script", address) for address in _loaded_by("".join(self._script))]
+            self._script = None
+
+
+def _loaded_by(script: str) -> Iterator[str]:
+    if "createElement" not in script:
+        return
+    for address in _ADDRESS_IN_SCRIPT.findall(script.replace("\\/", "/")):
+        parts = split_url(address)
+        if parts and _known_service((parts.hostname or "").lower(), parts.path)[1] in _LOADED_BY_SCRIPT:
+            yield address
 
 
 def _companies(site: Site) -> list[dict]:

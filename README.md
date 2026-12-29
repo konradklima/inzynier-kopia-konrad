@@ -61,7 +61,7 @@ Adres można wpisać w dowolnej postaci: `mojafirma.pl`, `https://sklep.pl`, `lo
 
 **Automatyczny skan.** Dla każdej skanowanej strony można włączyć szybki przegląd codziennie, co tydzień albo co miesiąc. Działa, gdy panel jest uruchomiony, a zaległy skan zaczyna się po włączeniu panelu. Powiadomienie pojawia się tylko wtedy, gdy przybył pilny albo ważny problem, a przy sprawdzonej domenie także wtedy, gdy ktoś zarejestrował podobny adres, domena trafiła na listę ostrzeżeń albo niedługo wygasa. Szybki przegląd nie wysyła ataków, więc problemy znalezione wcześniej atakami nadal obniżają poziom ochrony, dopóki nie sprawdzi ich dokładniejszy skan albo ponowne sprawdzenie.
 
-**Inne firmy na stronie.** Program czyta stronę główną i do ośmiu podstron z menu i wypisuje firmy, których skrypty, czcionki, mapy albo filmy są na nich wczytywane. Nie uruchamia skryptów, więc nie zobaczy firm, które dopiero te skrypty dołączają.
+**Inne firmy na stronie.** Program czyta stronę główną i do ośmiu podstron z menu i wypisuje firmy, których skrypty, czcionki, mapy albo filmy są na nich wczytywane. Rozpoznaje też popularne statystyki, reklamy i czaty, które doładowuje krótki skrypt wpisany w stronę, na przykład Facebook Pixel. Nie uruchamia skryptów, więc nie zobaczy firm, które dopiero te skrypty dołączają.
 
 **Gotowe wpisy.** Dla nagłówków, ciasteczek, wersji w nagłówkach, listowania katalogów i plików, które nie powinny być publiczne, panel podaje gotowe wpisy dla nginx i Apache, a dla poczty rekordy DNS. Wpisy dla wszystkich problemów naraz są w zakładce „Do naprawy”.
 
