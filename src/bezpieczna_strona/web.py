@@ -60,6 +60,9 @@ class BadRequest(Exception):
         self.status = status
 
 
+_MAX_ATTACK_MINUTES = 240
+
+
 def _optional_number(raw, name: str, highest: int) -> int | None:
     if raw in (None, "", 0, "0"):
         return None
@@ -85,7 +88,7 @@ def scan_request(body: dict) -> ScanRequest:
         mode=mode,
         ajax=bool(body.get("ajax")),
         spider_minutes=_optional_number(body.get("spider_minutes"), "Limit czasu", 60),
-        attack_minutes=_optional_number(body.get("max_scan_minutes"), "Limit czasu", 60),
+        attack_minutes=_optional_number(body.get("max_scan_minutes"), "Limit czasu", _MAX_ATTACK_MINUTES),
         sections=sections,
         depth=_optional_number(body.get("depth"), "Głębokość", 10),
     )

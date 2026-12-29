@@ -60,6 +60,10 @@
 }
 .rescan-pill svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent)}
 
+.limit-row{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;margin-top:14px}
+.limit-row label{flex:1 1 280px;font-weight:600}
+.limit-row .check-detail{display:block;font-weight:400}
+
 /* Ekran trwającego skanu */
 .live{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:28px;align-items:center;padding-bottom:24px}
 .live h2{margin:0;font-size:20px;font-weight:650;letter-spacing:-.015em;overflow-wrap:anywhere}

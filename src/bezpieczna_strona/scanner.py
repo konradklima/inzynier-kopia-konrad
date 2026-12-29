@@ -20,7 +20,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -37,7 +37,7 @@ from bezpieczna_strona.http_client import LOCAL_HOSTS, fetch, from_this_computer
 from bezpieczna_strona.site_guard import SiteGuard
 from bezpieczna_strona.zap_plan import REPORT_FILE, ScanRequest, attack_rules, build_plan
 
-__all__ = ["ScanCancelled", "ScanError", "parse_zap_progress", "prepare_target", "run_zap_scan"]
+__all__ = ["ScanCancelled", "ScanError", "ScanRun", "parse_zap_progress", "prepare_target", "run_zap_scan"]
 
 Status = Callable[[str], None]
 
@@ -67,6 +67,7 @@ _JOB_STATUS = {
     "report": "Generowanie raportu ze skanu",
 }
 _RULE_START = re.compile(r"start host \S+ \| (\w+)ScanRule ")
+_ATTACKS_END = re.compile(r"Job activeScan finished, time taken: (\d+):(\d+):")
 _RULE_STATUS = (
     (r"Sql|MongoDb", "Testowanie ochrony bazy danych"),
     (r"Xss|CrossSiteScripting", "Testowanie ochrony przed skryptami (XSS)"),
@@ -80,6 +81,14 @@ _OPENAPI_PATHS = (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class ScanRun:
+    """How the scan went. `outages`: how many times the site stopped answering."""
+
+    outages: int = 0
+    out_of_time: bool = False
+
+
 def run_zap_scan(
     request: ScanRequest,
     report_path: str | Path,
@@ -87,12 +96,10 @@ def run_zap_scan(
     on_status: Status | None = None,
     cancel_event: threading.Event | None = None,
     owner: str = "",
-) -> int:
+) -> ScanRun:
     """Runs ZAP, waits for it to finish and copies the JSON report to `report_path`.
 
     `owner` names the program that runs one scan at a time. What it left after a crash is removed.
-
-    Returns how many times the site stopped answering during the scan.
 
     ZAP exits with a non-zero code when it finds warnings, so the exit code is not an error
     signal. A missing report file is.
@@ -108,6 +115,7 @@ def run_zap_scan(
         request = replace(request, openapi_url=_find_openapi(request.target), graphql_url=_find_graphql(request.target))
 
     container = f"{prefix}{uuid.uuid4().hex[:10]}"
+    progress = _Progress(report, len(attack_rules(request)), request.attack_limit)
     # A temp dir gives an ASCII-only path. Docker on Windows has trouble mounting other ones.
     with tempfile.TemporaryDirectory(prefix="bezpieczna-strona-zap-") as workdir:
         os.chmod(workdir, 0o777)  # ZAP runs as a different user inside the container
@@ -117,7 +125,7 @@ def run_zap_scan(
                 code = docker.run_long(
                     *build_docker_command(workdir, container, image, request.limits.inputs),
                     cancel_event=cancel_event,
-                    on_line=_progress_reporter(report, len(attack_rules(request))),
+                    on_line=progress.on_line,
                 )
         finally:
             docker.run("rm", "-f", container)
@@ -139,7 +147,7 @@ def run_zap_scan(
             )
         Path(report_path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(produced, report_path)
-    return guard.outages
+    return ScanRun(guard.outages, progress.out_of_time)
 
 
 def build_docker_command(workdir: str | Path, container: str, image: str | None, inputs: int = 0) -> list[str]:
@@ -159,23 +167,32 @@ def build_docker_command(workdir: str | Path, container: str, image: str | None,
     ]
 
 
-def _progress_reporter(report: Status, rule_count: int) -> Callable[[str], None]:
-    """`rule_count` is 0 when all the rules run, because their number depends on the version of ZAP."""
-    rules_done = -1
-    last = ""
+class _Progress:
+    """Reads what ZAP prints and passes on the news.
 
-    def on_line(line: str) -> None:
-        nonlocal rules_done, last
+    `rule_count` is 0 when all the rules run, because their number depends on the version of ZAP.
+    """
+
+    def __init__(self, report: Status, rule_count: int, attack_limit: int) -> None:
+        self.out_of_time = False
+        self._report = report
+        self._rule_count = rule_count
+        self._attack_limit = attack_limit
+        self._rules_done = -1
+        self._last = ""
+
+    def on_line(self, line: str) -> None:
+        if ended := _ATTACKS_END.match(line):
+            # ZAP stops at the limit without a word, and the attacks it had no time for look like passed ones.
+            self.out_of_time = int(ended[1]) * 60 + int(ended[2]) >= self._attack_limit
         status = parse_zap_progress(line)
         if status and _RULE_START.search(line):
-            rules_done += 1
-            if rule_count:
-                status += f" ({min(99, 100 * rules_done // rule_count)}%)"
-        if status and status != last:
-            last = status
-            report(status + "…")
-
-    return on_line
+            self._rules_done += 1
+            if self._rule_count:
+                status += f" ({min(99, 100 * self._rules_done // self._rule_count)}%)"
+        if status and status != self._last:
+            self._last = status
+            self._report(status + "…")
 
 
 def _remove_leftover_containers(docker: Docker, prefix: str) -> None:

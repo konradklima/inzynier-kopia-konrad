@@ -261,7 +261,7 @@ def test_progress_follows_the_rules_that_zap_has_finished(tmp_path, monkeypatch)
     job = ScanJob(str(tmp_path / "test.db"), tmp_path)
 
     def fake_run_zap(request, output, *, on_status, **kwargs):
-        on_line = scanner._progress_reporter(on_status, rule_count=4)
+        on_line = scanner._Progress(on_status, rule_count=4, attack_limit=60).on_line
         for line in (
             "Job activeScan set context = target", "Job report set template = traditional-json", "Job requestor started",
             "Job spider started", "Job activeScan started", *map(_RULE_LOG.format, ("SqlInjection", "DomXss", "Ssrf")),
@@ -271,7 +271,7 @@ def test_progress_follows_the_rules_that_zap_has_finished(tmp_path, monkeypatch)
             state = job.snapshot()
             seen.append((state["step"], state["progress"]))
         output.write_text('{"site": []}')
-        return 0
+        return scanner.ScanRun()
 
     monkeypatch.setattr(scan_job, "visit", _site_that_answers)
     monkeypatch.setattr(scan_job, "run_zap_scan", fake_run_zap)
@@ -665,12 +665,12 @@ def test_scan_gives_zap_the_pages_found_by_the_audit(tmp_path, monkeypatch):
         requests.append(request)
         report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text('{"site":[{"@name":"http://example.test","alerts":[]}]}', encoding="utf-8")
-        return 2
+        return scan_job.ScanRun(outages=2, out_of_time=True)
 
     monkeypatch.setattr(scan_job, "visit", _site_that_answers)
     monkeypatch.setattr(scan_job, "run_zap_scan", fake_run_zap)
     job = ScanJob(str(tmp_path / "test.db"), tmp_path / "reports")
-    assert job.start(ScanRequest("http://example.test"))
+    assert job.start(ScanRequest("http://example.test", ScanMode.FOCUSED, attack_minutes=15))
     state = _wait_for(job)
 
     assert state["state"] == "done"
@@ -678,7 +678,7 @@ def test_scan_gives_zap_the_pages_found_by_the_audit(tmp_path, monkeypatch):
     assert list((tmp_path / "reports").glob("zap-*.json")) == []
     with Storage(tmp_path / "test.db") as db:
         [saved] = db.list_scans()
-        assert saved.options["outages"] == 2
+        assert (saved.options["outages"], saved.options["out_of_time"]) == (2, 15)
         assert {finding.rule_id for finding in db.load_findings(state["scan_id"])} >= {"INZ-013", "INZ-019"}
 
 
@@ -737,7 +737,7 @@ def test_recheck_during_an_outage_gives_no_answer(tmp_path, monkeypatch):
     with Storage(db_path) as db:
         scan_id = db.save_scan("http://example.test", [problem], "baseline")
     job = ScanJob(db_path, tmp_path)
-    monkeypatch.setattr(job, "_find_problems", lambda request, only: (None, [], 1))
+    monkeypatch.setattr(job, "_find_problems", lambda request, only: (None, [], scan_job.ScanRun(outages=1)))
     job.start_recheck(scan_job.recheck_request("http://example.test", "baseline", problem), scan_job.Recheck(scan_id, problem))
     state = _wait_for(job)
 

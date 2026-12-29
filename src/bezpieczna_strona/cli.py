@@ -151,13 +151,16 @@ def _analyze(args: argparse.Namespace, console: Console) -> int:
             args.scan, ScanMode(args.mode), ajax=args.ajax, spider_minutes=args.spider_minutes,
             attack_minutes=args.max_minutes, known_paths=site.live_paths(),
         )
-        run_zap_scan(request, report_path)
+        run = run_zap_scan(request, report_path)
         duration_sec = max(1, int(time.monotonic() - started_at))
         scan_options = {
             "ajax": bool(args.ajax),
             "spider_minutes": args.spider_minutes,
             "max_scan_minutes": args.max_minutes,
         }
+        if run.out_of_time:
+            scan_options["out_of_time"] = request.attack_limit
+            print(f"Skan doszedł do limitu {request.attack_limit} min i nie zdążył zrobić wszystkich prób ataków. Dłuższy limit: --max-minutes")
         console.line(console.dim(f"Surowy raport ZAP zapisano w {report_path}"))
     else:
         report_path = Path(args.report)

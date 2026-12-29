@@ -67,7 +67,14 @@ function untestedBanner(){
   const id=current.untested.scan_id;
   return `<div class="older-scan">${ICONS.info}<span>Ten skan nie wysyłał ataków, więc nie sprawdził ${n} ${n===1?"problemu":"problemów"} ze skanu #${id}. Nadal mogą być na stronie i obniżają poziom ochrony.</span><button type="button" class="btn ghost sm" onclick="openScan(${id})">Otwórz skan #${id}</button></div>`;
 }
-const scanBanners=()=>olderScanBanner()+untestedBanner()+outagesBanner();
+/* Skaner kończy na limicie bez słowa, a wtedy brak problemu może znaczyć tylko brak czasu. */
+function outOfTimeBanner(){
+  const limit=Number(current&&current.options&&current.options.out_of_time), longer=ATTACK_LIMITS.find(n=>n>limit);
+  if(!limit)return "";
+  return `<div class="older-scan">${ICONS.clock}<span>Skan doszedł do limitu (${fmtMinutes(limit)}), więc nie zdążył zrobić wszystkich prób ataków. Na stronie mogą być jeszcze inne problemy.</span>${longer?`<button type="button" class="btn ghost sm" onclick="scanLonger(${longer})">Skanuj z limitem ${fmtMinutes(longer)}</button>`:""}</div>`;
+}
+const scanLonger=minutes=>openNewScan(current.target,{...current,options:{...current.options,max_scan_minutes:minutes}});
+const scanBanners=()=>olderScanBanner()+untestedBanner()+outagesBanner()+outOfTimeBanner();
 
 let onModalClosed=null;
 /* `onClick` dostaje kliknięcia w oknie. Zamykanie (tło, Esc, [data-close]) jest wspólne dla wszystkich okien. */

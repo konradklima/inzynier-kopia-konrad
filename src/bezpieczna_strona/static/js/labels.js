@@ -5,17 +5,24 @@ const MODE_META={
     note:"",
   },
   focused:{
-    label:"Dokładny przegląd",time:"15–45 min",
+    label:"Dokładny przegląd",limit:60,
     desc:"Oprócz tego, co szybki, wpisuje przykładowe dane w formularze i wyszukiwarkę i sprawdza, jak strona reaguje.",
     note:"Ten skan może chwilowo spowolnić stronę.",
   },
   full:{
-    label:"Pełny przegląd",time:"45–90 min",
+    label:"Pełny przegląd",limit:120,
     desc:"Próbuje wszystkich ataków, które zna skaner, na każdej znalezionej podstronie i w każdym formularzu.",
     note:"Ten skan mocno obciąża serwer i może zostawić wpisy w formularzach. Najlepiej uruchom go na kopii strony.",
   },
 };
 const modeLabel=m=>MODE_META[m]?MODE_META[m].label:"";
+/* `limit` to najdłuższy czas prób ataków w minutach, taki sam jak w zap_plan.py. Skan kończy się wcześniej, gdy sprawdzi wszystko. */
+const ATTACK_LIMITS=[5,15,30,60,90,120,180,240];
+function fmtMinutes(n){
+  const h=Math.floor(n/60), m=n%60;
+  return [h?`${h} godz.`:"",m||!h?`${m} min`:""].filter(Boolean).join(" ");
+}
+const modeTime=(mode,limit=0)=>MODE_META[mode].time||`do ${fmtMinutes(limit||MODE_META[mode].limit)}`;
 
 function plural(n,one,few,many){
   if(n===1)return one;

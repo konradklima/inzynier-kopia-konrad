@@ -24,7 +24,7 @@ function scanArt(url){
 }
 function liveTimeText(j){
   const {elapsed}=liveScanMetrics(j);
-  return j.expected_sec?`${elapsed}, zwykle do ${Math.max(1,Math.round(j.expected_sec/60))} min`:elapsed;
+  return j.expected_sec?`${elapsed}, ${j.total_steps===5&&!j.recheck?"najdłużej":"zwykle do"} ${fmtMinutes(Math.max(1,Math.round(j.expected_sec/60)))}`:elapsed;
 }
 function liveStepsHtml(j){
   const now=(j.step||1)-1;
