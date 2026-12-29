@@ -50,9 +50,8 @@ function groupHtml({key,title,items,step,open}){
   const action=(icon,name,call)=>`<button type="button" class="icon-btn" onclick="${call}" aria-label="${name}" title="${name}">${ICONS[icon]}</button>`;
   return `<section class="group ${open?"open":""}" data-key="${esc(key)}" ${step?`id="plan-${step.key}"`:""}>
     <div class="group-row">
-      <button type="button" class="group-toggle" onclick="toggleThreatGroup(this)" aria-expanded="${open}">${ICONS.next}<span class="t"><b>${esc(title)}</b> <span class="counter">${items.length}</span>${step?`<small>${esc(step.who)}</small>`:""}</span></button>
+      <button type="button" class="group-toggle" onclick="toggleThreatGroup(this)" aria-expanded="${open}">${ICONS.next}<span class="t"><b>${esc(title)}</b> <span class="counter">${items.length}</span></span></button>
       ${ready?action("code","Gotowe wpisy do wklejenia",`showServerConfig('${step.key}')`):""}
-      ${step&&todo.length?action("copy","Kopiuj wiadomość dla informatyka",`copyPlanStep('${step.key}')`):""}
       <span class="group-sev" aria-hidden="true">${sevBar(countTiers(items.map(({f})=>f)))}</span>
     </div>
     ${open?`<div class="group-list">${items.map(({f,idx})=>threatRow(f,idx)).join("")}</div>`:""}

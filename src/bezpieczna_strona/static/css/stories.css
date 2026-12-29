@@ -251,4 +251,3 @@
 .next-lesson small{display:block;font-size:12.5px;color:var(--muted)}
 .next-lesson b{font-weight:650}
 .next-lesson > svg{width:18px;height:18px;margin-left:auto;color:var(--muted)}
-.ready-message{margin:0 0 12px;padding:13px 16px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap}

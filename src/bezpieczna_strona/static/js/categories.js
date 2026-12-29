@@ -102,7 +102,7 @@ function categoryImpacts(cat){
 function categoryPlainSteps(cat,fallback){
   const map={
     injection:[
-      "Poproś programistę o zapytania parametryzowane (prepared statements). Wtedy baza nie potraktuje wpisu z formularza jak polecenia.",
+      "Używaj zapytań parametryzowanych (prepared statements). Wtedy baza nie potraktuje wpisu z formularza jak polecenia.",
       "Dodaj sprawdzanie danych wpisywanych w formularzach.",
       "Ogranicz konto bazy danych do tabel, których strona potrzebuje."
     ],
@@ -135,8 +135,8 @@ function categoryPlainSteps(cat,fallback){
       "Ustaw sobie przypomnienie, żeby raz w miesiącu sprawdzać aktualizacje."
     ],
     headers:[
-      "Poproś administratora hostingu lub programistę o dodanie brakujących nagłówków bezpieczeństwa (CSP, X-Content-Type-Options, Permissions-Policy).",
-      "Zwykle to kilka linijek w ustawieniach serwera WWW, bez zmian w samej stronie."
+      "Dodaj w ustawieniach serwera brakujące nagłówki bezpieczeństwa (CSP, X-Content-Type-Options, Permissions-Policy).",
+      "Zwykle to kilka linijek, a kod strony zostaje bez zmian."
     ],
     info_leak:[
       "Ukryj w ustawieniach serwera dokładne numery wersji używanego oprogramowania (np. PHP, Apache, Nginx).",
@@ -157,5 +157,5 @@ function categoryPlainSteps(cat,fallback){
     ],
   };
   if(map[cat])return map[cat];
-  return fallback?[fallback]:["Przekaż szczegóły techniczne osobie opiekującej się stroną lub firmie hostingowej."];
+  return fallback?[fallback]:["Znajdź w ustawieniach serwera to, co opisuje problem, i zmień na bezpieczną wartość.","Po zmianie uruchom skan ponownie i sprawdź, czy problem zniknął."];
 }

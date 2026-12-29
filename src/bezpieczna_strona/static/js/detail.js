@@ -1,23 +1,4 @@
 /* Szczegóły problemu */
-function copyDevMessage(i){
-  const f=current&&current.real[i];
-  if(!f)return;
-  const lines=[
-    `Cześć, skan strony ${cleanHost(current.target)} w programie ${APP_SHORT} wykrył problem (${f.tier_label.toLowerCase()}).`,
-    ``,
-    `Problem: ${threatTitle(f)}`,
-    `Gdzie: ${publicPlace(f)}${f.param?` (parametr: ${f.param})`:""}`,
-    `Nazwa techniczna: ${f.name}${f.cwe?` (CWE-${f.cwe})`:""}`,
-    f.owasp&&f.owasp!=="-"?`OWASP: ${f.owasp}`:null,
-    ``,
-    `Jak naprawić:`,
-    f.hint||f.solution||"Sprawdź ustawienia zabezpieczeń pod tym adresem.",
-    f.config&&f.config.nginx.length?`\nWpis do konfiguracji ${SERVERS[configServer]}:\n${f.config[configServer].join("\n")}`:null,
-    ...dnsRecords([f]).map(r=>`\nRekord DNS (TXT):\nNazwa: ${r.name}\nWartość: ${r.value}`),
-  ].filter(x=>x!==null).join("\n");
-  copyText(lines,"Skopiowano wiadomość.","Wiadomość dla informatyka");
-}
-
 /* Ponowne sprawdzenie jednego problemu */
 const isRechecked=(j,f)=>!!(j&&j.recheck&&j.recheck.scan_id===current.id&&j.recheck.rank===f.rank);
 function recheckHtml(f){
@@ -79,9 +60,8 @@ const PROBLEM_TABS=[["fix","Jak naprawić"],["risk","Skutki"],["tech","Szczegó�
 let problemTab="fix";
 function setProblemTab(key){problemTab=key;paintProblem();slideSegments()}
 const problemTabHtml={
-  fix:(f,i)=>`<section class="pane-sec" id="fix-card">
+  fix:f=>`<section class="pane-sec" id="fix-card">
       ${f.hint?`<p class="fix-hint">${esc(f.hint)}</p>`:""}<ol class="fix-steps">${categoryPlainSteps(f.category,f.solution).map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
-      <button type="button" class="btn ghost sm" onclick="copyDevMessage(${i})" title="Gotowy opis dla osoby, która zajmuje się stroną">${ICONS.copy} Kopiuj wiadomość</button>
       ${f.config?`<div class="config-box">${configHtml([f])}</div>`:""}
     </section>
     <section class="pane-sec recheck" id="recheck" aria-live="polite">${recheckHtml(f)}</section>`,
@@ -117,7 +97,7 @@ function problemPaneHtml(i){
       </div>
     </section>
     <div class="tabs pane-tabs" data-seg="problem" role="tablist">${PROBLEM_TABS.map(([key,name])=>`<button type="button" role="tab" class="${problemTab===key?"on":""}" aria-selected="${problemTab===key}" onclick="setProblemTab('${key}')">${name}</button>`).join("")}</div>
-    ${problemTabHtml[problemTab](f,i)}`;
+    ${problemTabHtml[problemTab](f)}`;
 }
 function paintProblem(any=true){
   const pane=$("#problem"), f=current&&current.real[detailIdx];
