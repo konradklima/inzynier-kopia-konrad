@@ -8,7 +8,9 @@ model pipeline. No third-party code here, so the features are testable without M
 """
 
 from __future__ import annotations
+
 import re
+
 from bezpieczna_strona import catalog
 from bezpieczna_strona.ml.dataset import Sample
 

@@ -65,14 +65,14 @@ ALERT_NAMES = {
     "20020": "Wersja PHP ze znanymi lukami",
     "40012": "Wstrzyknięcie skryptu (Reflected XSS)",
     "40014": "Trwałe wstrzyknięcie skryptu (Persistent XSS)",
-    "40016": "Trwałe wstrzyknięcie skryptu (Persistent XSS — etap zapisu)",
-    "40017": "Trwałe wstrzyknięcie skryptu (Persistent XSS — etap odczytu)",
+    "40016": "Trwałe wstrzyknięcie skryptu (Persistent XSS, etap zapisu)",
+    "40017": "Trwałe wstrzyknięcie skryptu (Persistent XSS, etap odczytu)",
     "40018": "Wstrzyknięcie SQL (SQL Injection)",
-    "40019": "Wstrzyknięcie SQL — MySQL",
-    "40020": "Wstrzyknięcie SQL — Hypersonic",
-    "40021": "Wstrzyknięcie SQL — Oracle",
-    "40022": "Wstrzyknięcie SQL — PostgreSQL",
-    "40024": "Wstrzyknięcie SQL — SQLite",
+    "40019": "Wstrzyknięcie SQL (MySQL)",
+    "40020": "Wstrzyknięcie SQL (Hypersonic)",
+    "40021": "Wstrzyknięcie SQL (Oracle)",
+    "40022": "Wstrzyknięcie SQL (PostgreSQL)",
+    "40024": "Wstrzyknięcie SQL (SQLite)",
     "40026": "Wstrzyknięcie skryptu w przeglądarce (DOM XSS)",
     "40032": "Ujawnienie pliku .htaccess",
     "40033": "Wstrzyknięcie NoSQL (NoSQL Injection)",
@@ -88,19 +88,22 @@ ALERT_NAMES = {
     "40046": "Żądanie po stronie serwera (SSRF)",
     "20014": "Zatrucie parametrów HTTP (HPP)",
     "20017": "Ujawnienie kodu źródłowego (CVE)",
-    "20018": "Zdalne wykonanie kodu (RCE — CVE)",
+    "20018": "Zdalne wykonanie kodu (RCE, znane CVE)",
     "90003": "Brak atrybutu Subresource Integrity",
     "90004": "Brak nagłówków izolacji Cross-Origin (COEP, COOP, CORP)",
     "90017": "Wstrzyknięcie szablonów XSLT",
+    "40027": "Wstrzyknięcie SQL (MsSQL)",
+    "40040": "Zbyt otwarty dostęp dla obcych stron (CORS)",
     "90019": "Wstrzyknięcie kodu po stronie serwera",
     "90020": "Wstrzyknięcie poleceń systemu operacyjnego",
+    "90021": "Wstrzyknięcie XPath (XPath Injection)",
     "90022": "Ujawnienie błędów aplikacji",
     "90023": "Wstrzyknięcie zewnętrznych encji XML (XXE)",
     "90027": "Wykrywanie zbyt szerokich ciasteczek",
     "90033": "Ciasteczko o zbyt szerokim zasięgu",
     "90034": "Ujawnienie metadanych chmury (SSRF)",
     "90035": "Wstrzyknięcie szablonu po stronie serwera (SSTI)",
-    "90036": "Wstrzyknięcie szablonu po stronie serwera (SSTI — ślepe)",
+    "90036": "Wstrzyknięcie szablonu po stronie serwera (SSTI, ślepe)",
     "120000": "Informacje w pamięci sessionStorage przeglądarki",
     "INZ-001": "Publicznie dostępne metryki serwera (Prometheus /metrics)",
     "INZ-002": "Publicznie dostępne kopie zapasowe lub poufne pliki w katalogu",
@@ -202,15 +205,42 @@ CATEGORY_TEXTS = {
         "więc mogą je podejrzeć lub zmienić osoby w tej samej sieci.",
         "Wymuś HTTPS na całej stronie, przekieruj ruch z HTTP i dodaj nagłówek Strict-Transport-Security (HSTS).",
     ),
+    "mail": (
+        "Nadawcę e-maila każdy może wpisać dowolnie. Domena powinna podawać w DNS, które serwery wysyłają "
+        "jej pocztę (SPF) i co zrobić z resztą (DMARC). Bez tego fałszywa faktura wygląda jak wysłana z Twojej firmy.",
+        "Dodaj w DNS domeny rekordy SPF i DMARC. Robi się to w panelu firmy, w której kupiono domenę.",
+    ),
     "other": (
         "Skaner wykrył nietypowy problem z konfiguracją strony.",
-        "Sprawdź ustawienia serwera i aplikacji. Szczegóły techniczne zgłosi osoba odpowiedzialna za stronę.",
+        "Przekaż szczegóły techniczne osobie, która opiekuje się stroną, i sprawdźcie razem ustawienia serwera.",
     ),
 }
 
 
+# Jedna reguła ZAP-a może zgłaszać różne problemy, więc sam numer reguły nie wystarcza.
+ALERT_VARIANTS: dict[str, str] = {
+    "Apache HTTP Server Version with Known Vulnerabilities": "Wersja serwera Apache ze znanymi lukami",
+    "Cookie without SameSite Attribute": "Ciasteczko bez atrybutu SameSite",
+    "CSP: Failure to Define Directive with No Fallback": "CSP: brakuje dyrektywy, której nie zastępuje default-src",
+    "CSP: Notices": "CSP: uwagi do konfiguracji",
+    "CSP: Wildcard Directive": "CSP: zbyt szeroko dozwolone źródła",
+    "CSP: script-src unsafe-eval": "CSP: dozwolone skrypty „unsafe-eval”",
+    "CSP: script-src unsafe-inline": "CSP: dozwolone skrypty „unsafe-inline”",
+    "Deprecated Feature Policy Header Set": "Przestarzały nagłówek Feature-Policy",
+    "Information Disclosure - Information in Browser localStorage": "Informacje w pamięci localStorage przeglądarki",
+    "Non-Storable Content": "Treść, której nie można zapisać w pamięci podręcznej",
+    "Storable but Non-Cacheable Content": "Treść, którą można zapisać, ale nie odtwarzać z pamięci podręcznej",
+}
+
+
+def plural(count: int, one: str, few: str, many: str) -> str:
+    if count == 1:
+        return one
+    return few if count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14) else many
+
+
 def alert_name(rule_id: str, original: str) -> str:
-    return ALERT_NAMES.get(rule_id, original)
+    return ALERT_VARIANTS.get(original) or ALERT_NAMES.get(rule_id, original)
 
 
 def owasp(name: str) -> str:
