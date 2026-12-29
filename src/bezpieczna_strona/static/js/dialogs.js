@@ -45,9 +45,8 @@ function filteredRow(f){
 const baseName=p=>String(p||"").split(/[\\/]/).pop();
 function scanLabel(s){return `${s.mode?modeLabel(s.mode)+" · ":""}${fmtRelative(s.created_at)}`}
 function openThreatsBy(kind,tier="all"){
-  threatFilter=tier;threatPage=null;threatQuery="";
-  threatStatusFilter=kind==="done"?"done":"todo";openGroups=null;
-  threatGroup=kind==="path"?"path":"plan";
+  resetThreatFilters();
+  threatFilter=tier;threatStatusFilter=kind;
   go("threats");
 }
 function olderScanBanner(){

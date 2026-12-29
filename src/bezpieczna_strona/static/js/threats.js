@@ -1,8 +1,12 @@
 /* Do naprawy: lista w zwijanych grupach, a obok wybrany problem */
-const THREAT_GROUPS=[["plan","Według planu","Problemy, które usuwa ta sama zmiana"],["priority","Według wagi","Od pilnych do mniej ważnych"],["path","Według podstron","Miejsca, w których jest problem"]];
+const THREAT_GROUPS=[["priority","Według wagi","Od pilnych do mniej ważnych"],["plan","Według planu","Problemy, które usuwa ta sama zmiana"],["path","Według podstron","Miejsca, w których jest problem"]];
 const TIER_NAMES=[["high","Pilne"],["medium","Ważne"],["low","Mniej ważne"]];
 const FEW_PROBLEMS=8;
 let openGroups=null;
+/* Układ wybrany z listy zostaje, a ten otwarty z planu naprawy działa tylko do wyjścia z listy. */
+function resetThreatFilters(){
+  threatFilter="all";threatPage=null;threatQuery="";threatStatusFilter="todo";threatGroup=chosenGroup;openGroups=null;
+}
 
 /* Drugi wiersz ma odróżniać podobne problemy, więc zamiast nazwy reguły pokazuje nagłówek albo ciasteczko. */
 function formatRowSub(f){
@@ -40,7 +44,7 @@ function threatGroups(){
     :threatGroup==="path"?[...new Set(rows.map(threatPlace))].map(place=>group(place,formatPlace(place),rows.filter(x=>threatPlace(x)===place)))
     :TIER_NAMES.map(([tier,name])=>group(tier,name,rows.filter(({f})=>f.tier===tier)));
   const shown=groups.filter(g=>g.items.length), all=isFiltered()||rows.length<=FEW_PROBLEMS;
-  return shown.map((g,k)=>({...g,open:openGroups?openGroups.has(g.key):all||k===0}));
+  return shown.map((g,k)=>({...g,open:openGroups?openGroups.has(g.key):all||k===0||threatGroup==="priority"&&g.key!=="low"}));
 }
 /* Problemy w tej samej kolejności co na ekranie, razem ze zwiniętymi */
 const visibleThreats=()=>threatGroups().flatMap(g=>g.items);
@@ -154,7 +158,7 @@ document.addEventListener("keydown",e=>{
 /* Po zmianie filtrów grupy otwierają się od nowa: wszystkie pasujące albo pierwsza. */
 function setThreatFilter(k){threatFilter=k;openGroups=null;refreshThreats()}
 function setThreatStatus(k){threatStatusFilter=k;openGroups=null;refreshThreats()}
-function setThreatGroup(g){threatGroup=g;openGroups=null;refreshThreats()}
+function setThreatGroup(g){threatGroup=chosenGroup=g;openGroups=null;refreshThreats()}
 function clearThreatPage(){threatPage=null;openGroups=null;renderThreats($("#view"))}
 function setThreatQuery(val){threatQuery=val;openGroups=null;refreshThreats()}
 

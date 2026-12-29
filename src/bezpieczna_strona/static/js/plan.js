@@ -33,7 +33,8 @@ function earlierHtml(){
     <div class="plan-earlier"><button type="button" class="btn sm" onclick="openScan(${scan_id})">Zobacz plan ze skanu #${scan_id}</button><button type="button" class="btn ghost sm" onclick="openNewScan(current.target,{...current,mode:'focused'})">Zrób dokładny przegląd</button></div>`;
 }
 function openPlanStep(key){
-  threatGroup="plan";threatFilter="all";threatStatusFilter="todo";threatQuery="";openGroups=new Set([key]);
+  resetThreatFilters();
+  threatGroup="plan";openGroups=new Set([key]);
   const first=current.real.findIndex(f=>planProblems(key).includes(f));
   if(first>=0)detailIdx=first;
   go("threats");
