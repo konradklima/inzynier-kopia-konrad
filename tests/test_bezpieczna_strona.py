@@ -151,7 +151,8 @@ def test_focused_scan_runs_only_the_rules_from_the_catalog():
 
 def test_full_scan_runs_every_rule():
     policy = _plan(ScanRequest(TARGET, ScanMode.FULL))["activeScan"]["policyDefinition"]
-    assert policy == {"defaultStrength": "insane", "defaultThreshold": "low", "rules": []}
+    assert (policy["defaultStrength"], policy["defaultThreshold"]) == ("insane", "low")
+    assert policy["rules"] == [{"id": 10095, "threshold": "medium"}]  # "low" reports files that the server refuses
 
 
 def test_scan_starts_from_the_pages_found_by_the_audit():

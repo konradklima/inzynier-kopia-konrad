@@ -49,6 +49,11 @@ class Recheck:
     finding: Finding
 
 
+def _is_open(site: Site) -> bool:
+    """Did everyone see the main page before the scan?"""
+    return site.home is not None and site.home.status < 400
+
+
 def _stage(status: str, mode: ScanMode) -> tuple[int, tuple[int, int]]:
     """The stage a status belongs to and its part of the progress bar."""
     ranges = _QUICK_STAGES if mode is ScanMode.BASELINE else _ATTACK_STAGES
@@ -251,7 +256,8 @@ class ScanJob:
         finally:
             with contextlib.suppress(OSError):
                 report_path.unlink(missing_ok=True)
-        zap_findings = verify(zap_findings, site.fetch, self._set_status, self._stop_if_cancelled)
+        home = site.url if _is_open(site) else ""
+        zap_findings = verify(zap_findings, site.fetch, self._set_status, self._stop_if_cancelled, home)
         return site, merge_findings(zap_findings, audit_findings), run
 
     def _stop_if_cancelled(self) -> None:

@@ -38,6 +38,8 @@ class ScanMode(StrEnum):
 
 # DOM XSS opens every attack in a browser, about ten a second. "high" doubles their number and found nothing more.
 _RULE_STRENGTH = {"40026": {"strength": "medium"}}
+# On "low" this rule takes a refusal (403) for a backup file that exists. A firewall refuses every such name.
+_RULE_THRESHOLD = {"10095": "medium"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,6 +220,9 @@ def _attack_job(request: ScanRequest) -> dict:
             "defaultStrength": request.limits.strength,
             # With a list of rules everything else is off.
             "defaultThreshold": "off" if rules else "low",
-            "rules": [{"id": int(rule), "threshold": "low", **_RULE_STRENGTH.get(rule, {})} for rule in rules],
+            "rules": [
+                {"id": int(rule), "threshold": _RULE_THRESHOLD.get(rule, "low"), **_RULE_STRENGTH.get(rule, {})}
+                for rule in rules or _RULE_THRESHOLD
+            ],
         },
     }
