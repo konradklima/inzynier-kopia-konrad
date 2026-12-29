@@ -30,12 +30,12 @@ function threatRow(f,i){
 
 const threatPlace=({f})=>stripParam(f.path);
 const isFiltered=()=>!!(threatQuery.trim()||threatPage||threatFilter!=="all");
-function matchingThreats(){
+function matchingThreats(status=threatStatusFilter){
   const q=threatQuery.trim().toLowerCase();
   return current.real.map((f,idx)=>({f,idx,done:isFixed(current.id,f)})).filter(({f,done})=>
     (!threatPage||threatPage.ranks.includes(f.rank))
     &&(threatFilter==="all"||f.tier===threatFilter)
-    &&done===(threatStatusFilter==="done")
+    &&done===(status==="done")
     &&(!q||`${f.title} ${f.name} ${f.path} ${f.param||""} ${categoryPlainType(f.category)}`.toLowerCase().includes(q)));
 }
 function threatGroups(){
@@ -64,11 +64,11 @@ function groupHtml({key,title,items,step,open}){
 function threatListHtml(groups){
   const total=current.real.length, fixed=fixedCountFor(current);
   if(groups.length)return groups.map(groupHtml).join("");
-  if(total&&!isFiltered()&&threatStatusFilter==="todo"&&fixed===total){
-    return `<div class="blank"><span class="done-mark">${ICONS.check}</span><b>Wszystko oznaczone jako naprawione</b><p>Nowy skan pokaże, czy poprawki działają.</p><button type="button" class="btn" onclick="openNewScan(current.target, current)">Skanuj ponownie</button></div>`;
-  }
   if(!total)return blankHtml("shield","Nie ma nic do naprawy","Skaner nie znalazł problemów na tej stronie.");
-  if(threatStatusFilter==="done"&&!isFiltered())return blankHtml("check","Nic nie jest jeszcze naprawione","Kliknij kółko przy problemie, a przejdzie na tę listę.");
+  if(threatStatusFilter==="done"&&!fixed)return blankHtml("check","Nic nie jest jeszcze naprawione","Kliknij kółko przy problemie, a przejdzie na tę listę.");
+  const done=(title,text,button)=>`<div class="blank"><span class="done-mark">${ICONS.check}</span><b>${title}</b><p>${text}</p>${button}</div>`;
+  if(threatStatusFilter==="todo"&&fixed===total)return done("Wszystko naprawione","Nowy skan pokaże, czy poprawki działają.",'<button type="button" class="btn" onclick="openNewScan(current.target, current)">Skanuj ponownie</button>');
+  if(threatStatusFilter==="todo"&&matchingThreats("done").length)return done("Te problemy są już naprawione",`Na całej liście ${total-fixed===1?"został":"zostało"} jeszcze ${countProblems(total-fixed)}.`,'<button type="button" class="btn ghost" onclick="openThreatsBy(\'todo\')">Pokaż pozostałe</button>');
   return blankHtml("search","Żaden problem nie pasuje","Zmień szukany tekst albo wagę problemu.");
 }
 
