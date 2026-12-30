@@ -35,7 +35,7 @@ def test_panel_gets_every_problem_in_exactly_one_step(tmp_path):
     with Storage(tmp_path / "test.db") as db:
         plan = scan_to_json(db, db.save_scan("https://example.test", real, "baseline"))["plan"]
     assert sorted(rank for step in plan for rank in step["ranks"]) == [1, 2, 3, 4, 5]
-    assert all(step["title"] and step["who"] and step["note"] for step in plan)
+    assert all(step["title"] and step["note"] for step in plan)
 
 
 def test_different_problems_of_one_category_have_different_titles():

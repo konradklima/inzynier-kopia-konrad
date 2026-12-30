@@ -126,7 +126,7 @@ def _summary(
 
 
 def _plan(document: Document, real: list[Finding]) -> None:
-    """Who should change what. The numbers point to the list of problems below."""
+    """What to change first. The numbers point to the list of problems below."""
     numbers = {id(finding): number for number, finding in enumerate(real, start=1)}
     _heading(document, "Plan naprawy", _GREEN)
     document.y -= 6
@@ -135,7 +135,7 @@ def _plan(document: Document, real: list[Finding]) -> None:
         count = len(step.findings)
         problems = ", ".join(str(numbers[id(finding)]) for finding in step.findings)
         document.text(MARGIN, document.y, f"{place}. {step.change.title}", size=10, bold=True)
-        details = f"{step.change.who}. {'Problem' if count == 1 else 'Problemy'}: {problems}"
+        details = f"{'Usuwa problem' if count == 1 else 'Usuwa problemy'}: {problems}"
         document.text(MARGIN + 14, document.y - 13, document.regular.wrap(details, 9, CONTENT_WIDTH - 14, max_lines=1)[0],
                       size=9, color=MUTED)
         document.y -= 32

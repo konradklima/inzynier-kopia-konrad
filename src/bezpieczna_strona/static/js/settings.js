@@ -8,7 +8,7 @@ function statusRowsHtml(st){
       !st?wait:st.docker_found?stateHtml("ok","Zainstalowany"):stateHtml("bad","Nie znaleziono"))
     +settingRow("Silnik Dockera","Włącza się sam, gdy zaczynasz skan",
       !st?wait:st.docker_running?stateHtml("ok","Działa"):stateHtml("warn","Wyłączony"))
-    +settingRow("Obraz skanera","Pobiera się sam przy pierwszym skanie",
+    +settingRow("Obraz skanera","Pobiera się sam przy pierwszym skanie, a potem co dwa tygodnie szuka nowszej wersji",
       !st?wait:st.zap_image_ready?stateHtml("ok","Pobrany"):stateHtml("warn","Niepobrany"))
     +(st&&st.docker_found&&!ready?settingRow("Przygotuj skaner teraz","Uruchamia Dockera i pobiera obraz, żeby pierwszy skan zaczął się szybciej",
       '<button type="button" class="btn ghost sm" id="btn-start-docker" onclick="startDockerNow()">Uruchom</button>'):"");
@@ -50,12 +50,12 @@ function settingsSelect(id,key,options,number){
 const SETTINGS_PAGES={
   look:()=>["Motyw działa tylko w tej przeglądarce.",'<div id="set-theme"></div>'],
   scan:()=>{
-    const minutes=(...list)=>[[0,"Domyślny"],...list.map(n=>[n,`${n} min`])];
+    const minutes=(...list)=>[[0,"Domyślny"],...list.map(n=>[n,fmtMinutes(n)])];
     return ["Od tych wartości zaczyna formularz nowego skanu.",`<div class="box">
-      ${settingRow("Rodzaj skanu","",settingsSelect("set-mode","mode",MODES.map(k=>[k,MODE_META[k].label,MODE_META[k].time])))}
+      ${settingRow("Rodzaj skanu","",settingsSelect("set-mode","mode",MODES.map(k=>[k,MODE_META[k].label,modeTime(k)])))}
       ${settingRow("Treść wczytywana przez skrypty","Dla sklepów i aplikacji zrobionych np. w React lub Angular",settingsSwitch("ajax","Treść wczytywana przez skrypty",`onchange="togglePref('ajax',this.checked)"`))}
-      ${settingRow("Limit szukania podstron","Domyślnie od 2 do 8 minut, zależnie od rodzaju skanu",settingsSelect("set-spider-min","spiderMin",minutes(1,3,5,8),true))}
-      ${settingRow("Limit prób ataków","Tylko dokładny i pełny przegląd. Domyślnie od 45 do 90 minut",settingsSelect("set-scan-min","scanMin",minutes(5,15,30,60),true))}</div>`];
+      ${settingRow("Limit szukania podstron","Domyślnie od 2 do 8 minut, zależnie od rodzaju skanu",settingsSelect("set-spider-min","spiderMin",minutes(1,3,5,8,15,30),true))}
+      ${settingRow("Limit prób ataków",`Domyślnie ${fmtMinutes(MODE_META.focused.limit)} w dokładnym przeglądzie i ${fmtMinutes(MODE_META.full.limit)} w pełnym. Skan kończy się wcześniej, gdy sprawdzi wszystko`,settingsSelect("set-scan-min","scanMin",minutes(...ATTACK_LIMITS),true))}</div>`];
   },
   notify:()=>["Program może dać znać, że skan się skończył, gdy robisz coś innego.",`<div class="box">
       ${settingRow("Dźwięk","Krótki sygnał po zakończeniu skanu",`<button type="button" class="btn ghost sm" onclick="playDoneSound()">Odsłuchaj</button>${settingsSwitch("sound","Dźwięk",`onchange="togglePref('sound',this.checked)"`)}`)}

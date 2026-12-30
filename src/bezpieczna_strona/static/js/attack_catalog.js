@@ -45,19 +45,13 @@ function renderLearn(v){
   v.innerHTML=lead+Object.entries(titles).map(([state,title])=>group(title,LEARN_CATS.filter(cat=>attackState(cat)===state))).join("");
 }
 
-const plainText=html=>{const box=document.createElement("div");box.innerHTML=html;return box.textContent};
-function learnMessage(f){
-  const place=f.sample?"":`\nMiejsce znalezione przez skaner: ${publicPlace(f)}`;
-  return `Cześć, sprawdź proszę jedną rzecz na ${current?`stronie ${cleanHost(current.target)}`:"naszej stronie"}: ${categoryPlainType(f.category).toLowerCase()}.${place}\n\n${storyFor(f).tech.map(plainText).join("\n")}`;
-}
 function renderLesson(v,cat){
   const own=learnFinds(cat), f=learnExample(cat), k=LEARN_CATS.indexOf(cat), next=LEARN_CATS[(k+1)%LEARN_CATS.length];
   v.innerHTML=splitHtml(threatVisual(f),`
     ${paneSection("Czym to grozi",impactList(cat))}
     <section class="pane-sec" id="fix-card">
-      <div class="sec-head"><h2>Co z tym zrobić</h2><button type="button" class="btn quiet sm" onclick="copyText($('.ready-message').textContent,'Skopiowano wiadomość.','Wiadomość dla informatyka')">${ICONS.copy} Kopiuj wiadomość</button></div>
-      <p class="fix-hint">To zadanie dla osoby, która opiekuje się stroną. Możesz wysłać jej tę wiadomość:</p>
-      <blockquote class="ready-message">${esc(learnMessage(f))}</blockquote>
+      <div class="sec-head"><h2>Co z tym zrobić</h2></div>
+      <ol class="fix-steps">${categoryPlainSteps(cat).map(step=>`<li>${esc(step)}</li>`).join("")}</ol>
     </section>
     ${own.length?paneSection("Na Twojej stronie",`<p>Przykład jest z Twojego skanu: ${esc(formatPlace(f.path))}</p><button type="button" class="btn ghost sm" onclick="go('detail',${own[0].idx})">Otwórz ten problem</button>`):""}
     <section class="pane-sec"><button type="button" class="next-lesson" onclick="go('learn','${next}')"><span><small>Następny atak</small><b>${storyFor(learnExample(next)).title}</b></span>${ICONS.next}</button></section>`);

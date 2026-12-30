@@ -57,7 +57,7 @@ function go(v,extra){
   if(v==="learn")learnCat=typeof extra==="string"?extra:"";
   if(v==="detail"&&typeof extra==="number")detailIdx=extra;
   if(v==="scan"&&typeof extra==="string")scanDraft.url=cleanHost(extra);
-  if(v!=="threats"&&v!=="detail"){threatPage=null;threatStatusFilter="todo";openGroups=null}
+  if(v!=="threats"&&v!=="detail")resetThreatFilters();
   document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.view===(VIEW_PARENT[v]||v)));
   render();
   if(from!==v)$("#view").scrollTop=0;

@@ -1,8 +1,12 @@
 /* Do naprawy: lista w zwijanych grupach, a obok wybrany problem */
-const THREAT_GROUPS=[["plan","Według planu","Problemy, które usuwa ta sama zmiana"],["priority","Według wagi","Od pilnych do mniej ważnych"],["path","Według podstron","Miejsca, w których jest problem"]];
+const THREAT_GROUPS=[["priority","Według wagi","Od pilnych do mniej ważnych"],["plan","Według planu","Problemy, które usuwa ta sama zmiana"],["path","Według podstron","Miejsca, w których jest problem"]];
 const TIER_NAMES=[["high","Pilne"],["medium","Ważne"],["low","Mniej ważne"]];
 const FEW_PROBLEMS=8;
 let openGroups=null;
+/* Układ wybrany z listy zostaje, a ten otwarty z planu naprawy działa tylko do wyjścia z listy. */
+function resetThreatFilters(){
+  threatFilter="all";threatPage=null;threatQuery="";threatStatusFilter="todo";threatGroup=chosenGroup;openGroups=null;
+}
 
 /* Drugi wiersz ma odróżniać podobne problemy, więc zamiast nazwy reguły pokazuje nagłówek albo ciasteczko. */
 function formatRowSub(f){
@@ -26,12 +30,12 @@ function threatRow(f,i){
 
 const threatPlace=({f})=>stripParam(f.path);
 const isFiltered=()=>!!(threatQuery.trim()||threatPage||threatFilter!=="all");
-function matchingThreats(){
+function matchingThreats(status=threatStatusFilter){
   const q=threatQuery.trim().toLowerCase();
   return current.real.map((f,idx)=>({f,idx,done:isFixed(current.id,f)})).filter(({f,done})=>
     (!threatPage||threatPage.ranks.includes(f.rank))
     &&(threatFilter==="all"||f.tier===threatFilter)
-    &&done===(threatStatusFilter==="done")
+    &&done===(status==="done")
     &&(!q||`${f.title} ${f.name} ${f.path} ${f.param||""} ${categoryPlainType(f.category)}`.toLowerCase().includes(q)));
 }
 function threatGroups(){
@@ -40,7 +44,7 @@ function threatGroups(){
     :threatGroup==="path"?[...new Set(rows.map(threatPlace))].map(place=>group(place,formatPlace(place),rows.filter(x=>threatPlace(x)===place)))
     :TIER_NAMES.map(([tier,name])=>group(tier,name,rows.filter(({f})=>f.tier===tier)));
   const shown=groups.filter(g=>g.items.length), all=isFiltered()||rows.length<=FEW_PROBLEMS;
-  return shown.map((g,k)=>({...g,open:openGroups?openGroups.has(g.key):all||k===0}));
+  return shown.map((g,k)=>({...g,open:openGroups?openGroups.has(g.key):all||k===0||threatGroup==="priority"&&g.key!=="low"}));
 }
 /* Problemy w tej samej kolejności co na ekranie, razem ze zwiniętymi */
 const visibleThreats=()=>threatGroups().flatMap(g=>g.items);
@@ -50,9 +54,8 @@ function groupHtml({key,title,items,step,open}){
   const action=(icon,name,call)=>`<button type="button" class="icon-btn" onclick="${call}" aria-label="${name}" title="${name}">${ICONS[icon]}</button>`;
   return `<section class="group ${open?"open":""}" data-key="${esc(key)}" ${step?`id="plan-${step.key}"`:""}>
     <div class="group-row">
-      <button type="button" class="group-toggle" onclick="toggleThreatGroup(this)" aria-expanded="${open}">${ICONS.next}<span class="t"><b>${esc(title)}</b> <span class="counter">${items.length}</span>${step?`<small>${esc(step.who)}</small>`:""}</span></button>
+      <button type="button" class="group-toggle" onclick="toggleThreatGroup(this)" aria-expanded="${open}">${ICONS.next}<span class="t"><b>${esc(title)}</b> <span class="counter">${items.length}</span></span></button>
       ${ready?action("code","Gotowe wpisy do wklejenia",`showServerConfig('${step.key}')`):""}
-      ${step&&todo.length?action("copy","Kopiuj wiadomość dla informatyka",`copyPlanStep('${step.key}')`):""}
       <span class="group-sev" aria-hidden="true">${sevBar(countTiers(items.map(({f})=>f)))}</span>
     </div>
     ${open?`<div class="group-list">${items.map(({f,idx})=>threatRow(f,idx)).join("")}</div>`:""}
@@ -61,11 +64,11 @@ function groupHtml({key,title,items,step,open}){
 function threatListHtml(groups){
   const total=current.real.length, fixed=fixedCountFor(current);
   if(groups.length)return groups.map(groupHtml).join("");
-  if(total&&!isFiltered()&&threatStatusFilter==="todo"&&fixed===total){
-    return `<div class="blank"><span class="done-mark">${ICONS.check}</span><b>Wszystko oznaczone jako naprawione</b><p>Nowy skan pokaże, czy poprawki działają.</p><button type="button" class="btn" onclick="openNewScan(current.target, current)">Skanuj ponownie</button></div>`;
-  }
   if(!total)return blankHtml("shield","Nie ma nic do naprawy","Skaner nie znalazł problemów na tej stronie.");
-  if(threatStatusFilter==="done"&&!isFiltered())return blankHtml("check","Nic nie jest jeszcze naprawione","Kliknij kółko przy problemie, a przejdzie na tę listę.");
+  if(threatStatusFilter==="done"&&!fixed)return blankHtml("check","Nic nie jest jeszcze naprawione","Kliknij kółko przy problemie, a przejdzie na tę listę.");
+  const done=(title,text,button)=>`<div class="blank"><span class="done-mark">${ICONS.check}</span><b>${title}</b><p>${text}</p>${button}</div>`;
+  if(threatStatusFilter==="todo"&&fixed===total)return done("Wszystko naprawione","Nowy skan pokaże, czy poprawki działają.",'<button type="button" class="btn" onclick="openNewScan(current.target, current)">Skanuj ponownie</button>');
+  if(threatStatusFilter==="todo"&&matchingThreats("done").length)return done("Te problemy są już naprawione",`Na całej liście ${total-fixed===1?"został":"zostało"} jeszcze ${countProblems(total-fixed)}.`,'<button type="button" class="btn ghost" onclick="openThreatsBy(\'todo\')">Pokaż pozostałe</button>');
   return blankHtml("search","Żaden problem nie pasuje","Zmień szukany tekst albo wagę problemu.");
 }
 
@@ -155,7 +158,7 @@ document.addEventListener("keydown",e=>{
 /* Po zmianie filtrów grupy otwierają się od nowa: wszystkie pasujące albo pierwsza. */
 function setThreatFilter(k){threatFilter=k;openGroups=null;refreshThreats()}
 function setThreatStatus(k){threatStatusFilter=k;openGroups=null;refreshThreats()}
-function setThreatGroup(g){threatGroup=g;openGroups=null;refreshThreats()}
+function setThreatGroup(g){threatGroup=chosenGroup=g;openGroups=null;refreshThreats()}
 function clearThreatPage(){threatPage=null;openGroups=null;renderThreats($("#view"))}
 function setThreatQuery(val){threatQuery=val;openGroups=null;refreshThreats()}
 

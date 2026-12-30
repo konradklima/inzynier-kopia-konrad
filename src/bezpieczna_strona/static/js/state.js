@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let current=null, view="dash", detailIdx=0;
-let threatFilter="all", threatStatusFilter="todo", threatPage=null, threatGroup="plan", threatQuery="", learnCat="", justFixed=-1, segSpot={};
+let threatFilter="all", threatStatusFilter="todo", threatPage=null, threatGroup="priority", chosenGroup="priority", threatQuery="", learnCat="", justFixed=-1, segSpot={};
 let polling=null, liveJob=null, cachedStatus=null, statusLoading=false, statusRetryTimer=null;
 let historyList=[];
 let scanDraft={url:"",mode:"baseline",ajax:false,spiderMin:0,scanMin:0,rescanFromId:null,consent:false,scopeMode:"all",discovered:null,discoveredFor:"",selectedSections:[],depth:3,discovering:false,discoverError:"",sectionQuery:""};

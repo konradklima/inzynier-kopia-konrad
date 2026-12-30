@@ -93,5 +93,6 @@ function renderDash(v){
     ${paneSection("Historia skanów",historyBarsHtml())}
     ${paneSection("Automatyczny skan",watchHtml(current.target))}
     ${domainPanelHtml()}`);
+  fitMapDots();
   v.querySelectorAll("[data-count]").forEach(countUp);
 }

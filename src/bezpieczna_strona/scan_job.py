@@ -23,8 +23,9 @@ from bezpieczna_strona.mail_checks import DNS_URI
 from bezpieczna_strona.ml_service import get_classifier
 from bezpieczna_strona.passive_audit import audit_site, fetch_for, merge_findings, visit
 from bezpieczna_strona.risk_rules import assess
-from bezpieczna_strona.scanner import ScanCancelled, ScanError, prepare_target, run_zap_scan
+from bezpieczna_strona.scanner import ScanCancelled, ScanError, ScanRun, prepare_target, run_zap_scan
 from bezpieczna_strona.site_profile import add_linked_pages, site_profile
+from bezpieczna_strona.stay_awake import stay_awake
 from bezpieczna_strona.storage import Storage
 from bezpieczna_strona.verifying_agent import check_place, verify
 from bezpieczna_strona.zap_parser import load_report, parse_report
@@ -120,7 +121,7 @@ class ScanJob:
             self._mode = request.mode
             self._started_at = self._stage_started_at = time.time()
             self._stage_seconds = 30.0
-            self._attack_seconds = (request.attack_minutes or request.limits.attacks) * 60.0
+            self._attack_seconds = request.attack_limit * 60.0
             self._progress_range = _stage("", request.mode)[1]
             self._progress = 2
             self._log.clear()
@@ -154,7 +155,8 @@ class ScanJob:
 
     def _run(self, work: Callable[[], dict], on_finish: Callable[[dict], None] | None = None) -> None:
         try:
-            result = {"state": "done", **work()}
+            with stay_awake():
+                result = {"state": "done", **work()}
         except Exception as error:  # wątek w tle nie może zginąć po cichu
             if self._cancel_event.is_set():
                 result = {"state": "cancelled"}
@@ -168,7 +170,7 @@ class ScanJob:
             on_finish(result)
 
     def _scan(self, request: ScanRequest) -> dict:
-        site, findings, outages = self._find_problems(request)
+        site, findings, run = self._find_problems(request)
         self._set_status("Klasyfikacja zagrożeń i odfiltrowywanie szumu…")
         classifier = get_classifier()
         assessment = assess(findings, classifier=classifier)
@@ -183,8 +185,10 @@ class ScanJob:
         if request.sections:
             options["sections"] = [urlsplit(section).path or "/" for section in request.sections]
             options["depth"] = request.depth
-        if outages:
-            options["outages"] = outages
+        if run.outages:
+            options["outages"] = run.outages
+        if run.out_of_time:
+            options["out_of_time"] = request.attack_limit
         with Storage(self.db_path) as db:
             scan_id = db.save_scan(
                 request.target,
@@ -206,19 +210,17 @@ class ScanJob:
             check = check_place(recheck.finding.rule_id, place, fetch)
             left += check is not None and check.result is CheckResult.CONFIRMED
         if not left:
-            _, findings, outages = self._find_problems(request, only=recheck.finding)
+            _, findings, run = self._find_problems(request, only=recheck.finding)
             left = still_present(recheck.finding, findings)
-            if outages and not left:
+            if run.outages and not left:
                 raise ScanError("Strona przestała na chwilę odpowiadać, więc wynik byłby niepewny. Spróbuj jeszcze raz.")
         with Storage(self.db_path) as db:
             db.save_recheck(recheck.scan_id, recheck.finding.rank, places_left=left)
         self._on_saved()
         return {"scan_id": recheck.scan_id, "places_left": left}
 
-    def _find_problems(self, request: ScanRequest, only: Finding | None = None) -> tuple[Site, list[Finding], int]:
+    def _find_problems(self, request: ScanRequest, only: Finding | None = None) -> tuple[Site, list[Finding], ScanRun]:
         """Our audit goes first: it takes seconds and tells ZAP which pages exist. The agent goes last.
-
-        Returns the visited site, the findings and how many times the site stopped answering.
         """
         prepare_target(request.target, on_status=self._set_status, cancel_event=self._cancel_event)
         self._set_status("Sprawdzanie, czy strona odpowiada…")
@@ -230,14 +232,14 @@ class ScanJob:
         if only and only.location.uri.startswith(DNS_URI) and site.mail is None:
             raise ScanError("Serwer DNS nie odpowiedział, więc nie wiadomo, czy wpis się zmienił. Spróbuj jeszcze raz.")
         if only and only.rule_id.startswith(_AUDIT_RULE_PREFIX):
-            return site, audit_findings, 0
+            return site, audit_findings, ScanRun()
         if not only:
             add_linked_pages(site)
             request = replace(request, known_paths=site.live_paths())
 
         report_path = self.reports_dir / f"zap-{uuid.uuid4().hex}.json"
         try:
-            outages = run_zap_scan(
+            run = run_zap_scan(
                 request, report_path, on_status=self._set_status, cancel_event=self._cancel_event, owner=self.owner
             )
             self._stop_if_cancelled()
@@ -246,7 +248,7 @@ class ScanJob:
             with contextlib.suppress(OSError):
                 report_path.unlink(missing_ok=True)
         zap_findings = verify(zap_findings, site.fetch, self._set_status, self._stop_if_cancelled)
-        return site, merge_findings(zap_findings, audit_findings), outages
+        return site, merge_findings(zap_findings, audit_findings), run
 
     def _stop_if_cancelled(self) -> None:
         if self._cancel_event.is_set():
@@ -342,5 +344,5 @@ def _expected_minutes(request: ScanRequest) -> int:
     return (
         (request.spider_minutes or limits.spider)
         + (limits.ajax if request.ajax else 0)
-        + (request.attack_minutes or limits.attacks)
+        + request.attack_limit
     )

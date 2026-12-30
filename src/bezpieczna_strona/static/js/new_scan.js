@@ -8,21 +8,33 @@ const MODE_COMPARE=[
   ["Próby ataków w formularzach i adresach",0,"wybrane","wszystkie"],
   ["Obciążenie strony","małe","średnie","duże"],
 ];
+const scanLimit=()=>scanDraft.scanMin||prefs.scanMin;
+function limitHtml(mode){
+  const {limit}=MODE_META[mode];
+  if(!limit)return "";
+  const option=(value,name)=>`<option value="${value}" ${value===scanLimit()?"selected":""}>${name}</option>`;
+  return `<div class="limit-row"><label for="scan-limit">Limit czasu prób ataków<span class="check-detail">Skan skończy się wcześniej, jeśli sprawdzi wszystko. Duża strona potrzebuje więcej czasu.</span></label>
+    <select class="set-select" id="scan-limit" onchange="setScanLimit(Number(this.value))">${option(0,`Domyślny (${fmtMinutes(limit)})`)}${ATTACK_LIMITS.map(n=>option(n,fmtMinutes(n))).join("")}</select></div>`;
+}
+function setScanLimit(minutes){
+  scanDraft.scanMin=minutes;
+  repaintScanForm();
+}
 function modeTableHtml(mode){
   const cell=value=>`<span class="mode-cell">${value===1?ICONS.check:value===0?'<i class="no"></i>':value}</span>`;
   return `<div class="modes">
     <div class="mode-names" aria-hidden="true"><span></span>${MODE_COMPARE.map(([name])=>`<span>${name}</span>`).join("")}</div>
     ${MODES.map((key,k)=>{
       const m=MODE_META[key];
-      return `<button type="button" class="mode-card ${mode===key?"on":""}" aria-pressed="${mode===key}" aria-label="${m.label}, ${m.time}. ${m.desc}" onclick="selectScanMode('${key}')">
-        <span class="mode-top"><b>${m.label}</b><span class="mode-time">${m.time}</span></span>${MODE_COMPARE.map(row=>cell(row[k+1])).join("")}</button>`;
+      return `<button type="button" class="mode-card ${mode===key?"on":""}" aria-pressed="${mode===key}" aria-label="${m.label}, ${modeTime(key,scanLimit())}. ${m.desc}" onclick="selectScanMode('${key}')">
+        <span class="mode-top"><b>${m.label}</b><span class="mode-time">${modeTime(key,scanLimit())}</span></span>${MODE_COMPARE.map(row=>cell(row[k+1])).join("")}</button>`;
     }).join("")}
   </div>`;
 }
 function scanSideHtml(mode){
   const m=MODE_META[mode], attacks=mode!=="baseline", sites=scansBySite().slice(0,5).map(([last])=>last);
   return `${paneSection(m.label,`<p>${m.desc}</p>${factRows([
-      ["Czas",m.time],
+      ["Czas",modeTime(mode,scanLimit())],
       ["Próby ataków",attacks?"tak":"nie"],
       ["Ślady na stronie",attacks?"mogą zostać wpisy testowe":"żadnych"],
     ])}`)}
@@ -54,6 +66,7 @@ function renderNewScan(v){
         <legend>Rodzaj skanu</legend>
         ${modeTableHtml(mode)}
         ${note?`<p class="mode-note">${ICONS.info}<span>${note}</span></p>`:""}
+        ${limitHtml(mode)}
       </fieldset>
       <fieldset class="checks">
         ${note?`<label class="check-line">
@@ -226,6 +239,9 @@ async function discoverSiteSections(){
 function selectScanMode(mode){
   scanDraft.mode=mode;
   if(mode==="focused"||mode==="full")scanDraft.ajax=true;
+  repaintScanForm();
+}
+function repaintScanForm(){
   const top=$(".pane").scrollTop;
   renderNewScan($("#view"));
   $(".pane").scrollTop=top;
@@ -251,9 +267,8 @@ async function submitScanForm(e){
       payload.depth=scanDraft.depth||3;
     }
     const spMin=scanDraft.spiderMin>0?scanDraft.spiderMin:prefs.spiderMin;
-    const scMin=scanDraft.scanMin>0?scanDraft.scanMin:prefs.scanMin;
     if(spMin>0)payload.spider_minutes=spMin;
-    if(scMin>0)payload.max_scan_minutes=scMin;
+    if(scanLimit()>0)payload.max_scan_minutes=scanLimit();
     await api("/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     scanDraft.rescanFromId=null;
     poll();

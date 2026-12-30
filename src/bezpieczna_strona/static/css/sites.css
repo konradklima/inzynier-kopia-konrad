@@ -1,4 +1,5 @@
 /* Twoje strony */
+.sites{container-type:inline-size}
 .section-title{margin:28px 0 8px;font-size:14px;font-weight:650}
 .section-title:first-child{margin-top:0}
 .site-card{display:grid;grid-template-columns:minmax(200px,1fr) minmax(200px,1fr) minmax(300px,1.1fr);align-items:center;gap:8px 28px;padding:14px 16px}
@@ -23,7 +24,8 @@ button.beat:hover i{filter:brightness(.88)}
 .pane-sec .watch label span{display:none}
 .watch-note{color:var(--muted)}
 .watch-note.bad{color:var(--red-text)}
-@media(max-width:1000px){.site-card{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:860px){.site-card{grid-template-columns:repeat(2,minmax(0,1fr))}.watch{grid-column:1/-1}}
+@container (max-width:560px){.site-card{grid-template-columns:minmax(0,1fr)}}
 
 /* Co już działa, inne firmy na stronie */
 .good-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:6px 28px}
@@ -31,8 +33,12 @@ button.beat:hover i{filter:brightness(.88)}
 .good-list svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--green)}
 .companies .map-root{width:120px;cursor:default}
 .companies .map-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
-.companies.page-map{grid-template-columns:auto clamp(24px,4vw,56px) minmax(0,1fr)}
-.page-map.companies li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 72px;gap:10px}
+.companies.page-map{grid-template-columns:auto clamp(24px,6cqi,56px) minmax(0,1fr)}
+.page-map.companies li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 72px;gap:10px;height:44px}
 .companies .badge{justify-self:end}
-.company-for{font-size:12.5px;line-height:1.3;color:var(--muted-strong)}
+.company-for{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.3;color:var(--muted-strong)}
 .map-links .code{stroke:var(--accent)}
+@container (max-width:540px){
+  .companies.page-map{grid-template-columns:minmax(0,1fr)}
+  .companies .map-root{display:none}
+}

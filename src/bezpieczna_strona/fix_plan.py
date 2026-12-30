@@ -12,7 +12,6 @@ from bezpieczna_strona.server_config import BLOCKED_RULES, server_config
 @dataclass(frozen=True, slots=True)
 class Change:
     title: str
-    who: str
     note: str
 
 
@@ -26,30 +25,30 @@ class Step:
 # When two changes are equally urgent and remove as many problems, the easier one goes first.
 CHANGES = {
     "server": Change(
-        "Dodaj wpisy w ustawieniach serwera", "Informatyk albo hosting", "Kod strony zostaje bez zmian."),
+        "Dodaj wpisy w ustawieniach serwera", "Kod strony zostaje bez zmian."),
     "dns": Change(
-        "Popraw rekordy poczty w ustawieniach domeny", "Osoba z dostępem do panelu domeny",
+        "Popraw rekordy poczty w ustawieniach domeny",
         "Dzięki nim poczta innych firm rozpozna fałszywe e-maile."),
     "files": Change(
-        "Zablokuj pliki i panele, które nie są dla wszystkich", "Informatyk albo hosting",
+        "Zablokuj pliki i panele, które nie są dla wszystkich",
         "Teraz otworzy je każdy, kto zna adres."),
     "https": Change(
-        "Włącz szyfrowane połączenie na całej stronie", "Informatyk albo hosting",
+        "Włącz szyfrowane połączenie na całej stronie",
         "Bez niego hasła i dane z formularzy widać w sieci."),
     "update": Change(
-        "Zaktualizuj program, na którym działa strona", "Informatyk albo hosting",
+        "Zaktualizuj program, na którym działa strona",
         "Błędy starych wersji są opisane w internecie."),
     "third_party": Change(
-        "Zabezpiecz dodatki z innych firm", "Osoba, która robi stronę",
+        "Zabezpiecz dodatki z innych firm",
         "Podmieniony dodatek działałby też u Twoich klientów."),
     "hide": Change(
-        "Ukryj informacje techniczne", "Programista", "Podpowiadają oszustowi, czego próbować."),
+        "Ukryj informacje techniczne", "Podpowiadają oszustowi, czego próbować."),
     "forms": Change(
-        "Zabezpiecz formularze przed obcymi stronami", "Programista", "To zmiana w kodzie strony."),
+        "Zabezpiecz formularze przed obcymi stronami", "To zmiana w kodzie strony."),
     "input": Change(
-        "Popraw miejsca, w których strona ufa wpisanym danym", "Programista", "To zmiana w kodzie strony."),
+        "Popraw miejsca, w których strona ufa wpisanym danym", "To zmiana w kodzie strony."),
     "other": Change(
-        "Popraw pozostałe ustawienia", "Informatyk", "Opis każdego problemu mówi, co zmienić."),
+        "Popraw pozostałe ustawienia", "Opis każdego problemu mówi, co zmienić."),
 }
 _ORDER = list(CHANGES)
 _CHANGE_OF_RULE = {

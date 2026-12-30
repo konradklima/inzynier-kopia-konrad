@@ -212,7 +212,7 @@ CATEGORY_TEXTS = {
     ),
     "other": (
         "Skaner wykrył nietypowy problem z konfiguracją strony.",
-        "Przekaż szczegóły techniczne osobie, która opiekuje się stroną, i sprawdźcie razem ustawienia serwera.",
+        "Znajdź to ustawienie po nazwie z zakładki „Szczegóły techniczne” i sprawdź, czy ma bezpieczną wartość.",
     ),
 }
 

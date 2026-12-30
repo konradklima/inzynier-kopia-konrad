@@ -60,20 +60,24 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0}
 h1{margin:0;font-size:14.5px;font-weight:650;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{flex:0 9999 auto;margin-left:14px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub:empty{display:none}
-.search-btn{display:flex;align-items:center;gap:8px;flex:none;width:236px;height:32px;padding:0 6px 0 10px;border:1px solid var(--line-strong);border-radius:6px;background:none;color:var(--muted);text-align:left;cursor:pointer;transition:background .12s}
-.search-btn:hover{background:var(--hover);color:var(--fg)}
-.search-btn svg{width:16px;height:16px;flex:none}
-.search-btn span{flex:1}
 .head-actions{display:flex;align-items:center;gap:8px;flex:none}
 .head-actions:empty{display:none}
 .sec-head .link-btn{font-size:13px}
 #view{flex:1;min-width:0;min-height:0;padding:20px 24px 40px;overflow:hidden auto}
 
+/* Cienki suwak, widoczny tylko w części pod kursorem. Miejsce na niego jest zarezerwowane, więc treść nie skacze.
+   Na ekranie dotykowym nie ma kursora, więc suwak zostaje widoczny. */
+#app-sidebar,#view,.pane,.menu,.scope-list,.diff-list{scrollbar-width:thin;scrollbar-color:var(--bar) transparent}
+#view,.pane{scrollbar-gutter:stable}
+@media(hover:hover){
+  :is(#app-sidebar,#view,.pane,.menu,.scope-list,.diff-list):not(:hover,:focus-visible){scrollbar-color:transparent transparent}
+}
+
 /* Treść po lewej, szczegóły po prawej. Każda część przewija się osobno. */
-#view:has(> .split){padding:0;overflow:hidden}
+#view:has(> .split){padding:0;overflow:hidden;scrollbar-gutter:auto}
 .split{display:grid;grid-template-columns:minmax(0,1fr) clamp(346px,29vw,420px);height:100%}
 .pane{min-width:0;padding:20px 24px 40px;overflow:hidden auto;overscroll-behavior:contain}
-.side-pane{padding:0 0 32px;border-left:1px solid var(--line)}
+.side-pane{padding:0 0 32px;border-left:1px solid var(--line);scrollbar-gutter:auto}
 .pane-sec{padding:16px 20px 18px}
 .pane-sec + .pane-sec,.pane-sec + div > .pane-sec{border-top:1px solid var(--line)}
 .pane-sec p{margin:0;color:var(--muted-strong)}
@@ -140,9 +144,9 @@ h1{margin:0;font-size:14.5px;font-weight:650;line-height:1.35;white-space:nowrap
   .folded .side-foot{justify-content:center;padding:9px 0}
 }
 @media(max-width:1100px){
-  #view:has(> .split){overflow:hidden auto}
+  #view:has(> .split){overflow:hidden auto;scrollbar-gutter:stable}
   .split{grid-template-columns:minmax(0,1fr);height:auto}
-  .pane{overflow:visible}
+  .pane{overflow:visible;scrollbar-gutter:auto}
   .side-pane{padding:0 4px 32px;border-left:0;border-top:1px solid var(--line)}
   .split:has(#threat-list-wrap) .side-pane{display:none}
 }
@@ -165,8 +169,6 @@ h1{margin:0;font-size:14.5px;font-weight:650;line-height:1.35;white-space:nowrap
   h1{white-space:normal}
   .crumbs:has(#back-link:not([hidden])) #site-link{display:none}
   .sub{display:none}
-  .search-btn{width:32px;padding:0;justify-content:center}
-  .search-btn :is(span,kbd){display:none}
 }
 @media(max-width:640px){
   #view,.pane{padding:16px 16px 32px}

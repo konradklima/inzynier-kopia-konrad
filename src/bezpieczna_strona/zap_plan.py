@@ -58,10 +58,10 @@ _QUERY, _FORM, _COOKIE, _HEADERS, _PATH = 1, 2, 4, 8, 16
 LIMITS = {
     ScanMode.BASELINE: ModeLimits(spider=2, ajax=5),
     ScanMode.FOCUSED: ModeLimits(
-        spider=5, ajax=8, attacks=45, per_rule=4, strength="high", inputs=_QUERY | _FORM | _COOKIE | _PATH
+        spider=5, ajax=8, attacks=60, per_rule=5, strength="high", inputs=_QUERY | _FORM | _COOKIE | _PATH
     ),
     ScanMode.FULL: ModeLimits(
-        spider=8, ajax=12, attacks=90, per_rule=6, strength="insane",
+        spider=8, ajax=12, attacks=120, per_rule=8, strength="insane",
         inputs=_QUERY | _FORM | _COOKIE | _HEADERS | _PATH,
     ),
 }
@@ -92,6 +92,18 @@ class ScanRequest:
     @property
     def attacks(self) -> bool:
         return self.mode is not ScanMode.BASELINE
+
+    @property
+    def attack_limit(self) -> int:
+        """Minutes for all the attacks together."""
+        return self.attack_minutes or self.limits.attacks
+
+    @property
+    def rule_limit(self) -> int:
+        """Minutes for one rule. A longer scan gives every rule more time, not only more rules a chance."""
+        if self.only_rules:
+            return self.attack_limit
+        return max(1, self.limits.per_rule * self.attack_limit // self.limits.attacks)
 
 
 def section_scope_regex(url: str) -> str:
@@ -191,7 +203,6 @@ def attack_rules(request: ScanRequest) -> list[str]:
 
 
 def _attack_job(request: ScanRequest) -> dict:
-    minutes = request.attack_minutes or request.limits.attacks
     rules = attack_rules(request)
     return {
         "type": "activeScan",
@@ -199,8 +210,8 @@ def _attack_job(request: ScanRequest) -> dict:
             "context": "target",
             "threadPerHost": 8,
             "handleAntiCSRFTokens": True,
-            "maxScanDurationInMins": minutes,
-            "maxRuleDurationInMins": minutes if request.only_rules else max(1, min(request.limits.per_rule, minutes // 8)),
+            "maxScanDurationInMins": request.attack_limit,
+            "maxRuleDurationInMins": request.rule_limit,
             "maxAlertsPerRule": 0,
         },
         "policyDefinition": {

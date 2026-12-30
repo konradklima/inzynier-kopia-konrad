@@ -24,7 +24,7 @@ function scanArt(url){
 }
 function liveTimeText(j){
   const {elapsed}=liveScanMetrics(j);
-  return j.expected_sec?`${elapsed}, zwykle do ${Math.max(1,Math.round(j.expected_sec/60))} min`:elapsed;
+  return j.expected_sec?`${elapsed}, ${j.total_steps===5&&!j.recheck?"najdłużej":"zwykle do"} ${fmtMinutes(Math.max(1,Math.round(j.expected_sec/60)))}`:elapsed;
 }
 function liveStepsHtml(j){
   const now=(j.step||1)-1;
@@ -47,7 +47,7 @@ function liveHtml(j){
     </div>
     <section class="sec"><div class="sec-head"><h2>Dziennik skanu</h2></div><ul class="live-log box" id="live-log" data-last="${esc(JSON.stringify(j.log||[]))}">${liveLogHtml(j)}</ul></section>`,
     `${paneSection(j.mode?modeLabel(j.mode):"Etapy",`<ol class="live-steps" id="live-steps" data-step="${j.step||1}">${liveStepsHtml(j)}</ol>`)}
-    <section class="pane-sec"><p class="pane-note">Możesz przejść do innych widoków albo zminimalizować okno. ${j.recheck?"Wynik pojawi się przy sprawdzanym problemie.":"Skan działa dalej, a po zakończeniu otworzą się wyniki."}</p></section>`);
+    <section class="pane-sec"><p class="pane-note">Możesz przejść do innych widoków albo zminimalizować okno. ${j.recheck?"Wynik pojawi się przy sprawdzanym problemie.":"Skan działa dalej, a po zakończeniu otworzą się wyniki."}</p><p class="pane-note">Komputer nie uśpi się sam do końca skanu. Nie zamykaj tylko klapy laptopa.</p></section>`);
 }
 function updateLive(j){
   if(view!=="scan")return;

@@ -59,7 +59,7 @@ def check_domain(
         raise DomainCheckFailed("To sprawdzenie działa tylko dla publicznego adresu z własną domeną.")
     lookup, download, whois = lookup or public_dns(), download or _download, whois or _whois_pl
     if lookup is None:
-        raise DomainCheckFailed("Do tego sprawdzenia potrzebna jest biblioteka dnspython.")
+        raise DomainCheckFailed("Brakuje biblioteki do pytań DNS. Połącz się z internetem i uruchom program ponownie, a zainstaluje się sama.")
     with ThreadPoolExecutor(2) as pool:
         warnings = pool.submit(_warning_list, download)
         expires = pool.submit(_expiry_date, domain, download, whois)

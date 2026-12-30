@@ -1,5 +1,5 @@
 /* Mapa podstron: działy strony, a w każdym kropka na podstronę w kolorze najpilniejszego problemu */
-const MAP_ROW=44, MAP_SECTIONS=8, MAP_DOTS=30;
+const MAP_ROW=44, MAP_SECTIONS=8, MAP_DOTS=40, DOT_STEP=20, MORE_WIDTH=34;
 function pageMapSections(){
   const open=new Map(openProblems().map(({f})=>[f.rank,f.tier]));
   const sections=new Map();
@@ -19,6 +19,16 @@ function pageMapSections(){
   const shown=[...(main?[main]:[]),...rest].slice(0,MAP_SECTIONS);
   return {shown,hidden:rest.length+(main?1:0)-shown.length};
 }
+/* Kropek jest tyle, ile mieści się w jednym wierszu, a resztę podaje liczba. Dwa wiersze kropek rozsuwałyby listę i linie obok. */
+function fitMapDots(){
+  document.querySelectorAll(".map-dots").forEach(box=>{
+    const dots=[...box.querySelectorAll(".map-dot")], total=Number(box.dataset.total), room=box.clientWidth;
+    const all=dots.length===total&&total*DOT_STEP-4<=room, fit=all?total:Math.max(1,Math.min(dots.length,Math.floor((room-MORE_WIDTH)/DOT_STEP)));
+    dots.forEach((dot,k)=>{dot.hidden=k>=fit});
+    box.querySelector("small").textContent=fit<total?`+${total-fit}`:"";
+  });
+}
+new ResizeObserver(fitMapDots).observe($("#view"));
 /* Linie od strony do każdego wiersza listy obok */
 function mapLinksHtml(tones){
   const height=tones.length*MAP_ROW, middle=height/2;
@@ -37,17 +47,17 @@ function pageMapHtml(){
       :`<span class="map-dot sev rest" style="animation-delay:${200+k*22}ms"><span class="map-tip">${esc(text)}</span></span>`;
   };
   const row=s=>`<li>
-      <span class="map-name">${s.key==="/"?"Strona główna":`<code>${esc(s.key)}</code>`}</span>
-      <span class="map-dots">${s.pages.slice(0,MAP_DOTS).map(dot).join("")}${s.pages.length>MAP_DOTS?`<small>+${s.pages.length-MAP_DOTS}</small>`:""}</span>
+      <span class="map-name" title="${esc(s.key)}">${s.key==="/"?"Strona główna":`<code>${esc(s.key)}</code>`}</span>
+      <span class="map-dots" data-total="${s.pages.length}">${s.pages.slice(0,MAP_DOTS).map(dot).join("")}<small></small></span>
       <span class="map-count">${s.problems.size?countProblems(s.problems.size):"bez problemów"}</span>
     </li>`;
-  return `<div class="page-map" onclick="onPageMapClick(event)">
+  return `<div class="map-box"><div class="page-map" onclick="onPageMapClick(event)">
       <button type="button" class="map-root ${worstTier(countTiers(everywhere.map(x=>x.f)))}" ${everywhere.length?"data-everywhere":"disabled"}>
         ${ICONS.globe}<b>Cała strona</b><span>${countPages(current.pages.list.length)}</span><span>${everywhere.length?`Wspólne: ${countProblems(everywhere.length)}`:"Bez wspólnych problemów"}</span>
       </button>
       ${mapLinksHtml(shown.map(s=>s.tier))}
       <ul>${shown.map(row).join("")}</ul>
-    </div>
+    </div></div>
     ${hidden?`<p class="map-more">i jeszcze ${hidden} ${plural(hidden,"dział","działy","działów")} z mniej pilnymi problemami albo bez nich</p>`:""}`;
 }
 function onPageMapClick(e){

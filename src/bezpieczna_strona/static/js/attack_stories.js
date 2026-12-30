@@ -1,7 +1,7 @@
 /* ---- Historie: co dokładnie się dzieje w każdym ataku ----
    Klatka: t - zdanie, l i r - lewa i prawa postać (bez podania zostaje poprzednia),
    go - co i w którą stronę leci: [strona, opis, ton, "stop" gdy nie dociera], mid - kto stoi pośrodku: [postać, co mówi, ton].
-   ask - częste pytanie: [pytanie, odpowiedź]. preview - obrazek na liście, gdy pierwsza klatka ataku myli. tech - część dla informatyka. */
+   ask - częste pytanie: [pytanie, odpowiedź]. preview - obrazek na liście, gdy pierwsza klatka ataku myli. tech - szczegóły techniczne. */
 const code=text=>`<code>${esc(text)}</code>`;
 const shopDomain=()=>{const host=simHost().replace(/^www\./,"");return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)?host:"twoj-sklep.example"};
 const evidenceOf=(f,max=120)=>(f.evidence||"").trim().slice(0,max);

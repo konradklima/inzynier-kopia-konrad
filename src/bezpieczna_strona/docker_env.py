@@ -18,8 +18,11 @@ ZAP_IMAGE = "ghcr.io/zaproxy/zaproxy:stable"
 SCANNER_IMAGE = "bezpieczna-strona-zap:latest"
 # The beta add-ons bring, among others, NoSQL injection, SSRF, CORS and CSRF rules.
 INSTALL_RULES = ("-addoninstall", "ascanrulesBeta", "-addoninstall", "pscanrulesBeta")
-_RULES_VALID_DAYS = 14
+_IMAGE_VALID_DAYS = 14
 _IMAGE_LABEL = "bezpieczna-strona=scanner"
+# Raise it when every computer has to prepare the image again, even if the one it has is fresh.
+_IMAGE_RECIPE = "2"
+_RECIPE_LABEL = "bezpieczna-strona-recipe"
 _SCANNER_DOCKERFILE = f"FROM {ZAP_IMAGE}\nRUN zap.sh -cmd -addonupdate {' '.join(INSTALL_RULES)}\n"
 
 
@@ -443,27 +446,43 @@ def scanner_image(
     on_status: Callable[[str], None] | None = None,
     cancel_event: threading.Event | None = None,
 ) -> str | None:
-    """Obraz ZAP z wgranymi aktualnymi regułami. None, gdy nie dało się go zbudować (np. brak internetu).
+    """Najnowszy ZAP z wgranymi aktualnymi regułami. None, gdy nie dało się go zbudować (np. brak internetu).
 
     Bez niego każdy skan pobierał te same reguły od nowa, co zajmowało około 20 sekund.
     """
-    created = docker.answers("image", "inspect", "-f", "{{.Created}}", SCANNER_IMAGE)
-    if created and _age_in_days(created) < _RULES_VALID_DAYS:
+    built = docker.answers(
+        "image", "inspect", "-f", f'{{{{.Created}}}} {{{{index .Config.Labels "{_RECIPE_LABEL}"}}}}', SCANNER_IMAGE
+    )
+    if built and _is_current(built):
         return SCANNER_IMAGE
     if on_status:
-        on_status("Pobieranie aktualnych reguł skanera (raz na dwa tygodnie)…")
+        on_status("Pobieranie najnowszego skanera i jego reguł (raz na dwa tygodnie)…")
+    old_zap = _image_id(docker, ZAP_IMAGE)
+    # Without the internet the pull fails and the ZAP that is already here stays in use.
+    docker.run_long("pull", ZAP_IMAGE, cancel_event=cancel_event)
     code = docker.run_long(
-        "build", "--no-cache", "--label", _IMAGE_LABEL, "-t", SCANNER_IMAGE, "-",
-        cancel_event=cancel_event, stdin_text=_SCANNER_DOCKERFILE,
+        "build", "--no-cache", "--label", _IMAGE_LABEL, "--label", f"{_RECIPE_LABEL}={_IMAGE_RECIPE}",
+        "-t", SCANNER_IMAGE, "-", cancel_event=cancel_event, stdin_text=_SCANNER_DOCKERFILE,
     )
     if code != 0:
-        return SCANNER_IMAGE if created else None
+        return SCANNER_IMAGE if built else None
     docker.run("image", "prune", "-f", "--filter", f"label={_IMAGE_LABEL}", timeout=60)
+    if old_zap and old_zap != _image_id(docker, ZAP_IMAGE):
+        docker.run("image", "rm", old_zap, timeout=60)  # over 2 GB that nothing uses any more
     return SCANNER_IMAGE
+
+
+def _image_id(docker: Docker, image: str) -> str | None:
+    return docker.answers("image", "inspect", "-f", "{{.Id}}", image)
+
+
+def _is_current(built: str) -> bool:
+    created, _, recipe = built.partition(" ")
+    return recipe == _IMAGE_RECIPE and _age_in_days(created) < _IMAGE_VALID_DAYS
 
 
 def _age_in_days(created: str) -> float:
     try:
         return (datetime.now(UTC) - datetime.fromisoformat(created)).total_seconds() / 86_400
     except ValueError:
-        return _RULES_VALID_DAYS
+        return _IMAGE_VALID_DAYS
