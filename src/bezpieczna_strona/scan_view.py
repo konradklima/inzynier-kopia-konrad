@@ -9,6 +9,7 @@ from dataclasses import asdict
 from urllib.parse import urlsplit
 
 from bezpieczna_strona import catalog, ml_service, pl_texts, report_html, report_pdf
+from bezpieczna_strona.cross_check import without_repeats
 from bezpieczna_strona.dns_names import registered_domain
 from bezpieczna_strona.domain import (
     Check,
@@ -19,6 +20,7 @@ from bezpieczna_strona.domain import (
     Severity,
     Verdict,
     location_before_attack,
+    path_and_query,
 )
 from bezpieczna_strona.fix_plan import fix_plan
 from bezpieczna_strona.problem_map import problem_map
@@ -68,7 +70,7 @@ def place_to_json(instance: Instance) -> dict:
 
 def _finding_key(finding: Finding) -> tuple[str, str, str]:
     """An attack has another address in every scan, so the page before the attack is compared."""
-    return finding.rule_id, location_before_attack(finding).uri, finding.location.param
+    return finding.rule_id, path_and_query(location_before_attack(finding).uri), finding.location.param
 
 
 _cache_lock = threading.Lock()
@@ -242,6 +244,8 @@ def scan_to_json(db: Storage, scan_id: int) -> dict | None:
         finding for finding in (_by_rank(db.load_findings(previous.id)) if previous else [])
         if not (quick and catalog.needs_attack(finding))
     ]
+    # Older scans were saved with repeats. One that is gone now does not mean that something was fixed.
+    previous_real = without_repeats(previous_real, lambda finding: True)
     known = {_finding_key(finding) for finding in previous_real}
     current = {_finding_key(finding) for finding in real}
 

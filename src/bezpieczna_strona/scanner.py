@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -67,6 +68,9 @@ _JOB_STATUS = {
     "report": "Generowanie raportu ze skanu",
 }
 _RULE_START = re.compile(r"start host \S+ \| (\w+)ScanRule ")
+# ZAP writes 11,383 and the separator depends on the language.
+_FOUND = re.compile(r"Job (spider(?:Ajax)?) found (\d[\d,.\s]*) URLs")
+_CRAWL_CUT = re.compile(r"Job spider terminated")
 _ATTACKS_END = re.compile(r"Job activeScan finished, time taken: (\d+):(\d+):")
 _RULE_STATUS = (
     (r"Sql|MongoDb", "Testowanie ochrony bazy danych"),
@@ -83,10 +87,14 @@ _OPENAPI_PATHS = (
 
 @dataclass(frozen=True, slots=True)
 class ScanRun:
-    """How the scan went. `outages`: how many times the site stopped answering."""
+    """How the scan went. `outages`: how many times the site stopped answering, `refused_pct`: see SiteGuard,
+    `addresses`: how many links the spider found, `crawl_cut`: the spider had no time to open them all."""
 
     outages: int = 0
     out_of_time: bool = False
+    refused_pct: int = 0
+    addresses: int = 0
+    crawl_cut: bool = False
 
 
 def run_zap_scan(
@@ -147,7 +155,7 @@ def run_zap_scan(
             )
         Path(report_path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(produced, report_path)
-    return ScanRun(guard.outages, progress.out_of_time)
+    return ScanRun(guard.outages, progress.out_of_time, guard.refused_pct, progress.addresses, progress.crawl_cut)
 
 
 def build_docker_command(workdir: str | Path, container: str, image: str | None, inputs: int = 0) -> list[str]:
@@ -175,13 +183,24 @@ class _Progress:
 
     def __init__(self, report: Status, rule_count: int, attack_limit: int) -> None:
         self.out_of_time = False
+        self.crawl_cut = False
+        self._found = Counter()
         self._report = report
         self._rule_count = rule_count
         self._attack_limit = attack_limit
         self._rules_done = -1
         self._last = ""
 
+    @property
+    def addresses(self) -> int:
+        """The browser finds many of the same addresses as the plain spider, so the two are not added together."""
+        return max(self._found.values(), default=0)
+
     def on_line(self, line: str) -> None:
+        if found := _FOUND.match(line):
+            self._found[found[1]] += _number(found[2])
+        if _CRAWL_CUT.match(line):
+            self.crawl_cut = True
         if ended := _ATTACKS_END.match(line):
             # ZAP stops at the limit without a word, and the attacks it had no time for look like passed ones.
             self.out_of_time = int(ended[1]) * 60 + int(ended[2]) >= self._attack_limit
@@ -274,10 +293,14 @@ def _find_graphql(target: str) -> str | None:
     return None
 
 
+def _number(text: str) -> int:
+    return int(re.sub(r"\D", "", text))
+
+
 def parse_zap_progress(line: str) -> str | None:
     """What ZAP is doing now, in words for the user. None when the line says nothing new."""
-    if found := re.match(r"Job spider(?:Ajax)? found (\d+) URLs", line):
-        return f"Szukanie podstron, znaleziono {found[1]}"
+    if found := _FOUND.match(line):
+        return f"Szukanie podstron, znalezione linki: {_number(found[2])}"
     if started := re.match(r"Job (\S+) started", line):
         return _JOB_STATUS.get(started[1])
     if rule := _RULE_START.search(line):

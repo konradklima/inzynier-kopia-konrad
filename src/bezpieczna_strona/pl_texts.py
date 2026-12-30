@@ -22,6 +22,7 @@ OWASP_PL = {
 ALERT_NAMES = {
     "0": "Listowanie katalogów",
     "33": "Listowanie katalogów",
+    "10003": "Stara biblioteka JavaScript ze znanymi lukami",
     "10033": "Listowanie katalogów",
     "2": "Ujawnienie prywatnego adresu IP",
     "3": "Identyfikator sesji w adresie URL",
@@ -53,6 +54,7 @@ ALERT_NAMES = {
     "10098": "Błędna konfiguracja współdzielenia między domenami (CORS)",
     "10099": "Ujawniony kod źródłowy PHP",
     "10104": "Test różnych przeglądarek (User Agent)",
+    "10106": "Strona działa bez szyfrowania (HTTP)",
     "10109": "Nowoczesna aplikacja internetowa",
     "10110": "Niebezpieczne funkcje JavaScript",
     "10111": "Wykryto żądanie logowania",

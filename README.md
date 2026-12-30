@@ -61,7 +61,7 @@ Adres można wpisać w dowolnej postaci: `mojafirma.pl`, `https://sklep.pl`, `lo
 
 **Automatyczny skan.** Dla każdej skanowanej strony można włączyć szybki przegląd codziennie, co tydzień albo co miesiąc. Działa, gdy panel jest uruchomiony, a zaległy skan zaczyna się po włączeniu panelu. Powiadomienie pojawia się tylko wtedy, gdy przybył pilny albo ważny problem, a przy sprawdzonej domenie także wtedy, gdy ktoś zarejestrował podobny adres, domena trafiła na listę ostrzeżeń albo niedługo wygasa. Szybki przegląd nie wysyła ataków, więc problemy znalezione wcześniej atakami nadal obniżają poziom ochrony, dopóki nie sprawdzi ich dokładniejszy skan albo ponowne sprawdzenie.
 
-**Inne firmy na stronie.** Program czyta stronę główną i do ośmiu podstron z menu i wypisuje firmy, których skrypty, czcionki, mapy albo filmy są na nich wczytywane. Nie uruchamia skryptów, więc nie zobaczy firm, które dopiero te skrypty dołączają.
+**Inne firmy na stronie.** Program czyta stronę główną i do ośmiu podstron z menu i wypisuje firmy, których skrypty, czcionki, mapy albo filmy są na nich wczytywane. Rozpoznaje też popularne statystyki, reklamy i czaty, które doładowuje krótki skrypt wpisany w stronę, na przykład Facebook Pixel. Nie uruchamia skryptów, więc nie zobaczy firm, które dopiero te skrypty dołączają.
 
 **Gotowe wpisy.** Dla nagłówków, ciasteczek, wersji w nagłówkach, listowania katalogów i plików, które nie powinny być publiczne, panel podaje gotowe wpisy dla nginx i Apache, a dla poczty rekordy DNS. Wpisy dla wszystkich problemów naraz są w zakładce „Do naprawy”.
 
@@ -91,7 +91,15 @@ Skaner zgłasza atak, gdy odpowiedź strony wygląda podejrzanie, i często się
 
 Jeśli ślad ataku pojawia się tylko po ataku, problem jest potwierdzony. Jeśli strona odpowiada tak samo na nieszkodliwy tekst, to fałszywy alarm. Gdy próby nie dają odpowiedzi, ostrzeżenie trafia do modelu. Wszystkie próby widać przy problemie i na liście odrzuconych ostrzeżeń.
 
+Zapora strony potrafi po kilku atakach zablokować skaner i na każdy adres odpowiadać odmową, a ZAP bierze taką odpowiedź za znaleziony plik. Dlatego agent pyta najpierw o stronę główną i czeka (do 11 minut), aż znów się otworzy. Plik, do którego serwer nie wpuszcza nikogo, nie trafia na listę problemów. Jeśli zapora blokowała skaner przez co najmniej 5% czasu, panel mówi, że wynik może być niepełny.
+
 Agent nie używa modelu językowego. Wysyła tylko żądania GET do adresów, które skaner już zaatakował, więc nie sprawdza formularzy POST ani skryptów zapisanych na stronie. W szybkim przeglądzie nie ma czego powtarzać, bo ten tryb nie wysyła ataków.
+
+## Adres strony i liczba podstron
+
+Adres `firma.pl` zwykle przenosi na `https://www.firma.pl`, a dla ZAP-a to już inna strona. Dlatego program najpierw otwiera wpisany adres i skanuje ten, na którym strona naprawdę działa. Historia zostaje pod adresem wpisanym. Gdy adres przenosi do innej domeny, np. `firma.com`, skan się nie zaczyna i panel podaje właściwy adres.
+
+Pulpit pokazuje, ile linków znalazł skaner, razem z plikami i adresami innych stron. Przy dużej stronie szukanie kończy się na limicie czasu i panel to mówi, a limit zmienia się w Ustawieniach. Podstron na mapie jest mniej, bo są tam tylko te z ostrzeżeniami, a dla problemu całej strony ZAP podaje najwyżej 5 przykładów.
 
 ## Model ML
 
@@ -166,6 +174,7 @@ Wszystko jest w `src/bezpieczna_strona/`:
 | `catalog.py`, `pl_texts.py`, `server_config.py` | kategorie problemów, polskie opisy, wpisy dla serwerów i DNS |
 | `fix_plan.py` | problemy pogrupowane według zmiany, która je usuwa |
 | `verifying_agent.py` | powtarza ataki skanera i odrzuca fałszywe alarmy |
+| `cross_check.py` | porównuje ostrzeżenia ZAP-a z audytem: usuwa powtórzenia i to, co audyt już wyjaśnił |
 | `risk_rules.py`, `ml_service.py`, `ml/` | ocena ostrzeżeń: reguły i model |
 | `known_vulnerabilities.py` | porównanie wyniku ze znanymi podatnościami Juice Shop |
 | **Panel i raporty** | |

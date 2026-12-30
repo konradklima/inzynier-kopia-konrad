@@ -11,10 +11,10 @@ import re
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field, replace
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from bezpieczna_strona import audit_rules as rules
-from bezpieczna_strona.addresses import split_url
+from bezpieczna_strona.addresses import same_site, split_url
 from bezpieczna_strona.audit_rules import HIGH, LOW, MEDIUM, Rule
 from bezpieczna_strona.domain import Finding, Instance, Location, Severity
 from bezpieczna_strona.http_client import Certificate, HttpResponse, from_this_computer, is_local
@@ -81,6 +81,7 @@ def download_site(target: str, fetch: Fetch, certificate: Certificate | None = N
     site.download(["/"])
     if site.home is None:
         return site
+    site.url = _after_redirect(site.url, site.home.final_url)
     home = from_this_computer(site.url) + "/"
     query = json.dumps({"query": "{__schema{types{name}}}"}).encode()
     extra = _in_parallel({
@@ -94,6 +95,15 @@ def download_site(target: str, fetch: Fetch, certificate: Certificate | None = N
     site.download([_MISSING_PATH, *_PATHS])
     site.download([*_robots_paths(site), *_source_map_paths(site)])
     return site
+
+
+def _after_redirect(typed: str, opened: str) -> str:
+    """firma.pl usually moves everybody to https://www.firma.pl. For the scanner that is another site, so it would
+    stay at the redirects and never open a single page."""
+    if is_local(typed) or not same_site(typed, opened):
+        return typed
+    final = urlsplit(opened)
+    return urlunsplit(urlsplit(typed)._replace(scheme=final.scheme, netloc=final.netloc))
 
 
 def _in_parallel(jobs: dict[str, Callable[[], HttpResponse | None]]) -> dict[str, HttpResponse | None]:
@@ -139,6 +149,14 @@ _DIRECTORY_INDEX = re.compile(
 )
 _SESSION_COOKIE = re.compile(
     r"(?:phpsessid|jsessionid|connect\.sid|session|sessid|wordpress_logged_in|auth|token|sid)",
+    re.IGNORECASE,
+)
+
+# Left by a firewall or a load balancer in front of the site, for example FortiWeb, Cloudflare, Imperva, F5, Akamai
+# and AWS. They recognise a browser. Stealing one does not log anybody in, and the site cannot change its flags.
+INFRASTRUCTURE_COOKIE = re.compile(
+    r"cookiesession1|__cf_bm|cf_clearance|__cflb|visid_incap_\d+|incap_ses_[\d_]+|nlbi_[\d_]+|ak_bmsc|bm_s[vz]"
+    r"|AWSALB\w*|TS[0-9a-f]{8,}",
     re.IGNORECASE,
 )
 
@@ -421,6 +439,8 @@ def _session_cookies(site: Site) -> Iterator[Finding]:
     weak: dict[str, Instance] = {}
     for cookie in site.home.set_cookies if site.home else ():
         name = cookie.split("=", 1)[0].strip()
+        if INFRASTRUCTURE_COOKIE.fullmatch(name):
+            continue
         flags = cookie.lower()
         required = ["HttpOnly", "SameSite", *(["Secure"] if site.uses_https else [])]
         missing = [flag for flag in required if flag.lower() not in flags]

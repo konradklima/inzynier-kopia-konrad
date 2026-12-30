@@ -11,7 +11,7 @@ function showFix(){
 }
 
 /* Odrzucone ostrzeżenia razem z powodem */
-const REJECTED_BY=[["agent","Odrzucił agent: atak nie działa"],["ml","Odrzucił model ML"],["rules","Odrzuciły reguły"]];
+const REJECTED_BY=[["agent","Odrzucił agent"],["ml","Odrzucił model ML"],["rules","Odrzuciły reguły"]];
 function rejectedBy(f){
   if(f.check&&f.check.result==="refuted")return "agent";
   return current.options&&current.options.classifier==="ml"&&f.ml_explanation&&f.ml_explanation.used_model?"ml":"rules";
@@ -73,7 +73,18 @@ function outOfTimeBanner(){
   return `<div class="older-scan">${ICONS.clock}<span>Skan doszedł do limitu (${fmtMinutes(limit)}), więc nie zdążył zrobić wszystkich prób ataków. Na stronie mogą być jeszcze inne problemy.</span>${longer?`<button type="button" class="btn ghost sm" onclick="scanLonger(${longer})">Skanuj z limitem ${fmtMinutes(longer)}</button>`:""}</div>`;
 }
 const scanLonger=minutes=>openNewScan(current.target,{...current,options:{...current.options,max_scan_minutes:minutes}});
-const scanBanners=()=>olderScanBanner()+untestedBanner()+outagesBanner()+outOfTimeBanner();
+/* Zapora odpowiada wtedy odmową na wszystko, więc brak problemów nie znaczy, że strona jest bezpieczna. */
+function refusedBanner(){
+  const pct=Number(current&&current.options&&current.options.refused_pct);
+  if(!pct)return "";
+  return `<div class="older-scan">${ICONS.shield}<span>Zapora strony blokowała skaner przez około ${pct}% czasu. Dobrze, że działa, ale skan mógł przez to nie zauważyć części problemów. Administrator strony może na czas skanu dodać Twój adres IP do wyjątków.</span></div>`;
+}
+/* Bez podstron wynik wygląda dobrze tylko dlatego, że skaner prawie niczego nie obejrzał. */
+function noPagesBanner(){
+  if(!current||!current.options||current.options.addresses!==0)return "";
+  return `<div class="older-scan">${ICONS.alert}<span>Skaner nie znalazł podstron. Sprawdził tylko stronę główną i kilka typowych adresów, więc na reszcie strony mogą być inne problemy.</span></div>`;
+}
+const scanBanners=()=>olderScanBanner()+noPagesBanner()+untestedBanner()+outagesBanner()+refusedBanner()+outOfTimeBanner();
 
 let onModalClosed=null;
 /* `onClick` dostaje kliknięcia w oknie. Zamykanie (tło, Esc, [data-close]) jest wspólne dla wszystkich okien. */

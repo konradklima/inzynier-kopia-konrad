@@ -30,7 +30,8 @@ function plural(n,one,few,many){
   return m10>=2&&m10<=4&&(m100<12||m100>14)?few:many;
 }
 const countProblems=n=>`${n} ${plural(n,"problem","problemy","problemów")}`;
-const countPages=n=>`${n} ${plural(n,"podstrona","podstrony","podstron")}`;
+const fmtNumber=n=>Number(n).toLocaleString("pl-PL");
+const countPages=n=>`${fmtNumber(n)} ${plural(n,"podstrona","podstrony","podstron")}`;
 const stripParam=path=>(path||"/").replace(/\s*\[.*\]$/,"");
 const isHome=path=>stripParam(path)==="/";
 const formatPlace=path=>isHome(path)?"Strona główna":stripParam(path);

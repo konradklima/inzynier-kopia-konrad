@@ -90,6 +90,7 @@
   border-radius:6px;background:var(--orange-bg);border:1px solid var(--orange-line);color:var(--orange-text);font-size:13px;
 }
 .older-scan svg{width:17px;height:17px;flex:none}
+.older-scan span{flex:1 1 260px}
 .older-scan .btn{margin-left:auto}
 .lead{margin:0 0 14px;max-width:720px;color:var(--muted-strong)}
 .empty{padding:36px 24px;text-align:center;color:var(--muted-strong)}

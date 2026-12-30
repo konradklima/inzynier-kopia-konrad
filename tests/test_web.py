@@ -235,7 +235,7 @@ _RULE_LOG = "2026-12-28 18:22:01,204 [ZAP-Scanner-0] INFO  HostProcess - start h
 
 @pytest.mark.parametrize("line, expected", [
     ("Job spider started", "Szukanie podstron i linków"),
-    ("Job spider found 18 URLs", "Szukanie podstron, znaleziono 18"),
+    ("Job spider found 18 URLs", "Szukanie podstron, znalezione linki: 18"),
     ("Job spiderAjax started", "Sprawdzanie dynamicznych zakładek"),
     ("Job passiveScan-wait started", "Analiza nagłówków, ciasteczek i konfiguracji"),
     ("Job activeScan started", "Testowanie formularzy i podatności"),

@@ -40,20 +40,28 @@ _WORKERS = 6
 _TIME_LIMIT = 120.0
 _MAX_PLACES = 250
 _MAX_DELAY = 20
+# Firewalls often lock a visitor out for ten minutes.
+_MAX_WAIT, _ASK_EVERY = 660.0, 15.0
 # Letters that no real page contains, so an echo of them is easy to find.
 _WORD, _NUMBER = "zqxkv", "7391"
-_BLOCKED = (401, 403, 429, 502, 503, 504)
+_REFUSED = (401, 403)
+_BLOCKED = (*_REFUSED, 429, 502, 503, 504)
+_MISSING = (404, 410)
 
 _SQL = {"40018", "40019", "40020", "40021", "40022", "40024", "40027"}
 _NOSQL, _TRAVERSAL, _REDIRECT, _XSS, _BACKUP = "40033", "6", "20019", "40012", "10095"
-_FILES = {_BACKUP, "40028", "40029", "40032", "40034", "40035"}
+# ZAP guesses names of files here and takes every answer other than "not found" for a file that exists.
+FILE_RULES = frozenset({_BACKUP, "40028", "40029", "40032", "40034", "40035"})
 # Rules where an ordinary word in place of the attack is a fair comparison. DOM and stored XSS are not
 # here, because the answer to a single request does not show them.
 _INJECTIONS = _SQL | {
     _NOSQL, _TRAVERSAL, _REDIRECT, _XSS, "7", "40003", "40009", "40038", "90019", "90020", "90021", "90025", "90035",
     "90036", "90037",
 }
+CHECKED_RULES = FILE_RULES | _INJECTIONS
 
+# The spider asks for these in every folder, although nothing links to them.
+_GUESSED_BY_SPIDER = re.compile(r"/(?:robots\.txt|sitemap\.xml|\.DS_Store|\.git/index|\.svn/(?:entries|wc\.db))$")
 _STATUS_LINE = re.compile(r"HTTP/\S+ (\d{3})")
 _DELAY = re.compile(r"sleep\s*\(?\s*(\d+)|DELAY\s+'0:0:(\d+)|timeout\s+/T\s+(\d+)", re.IGNORECASE)
 _TRUE_CONDITION = re.compile(r"""(\d+)(=)\1(?!\d)|(['"])(\w+)\3(=)\3\4""")
@@ -70,38 +78,87 @@ class _Request:
     headers: dict[str, str] = field(default_factory=dict)
 
 
+def is_guessed_by_spider(path: str) -> bool:
+    return bool(_GUESSED_BY_SPIDER.search(path))
+
+
 def verify(
     findings: list[Finding],
     fetch: Fetch,
     on_status: Callable[[str], None] = lambda text: None,
     stop_if_cancelled: Callable[[], None] = lambda: None,
+    home: str = "",
 ) -> list[Finding]:
-    """The same findings, with `check` filled in and without the places where the attack does nothing."""
+    """The same findings, with `check` filled in and without the places where the attack does nothing.
+
+    `home` is a page that everyone could open before the scan. The agent waits until it opens again.
+    """
     waiting = sorted((finding for finding in findings if _can_check(finding)), key=lambda finding: -finding.severity)
+    door = _Door(home, fetch)
     deadline = time.monotonic() + _TIME_LIMIT
     checked: dict[int, Finding] = {}
     for number, finding in enumerate(waiting, start=1):
+        deadline += door.wait(on_status, stop_if_cancelled)
         on_status(f"Agent sprawdza ostrzeżenia ({number} z {len(waiting)})")
-        checked[id(finding)] = _check_finding(finding, fetch, deadline, stop_if_cancelled)
+        checked[id(finding)] = _check_finding(finding, fetch, deadline, stop_if_cancelled, door)
     return [checked.get(id(finding), finding) for finding in findings]
 
 
+class _Door:
+    """Attacks can make a firewall lock the scanner out. Then every answer is the same refusal and proves nothing."""
+
+    def __init__(self, home: str = "", fetch: Fetch | None = None) -> None:
+        self.closed = False
+        self._home = home
+        self._fetch = fetch
+        self._patience = _MAX_WAIT
+
+    def is_closed(self) -> bool:
+        if self._home and self._fetch and not self.closed:
+            page = self._fetch(from_this_computer(self._home))
+            self.closed = page is None or page.status in _BLOCKED
+        return self.closed
+
+    def wait(self, on_status: Callable[[str], None], stop_if_cancelled: Callable[[], None]) -> float:
+        """Waits until the site lets the scanner in, at most `_MAX_WAIT` for the whole scan. Returns the time it took."""
+        started = time.monotonic()
+        self.closed = False
+        while self.is_closed() and (waited := time.monotonic() - started) < self._patience:
+            on_status("Agent sprawdza ostrzeżenia. Strona na razie nie wpuszcza skanera, więc czeka…")
+            next_try = started + waited + _ASK_EVERY
+            while time.monotonic() < next_try:
+                stop_if_cancelled()
+                time.sleep(min(0.5, _ASK_EVERY))
+            self.closed = False
+        spent = time.monotonic() - started
+        self._patience = max(0.0, self._patience - spent)
+        return spent
+
+
 def _can_check(finding: Finding) -> bool:
-    return finding.rule_id in _INJECTIONS | _FILES and any(place.attack for place in finding.instances)
+    return finding.rule_id in CHECKED_RULES and any(place.attack for place in finding.instances)
 
 
-def _check_finding(finding: Finding, fetch: Fetch, deadline: float, stop_if_cancelled: Callable[[], None]) -> Finding:
-    def check(place: Instance) -> Check | None:
+def _check_finding(
+    finding: Finding, fetch: Fetch, deadline: float, stop_if_cancelled: Callable[[], None], door: _Door
+) -> Finding:
+    def check(place: Instance, door: _Door = door) -> Check | None:
         stop_if_cancelled()
-        return check_place(finding.rule_id, place, fetch) if time.monotonic() < deadline else None
+        return check_place(finding.rule_id, place, fetch, door) if time.monotonic() < deadline else None
 
     places = finding.instances
+    # The first file goes alone. The site was open a moment ago, so a refusal is an answer to this very file.
+    alone = [check(places[0], door if door.closed else _Door())] if finding.rule_id in FILE_RULES else []
     with ThreadPoolExecutor(max_workers=_WORKERS) as pool:
-        checks = [*pool.map(check, places[:_MAX_PLACES]), *[None] * len(places[_MAX_PLACES:])]
+        checks = [*alone, *pool.map(check, places[len(alone):_MAX_PLACES]), *[None] * len(places[_MAX_PLACES:])]
     refuted = [check for check in checks if check and check.result is CheckResult.REFUTED]
+    if refuted and finding.rule_id in FILE_RULES:
+        # There may be thousands of guessed names. The site has shown how it answers them, so the rest is no proof.
+        places, checks = zip(*[(place, check) for place, check in zip(places, checks, strict=True) if check], strict=True)
     if len(refuted) == len(places):
         # Usually every place has the same story, so the most common one speaks for all of them.
-        reason = Counter(check.reason for check in refuted).most_common(1)[0][0]
+        reasons = Counter(check.reason for check in refuted if check.reason != "locked_out")
+        reason = reasons.most_common(1)[0][0] if reasons else "locked_out"
         example = next(check for check in refuted if check.reason == reason)
         return replace(finding, check=replace(example, places=len(places), refuted_places=len(places)))
 
@@ -117,31 +174,32 @@ def _check_finding(finding: Finding, fetch: Fetch, deadline: float, stop_if_canc
         attack=first.attack,
         evidence=first.evidence,
         instances=tuple(place for place, _ in left),
-        occurrences=max(len(left), finding.occurrences - len(refuted)),
+        occurrences=max(len(left), finding.occurrences - len(finding.instances) + len(left)),
         check=replace(best, places=len(places), refuted_places=len(refuted))
         if best else Check(CheckResult.UNCERTAIN, "unclear", (), len(places), len(refuted)),
     )
 
 
-def check_place(rule_id: str, place: Instance, fetch: Fetch) -> Check | None:
+def check_place(rule_id: str, place: Instance, fetch: Fetch, door: _Door | None = None) -> Check | None:
     """None when the attack cannot be repeated with a single GET request."""
     if place.location.method != "GET" or not place.attack:
         return None
-    return _Experiment(rule_id, place, fetch).run()
+    return _Experiment(rule_id, place, fetch, door or _Door()).run()
 
 
 class _Experiment:
     """Everything the agent does in one place."""
 
-    def __init__(self, rule_id: str, place: Instance, fetch: Fetch) -> None:
+    def __init__(self, rule_id: str, place: Instance, fetch: Fetch, door: _Door) -> None:
         self.rule_id = rule_id
         self.place = place
         self.steps: list[CheckStep] = []
         self._fetch = fetch
+        self._door = door
         self._error = _STATUS_LINE.match(place.evidence)
 
     def run(self) -> Check | None:
-        if self.rule_id in _FILES:
+        if self.rule_id in FILE_RULES:
             return self._compare_files()
         if self.rule_id not in _INJECTIONS:
             return None
@@ -219,6 +277,8 @@ class _Experiment:
             return self._end(CheckResult.UNCERTAIN, "no_answer")
         if waited == [True, False, True]:
             return self._end(CheckResult.CONFIRMED, "delay")
+        if self._last.status in _BLOCKED:
+            return self._end(CheckResult.UNCERTAIN, "blocked")
         if not waited[0] and not waited[2]:
             return self._end(CheckResult.REFUTED, "no_delay")
         return self._end(CheckResult.UNCERTAIN, "slow_site")
@@ -237,12 +297,21 @@ class _Experiment:
         folder, _, name = parts.path.rpartition("/")
         if not name:
             return None
-        invented = f"{_WORD}{name}"
+        if self._door.closed:
+            return self._end(CheckResult.REFUTED, "locked_out")
         attacked = self._send("file", _Request(name, self.place.location.uri))
+        if attacked and attacked[1].status in _MISSING:
+            return self._end(CheckResult.REFUTED, "missing")
+        if (attacked is None or attacked[1].status in _BLOCKED) and self._door.is_closed():
+            return self._end(CheckResult.REFUTED, "locked_out")
+        invented = f"{_WORD}{name}"
         path = f"{folder}/{quote(invented)}"
         other = self._send("invented", _Request(invented, urlunsplit(parts._replace(path=path))), compared_with=attacked)
         if attacked is None or other is None:
             return self._end(CheckResult.UNCERTAIN, "no_answer")
+        if attacked[1].status in _REFUSED:
+            # Nobody can read a refused file. The same refusal for an invented name shows that it is not even there.
+            return self._end(CheckResult.REFUTED, "refused_any" if other[1].status in _REFUSED else "refused")
         if attacked[1].status in _BLOCKED:
             return self._end(CheckResult.UNCERTAIN, "blocked")
         if self._same(attacked, other):
@@ -388,6 +457,21 @@ _REASONS = {
     "public_page": "Atak pokazał tę samą stronę, którą może otworzyć każdy odwiedzający.",
     "no_delay": "Polecenie „poczekaj” dwa razy nie zadziałało, więc strona go nie wykonuje.",
     "any_file": "Strona odpowiada tak samo na zmyśloną nazwę pliku, więc tego pliku tam nie ma.",
+    "missing": "Strona odpowiada, że takiego pliku nie ma.",
+    "refused": "Strona odmawia dostępu do tego pliku, więc nikt z zewnątrz go nie odczyta.",
+    "refused_any": "Strona tak samo odmawia dostępu do tego pliku i do zmyślonej nazwy, więc nic nie wskazuje, że ten "
+    "plik istnieje.",
+    # The scanner takes any refusal for a file, so without a check its word is not enough.
+    "locked_out": "Strona przestała wpuszczać skaner, zanim agent to sprawdził. Nie wiadomo, czy ten plik istnieje, "
+    "więc nie pokazujemy go jako problemu.",
+    "has_https": "Strona działa przez szyfrowane połączenie. Sprawdził to nasz audyt.",
+    "firewall_cookie": "To ciasteczko zostawia zapora albo serwer pośredni, a nie strona. Nie loguje na niczyje konto.",
+    "timestamp": "To zwykła data zapisana jako liczba, na przykład dzień publikacji. Nie pomaga w ataku.",
+    "header_set": "Strony, które otwiera odwiedzający, mają ten nagłówek. Brakuje go tylko pod adresami, których skaner "
+    "szukał na próbę.",
+    "patched_library": "Twórcy Joomli sami dodali poprawki do tej wersji biblioteki i dopisali do numeru „-joomla”. "
+    "Skaner patrzy tylko na numer.",
+    "search_form": "To wyszukiwarka. Niczego nie zmienia na stronie, więc nie potrzebuje tej ochrony.",
     "no_answer": "Strona nie odpowiedziała na jedną z prób.",
     "blocked": "Strona blokuje kolejne próby, więc nie da się ich porównać.",
     "not_repeated": "Tym razem atak nie zostawił śladu, który widział skaner.",

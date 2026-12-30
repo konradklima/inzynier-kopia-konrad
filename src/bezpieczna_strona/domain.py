@@ -164,6 +164,12 @@ def attacked_segment(segments: list[str], attack: str) -> int | None:
     return found[0] if is_file_name else found[-1]
 
 
+def path_and_query(uri: str) -> str:
+    """The address without the protocol and the host. One site may be saved as http://firma.pl and https://www.firma.pl."""
+    parts = urlsplit(uri)
+    return (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+
+
 def location_before_attack(place: Instance | Finding) -> Location:
     """ZAP reports the address it attacked, like /rest'/admin or /search?q='. This is the page it started from."""
     location, attack = place.location, place.attack

@@ -276,3 +276,6 @@ def test_files_guessed_by_the_scanner_are_not_pages_of_the_site():
     places = [_place(f"http://example.test{path}", "", "") for path in ("/kontakt", "/.git/index", "/robots.txt")]
     result = problem_map([replace(_finding(*places), verdict=Verdict.REAL, rank=1)])
     assert result["list"] == [{"path": "/kontakt", "ranks": [1]}]
+    only_guessed = _finding(*places[1:])
+    assert problem_map([replace(only_guessed, verdict=Verdict.FALSE_POSITIVE)])["list"] == []
+    assert len(problem_map([replace(only_guessed, verdict=Verdict.REAL, rank=1)])["list"]) == 2

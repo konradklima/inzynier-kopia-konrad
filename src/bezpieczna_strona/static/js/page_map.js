@@ -53,7 +53,7 @@ function pageMapHtml(){
     </li>`;
   return `<div class="map-box"><div class="page-map" onclick="onPageMapClick(event)">
       <button type="button" class="map-root ${worstTier(countTiers(everywhere.map(x=>x.f)))}" ${everywhere.length?"data-everywhere":"disabled"}>
-        ${ICONS.globe}<b>Cała strona</b><span>${countPages(current.pages.list.length)}</span><span>${everywhere.length?`Wspólne: ${countProblems(everywhere.length)}`:"Bez wspólnych problemów"}</span>
+        ${ICONS.globe}<b>Cała strona</b><span>${countPages(current.pages.list.length)} z ostrzeżeniami</span><span>${everywhere.length?`Wspólne: ${countProblems(everywhere.length)}`:"Bez wspólnych problemów"}</span>
       </button>
       ${mapLinksHtml(shown.map(s=>s.tier))}
       <ul>${shown.map(row).join("")}</ul>

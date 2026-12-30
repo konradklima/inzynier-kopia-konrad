@@ -16,13 +16,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from bezpieczna_strona import catalog
+from bezpieczna_strona.addresses import same_site
 from bezpieczna_strona.audit_checks import Site
-from bezpieczna_strona.domain import CheckResult, Finding, location_before_attack
+from bezpieczna_strona.cross_check import ISOLATION_HEADERS, refute_known, without_repeats
+from bezpieczna_strona.domain import CheckResult, Finding, Verdict, location_before_attack, path_and_query
 from bezpieczna_strona.http_client import is_local
 from bezpieczna_strona.mail_checks import DNS_URI
 from bezpieczna_strona.ml_service import get_classifier
 from bezpieczna_strona.passive_audit import audit_site, fetch_for, merge_findings, visit
-from bezpieczna_strona.risk_rules import assess
+from bezpieczna_strona.risk_rules import assess, judge
 from bezpieczna_strona.scanner import ScanCancelled, ScanError, ScanRun, prepare_target, run_zap_scan
 from bezpieczna_strona.site_profile import add_linked_pages, site_profile
 from bezpieczna_strona.stay_awake import stay_awake
@@ -34,6 +36,7 @@ from bezpieczna_strona.zap_plan import ScanMode, ScanRequest
 _LOG_LENGTH = 40
 _RECHECK_MINUTES = 4
 _MAX_REPEATED = 20
+_WORTH_SAYING_PCT = 5
 _AUDIT_RULE_PREFIX = "INZ-"
 # How much of the bar each stage takes: connecting, crawling, reading headers, (attacks), report.
 _QUICK_STAGES = ((4, 38), (38, 85), (85, 90), (90, 99))
@@ -46,6 +49,11 @@ class Recheck:
 
     scan_id: int
     finding: Finding
+
+
+def _is_open(site: Site) -> bool:
+    """Did everyone see the main page before the scan?"""
+    return site.home is not None and site.home.status < 400
 
 
 def _stage(status: str, mode: ScanMode) -> tuple[int, tuple[int, int]]:
@@ -173,6 +181,7 @@ class ScanJob:
         site, findings, run = self._find_problems(request)
         self._set_status("Klasyfikacja zagrożeń i odfiltrowywanie szumu…")
         classifier = get_classifier()
+        findings = without_repeats(findings, lambda finding: judge(finding, classifier)[0] is Verdict.REAL)
         assessment = assess(findings, classifier=classifier)
         self._stop_if_cancelled()
         self._set_status("Zapisywanie wyników skanu…")
@@ -181,14 +190,19 @@ class ScanJob:
             "spider_minutes": request.spider_minutes,
             "max_scan_minutes": request.attack_minutes,
             "classifier": "ml" if classifier else "rules",
+            "addresses": run.addresses,
         }
         if request.sections:
             options["sections"] = [urlsplit(section).path or "/" for section in request.sections]
             options["depth"] = request.depth
         if run.outages:
             options["outages"] = run.outages
+        if run.crawl_cut:
+            options["crawl_cut"] = request.crawl_limit
         if run.out_of_time:
             options["out_of_time"] = request.attack_limit
+        if run.refused_pct >= _WORTH_SAYING_PCT and _is_open(site):
+            options["refused_pct"] = run.refused_pct
         with Storage(self.db_path) as db:
             scan_id = db.save_scan(
                 request.target,
@@ -214,6 +228,8 @@ class ScanJob:
             left = still_present(recheck.finding, findings)
             if run.outages and not left:
                 raise ScanError("Strona przestała na chwilę odpowiadać, więc wynik byłby niepewny. Spróbuj jeszcze raz.")
+            if run.refused_pct >= _WORTH_SAYING_PCT and not left:
+                raise ScanError("Zapora strony zablokowała skaner, więc wynik byłby niepewny. Spróbuj później.")
         with Storage(self.db_path) as db:
             db.save_recheck(recheck.scan_id, recheck.finding.rank, places_left=left)
         self._on_saved()
@@ -228,6 +244,9 @@ class ScanJob:
         self._stop_if_cancelled()
         if site.home is None:
             raise ScanError(_no_answer(request.target))
+        if not is_local(site.url) and not same_site(site.url, site.home.final_url):
+            raise ScanError(_moved(site))
+        request = replace(request, target=site.url)
         audit_findings = audit_site(site)
         if only and only.location.uri.startswith(DNS_URI) and site.mail is None:
             raise ScanError("Serwer DNS nie odpowiedział, więc nie wiadomo, czy wpis się zmienił. Spróbuj jeszcze raz.")
@@ -247,8 +266,9 @@ class ScanJob:
         finally:
             with contextlib.suppress(OSError):
                 report_path.unlink(missing_ok=True)
-        zap_findings = verify(zap_findings, site.fetch, self._set_status, self._stop_if_cancelled)
-        return site, merge_findings(zap_findings, audit_findings), run
+        home = site.url if _is_open(site) else ""
+        zap_findings = verify(zap_findings, site.fetch, self._set_status, self._stop_if_cancelled, home)
+        return site, merge_findings(refute_known(zap_findings, site), audit_findings), run
 
     def _stop_if_cancelled(self) -> None:
         if self._cancel_event.is_set():
@@ -290,9 +310,8 @@ class ScanJob:
 
 def recheck_request(target: str, mode: str | None, finding: Finding, *, ajax: bool = False) -> ScanRequest:
     """The smallest scan that can answer if `finding` is still there: its rule on its pages."""
-    base = target.rstrip("/")
     places = finding.instances or (finding,)
-    pages = dict.fromkeys(location_before_attack(place).uri for place in places)
+    pages = dict.fromkeys(path_and_query(location_before_attack(place).uri) for place in places)
     scan_mode = ScanMode(mode) if mode else ScanMode.BASELINE
     if scan_mode is ScanMode.BASELINE and catalog.needs_attack(finding):
         # An imported report may not say how it was made, and only an attack can find this problem again.
@@ -303,7 +322,7 @@ def recheck_request(target: str, mode: str | None, finding: Finding, *, ajax: bo
         target=target,
         mode=scan_mode,
         ajax=ajax and crawl,
-        known_paths=[page.removeprefix(base) for page in pages if page.startswith(base + "/")],
+        known_paths=[page for page in pages if page.startswith("/") and page != "/"],
         only_rules=[finding.rule_id],
         crawl=crawl,
         spider_minutes=1,
@@ -320,14 +339,20 @@ def still_present(before: Finding, now: list[Finding]) -> int:
         }
 
     # Variants of a passive rule are separate problems ("CSP not set", "CSP too weak"). The name of an
-    # attack only says which trick worked this time.
+    # attack only says which trick worked this time. The isolation headers are saved as one problem.
+    any_name = before.attack or before.rule_id == ISOLATION_HEADERS
     same = [
         finding for finding in now
-        if finding.rule_id == before.rule_id and (before.attack or finding.name == before.name)
+        if finding.rule_id == before.rule_id and (any_name or finding.name == before.name)
         and not (finding.check and finding.check.result is CheckResult.REFUTED)
     ]
     found = set().union(*(places(finding) for finding in same))
     return len(places(before) & found)
+
+
+def _moved(site: Site) -> str:
+    here, there = (urlsplit(url).netloc for url in (site.url, site.home.final_url))
+    return f"Adres {here} przenosi na inną stronę: {there}. Jeśli to też Twoja strona, wpisz tamten adres."
 
 
 def _no_answer(target: str) -> str:

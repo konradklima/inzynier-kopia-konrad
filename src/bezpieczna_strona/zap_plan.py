@@ -38,6 +38,8 @@ class ScanMode(StrEnum):
 
 # DOM XSS opens every attack in a browser, about ten a second. "high" doubles their number and found nothing more.
 _RULE_STRENGTH = {"40026": {"strength": "medium"}}
+# On "low" this rule takes a refusal (403) for a backup file that exists. A firewall refuses every such name.
+_RULE_THRESHOLD = {"10095": "medium"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +99,10 @@ class ScanRequest:
     def attack_limit(self) -> int:
         """Minutes for all the attacks together."""
         return self.attack_minutes or self.limits.attacks
+
+    @property
+    def crawl_limit(self) -> int:
+        return self.spider_minutes or self.limits.spider
 
     @property
     def rule_limit(self) -> int:
@@ -162,7 +168,7 @@ def _crawl_jobs(request: ScanRequest, sections: list[str]) -> list[dict]:
     depth = request.depth or DEFAULT_SECTION_DEPTH if sections else _WHOLE_SITE_DEPTH
     spider = {
         "context": "target",
-        "maxDuration": max(1, (request.spider_minutes or request.limits.spider) // len(starts)),
+        "maxDuration": max(1, request.crawl_limit // len(starts)),
         "maxDepth": depth,
         "maxChildren": 0,
         "threadCount": 4,
@@ -218,6 +224,9 @@ def _attack_job(request: ScanRequest) -> dict:
             "defaultStrength": request.limits.strength,
             # With a list of rules everything else is off.
             "defaultThreshold": "off" if rules else "low",
-            "rules": [{"id": int(rule), "threshold": "low", **_RULE_STRENGTH.get(rule, {})} for rule in rules],
+            "rules": [
+                {"id": int(rule), "threshold": _RULE_THRESHOLD.get(rule, "low"), **_RULE_STRENGTH.get(rule, {})}
+                for rule in rules or _RULE_THRESHOLD
+            ],
         },
     }
